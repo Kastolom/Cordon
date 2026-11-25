@@ -237,8 +237,9 @@ def build_arm(side):
 parts = []
 for side in (1, -1):
     arm = build_arm(side)
-    rot = Euler((0.0, 0.0, math.radians(-10.0 * side)), 'XYZ').to_matrix()
-    origin = Vector((0.155 * side, -0.105, -0.300))
+    rot = (Euler((0.0, 0.0, math.radians(-10.0 * side)), 'XYZ').to_matrix()
+           @ Euler((math.radians(-18.0), 0.0, 0.0), 'XYZ').to_matrix())
+    origin = Vector((0.155 * side, -0.090, -0.400))
     for ob in arm:
         for v in ob.data.vertices:
             v.co = rot @ v.co + origin
