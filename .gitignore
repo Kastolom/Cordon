@@ -1,0 +1,55 @@
+# ============================================================
+# Unity (CordonUnity)
+# ============================================================
+/CordonUnity/[Ll]ibrary/
+/CordonUnity/[Tt]emp/
+/CordonUnity/[Oo]bj/
+/CordonUnity/[Bb]uild/
+/CordonUnity/[Bb]uilds/
+/CordonUnity/[Ll]ogs/
+/CordonUnity/[Uu]ser[Ss]ettings/
+/CordonUnity/[Mm]emoryCaptures/
+/CordonUnity/[Rr]ecordings/
+/CordonUnity/[Aa]ssetStoreTools*
+/CordonUnity/.vs/
+/CordonUnity/.vscode/
+/CordonUnity/.idea/
+/CordonUnity/*.csproj
+/CordonUnity/*.sln
+/CordonUnity/*.slnx
+/CordonUnity/*.user
+/CordonUnity/*.userprefs
+/CordonUnity/*.pidb
+/CordonUnity/*.booproj
+/CordonUnity/*.svd
+/CordonUnity/*.pdb
+/CordonUnity/*.mdb
+/CordonUnity/*.opendb
+/CordonUnity/*.VC.db
+/CordonUnity/*.unityproj
+/CordonUnity/*.apk
+/CordonUnity/*.aab
+/CordonUnity/*.app
+/CordonUnity/*.unitypackage
+/CordonUnity/crashlytics-build.properties
+
+# ============================================================
+# Blender / Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*.blend1
+*.blend2
+*.blend@
+*.blend#
+*.blend[0-9]
+
+# ============================================================
+# OS / editors
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.idea/
