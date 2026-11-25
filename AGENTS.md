@@ -19,6 +19,25 @@
 - **Материалы:** Используй ТОЛЬКО узел `Principled BSDF` без сложных процедурных связок (Noise/ColorRamp и т.д.). Используй простые PBR-значения или текстуры (Base Color, Roughness, Metallic, Normal Map), совместимые с экспортом в FBX/glTF.
 - **Сетка и UV:** Следи за нормалями (`normals_make_consistent`), избегай N-гонов и внутренних пересекающихся полигонов, включай сглаживание по углам. Всегда делай UV-развертку (`bpy.ops.uv.smart_project()`).
 
+## Контроль материалов и осей (ОБЯЗАТЕЛЬНО)
+- **Material slots:** после `join()` / `dedupe()` каждый материал из списка обязан иметь отдельный слот и хотя бы один полигон. Запрещено вызывать `ob.data.materials.clear()` без сохранения материала каждого полигона и восстановления `material_index` после повторного добавления слотов.
+- **Проверка перед экспортом:** используй общий модуль `blender/lib/material_utils.py`:
+  ```python
+  import os, sys
+  try:
+      _HERE = os.path.dirname(os.path.abspath(__file__))
+  except NameError:
+      _HERE = os.path.abspath("blender")
+  sys.path.insert(0, _HERE)
+  from lib.material_utils import dedupe_preserving_materials, assert_material_slots
+
+  dedupe_preserving_materials(obj)
+  assert_material_slots(obj, {"Mat_A", "Mat_B"})
+  ```
+  Функция падает с ошибкой, если материал потерян, слот пуст или материал не используется ни одним полигоном.
+- **Оси:** Blender работает в Z-up. FBX в Unity импортируется с `Bake Axis Conversion = true` (автоматически через `CordonModelPostprocessor` для `Assets/_Project/Art/Models`). Вертикальный пропс должен стоять по `Y`, а не лежать на боку.
+- **FBX/GLB:** число материалов в файле должно совпадать с числом использованных слотов. После импорта запускай в Unity `Cordon/Validate Assets`.
+
 ## Автоматическое сохранение и экспорт (ОБЯЗАТЕЛЬНО В КОНЦЕ КАЖДОГО СКРИПТА)
 После создания и финализации модели в том же вызове `execute_blender_code` выполни сохранение исходников и экспорт для Unity (используя имя главного ассета `<AssetName>`, например `SM_RangerStove_01`):
 
@@ -56,3 +75,4 @@
        export_apply=True
    )
    ```
+5. **Импорт в Unity:** FBX копируется в `CordonUnity/Assets/_Project/Art/Models/`; для всех моделей автоматически включён `Bake Axis Conversion`. После импорта — `Cordon/Validate Assets`.

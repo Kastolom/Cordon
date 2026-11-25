@@ -14,6 +14,7 @@
 - **Экспорт:** `.fbx` (axis `-Z`/`Y`, `FBX_SCALE_UNITS`, `Embed Textures`) и `.glb` в `Models/fbx/` и `Models/glb/`; исходник — `blender/<Asset>.py` + `.blend`. Далее — импорт в Unity в `Assets/_Project/Art/Models/`.
 - **PBR-набор для Unity:** BaseColor, Normal, MetallicSmoothness (R = metallic, A = smoothness) и AO. Карты собираются `tools/build_pbr.py` в `Textures/pbr/`, копируются в `Assets/_Project/Art/Textures/PBR/`; материалы — URP Lit в `Assets/_Project/Art/Materials/`.
 - **Импорт FBX в Unity:** включить `Bake Axis Conversion` (Blender Z-up → Unity Y-up). Без этого ассет импортируется лёжа на боку.
+- **Валидация:** после импорта — Unity-меню `Cordon → Validate Assets`: проверяет `Bake Axis Conversion`, material slots, шейдер URP Lit и назначение PBR-карт.
 
 ---
 

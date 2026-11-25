@@ -1,9 +1,16 @@
 # -*- coding: utf-8 -*-
 # SM_BirchLog_01 - split birch log for the ranger stove prototype
 # 0.14 x 0.45 x 0.12 m, quarter-cylinder sector, origin at bottom centre (0,0,0)
-import bpy, bmesh, math, random, os
+import bpy, bmesh, math, random, os, sys
 import numpy as np
 from mathutils import Vector, Euler
+
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _HERE = os.path.abspath("blender")
+sys.path.insert(0, _HERE)
+from lib.material_utils import assert_material_slots
 
 ASSET = 'SM_BirchLog_01'
 random.seed(23)
@@ -202,6 +209,8 @@ for p in me.polygons:
     n = p.normal; c = p.center
     r = math.hypot(c.x, c.z)
     p.material_index = 1 if (abs(n.y) < 0.55 and r > 0.90 * R) else 0
+
+assert_material_slots(ob, {"Mat_BirchBark", "Mat_SplitWood"})
 
 # exact size 0.14 x 0.45 x 0.12, resting on Z=0, centred in X/Y
 xs = [v.co.x for v in me.vertices]; zs = [v.co.z for v in me.vertices]

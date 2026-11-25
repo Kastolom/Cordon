@@ -3,8 +3,15 @@
 # Origin (0,0,0) at the floor, front faces -Y.
 # Children: Stove_FireDoor (left hinge axis), Stove_AshpitDrawer (front panel centre),
 #           Stove_DamperValve (chimney damper at Z=1.65, ring handle in front)
-import bpy, bmesh, math, random, os
+import bpy, bmesh, math, random, os, sys
 from mathutils import Vector, Matrix, Euler
+
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _HERE = os.path.abspath("blender")
+sys.path.insert(0, _HERE)
+from lib.material_utils import dedupe_preserving_materials, assert_material_slots
 
 ASSET = 'SM_RangerStove_01'
 random.seed(11)
@@ -231,30 +238,6 @@ def join(name, objs):
     ob.data.name = name + '_mesh'
     return ob
 
-def dedupe(ob):
-    # Store the material each polygon wants before rebuilding the slot list.
-    poly_mats = []
-    for p in ob.data.polygons:
-        if p.material_index < len(ob.material_slots):
-            poly_mats.append(ob.material_slots[p.material_index].material)
-        else:
-            poly_mats.append(None)
-
-    order = []
-    seen = set()
-    for m in poly_mats:
-        if m is not None and m.name not in seen:
-            seen.add(m.name)
-            order.append(m)
-
-    ob.data.materials.clear()
-    for m in order:
-        ob.data.materials.append(m)
-
-    index = {m.name: i for i, m in enumerate(order)}
-    for p, m in zip(ob.data.polygons, poly_mats):
-        p.material_index = index.get(m.name, 0) if m is not None else 0
-
 def finalize(ob, cube_uv=None):
     bpy.ops.object.select_all(action='DESELECT')
     ob.select_set(True); ctx.view_layer.objects.active = ob
@@ -395,7 +378,12 @@ v.append(torus('dm_ring', (0.0, -0.198, 1.648), 0.030, 0.007, M_STEEL, 26, 10,
 valve = join('Stove_DamperValve', v)
 
 for o in (body, door, drawer, valve):
-    dedupe(o)
+    dedupe_preserving_materials(o)
+
+assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_EmberBed", "Mat_Steel_Handle"})
+assert_material_slots(door, {"Mat_CastIron", "Mat_Steel_Handle"})
+assert_material_slots(drawer, {"Mat_CastIron", "Mat_Steel_Handle"})
+assert_material_slots(valve, {"Mat_CastIron", "Mat_Steel_Handle"})
 
 # ---------------- EXACT FIT : 0.65 x 0.85 x 2.10 ----------------
 TARGET = (0.650, 0.850, 2.100)

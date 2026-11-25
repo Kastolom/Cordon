@@ -2,8 +2,15 @@
 # SM_WallThermometer_01 - spirit wall thermometer, 0.08 x 0.03 x 0.35 m
 # Origin at the centre of the back wall, scale facing -Y.
 # Child: Thermometer_Liquid - origin on the -50C mark, grows along +Z (scale Z in Unity)
-import bpy, math, os
+import bpy, math, os, sys
 from mathutils import Vector, Euler
+
+try:
+    _HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    _HERE = os.path.abspath("blender")
+sys.path.insert(0, _HERE)
+from lib.material_utils import dedupe_preserving_materials, assert_material_slots
 
 ASSET = 'SM_WallThermometer_01'
 
@@ -176,30 +183,6 @@ def join(name, objs):
     ob.data.name = name + '_mesh'
     return ob
 
-def dedupe(ob):
-    # Store the material each polygon wants before rebuilding the slot list.
-    poly_mats = []
-    for p in ob.data.polygons:
-        if p.material_index < len(ob.material_slots):
-            poly_mats.append(ob.material_slots[p.material_index].material)
-        else:
-            poly_mats.append(None)
-
-    order = []
-    seen = set()
-    for m in poly_mats:
-        if m is not None and m.name not in seen:
-            seen.add(m.name)
-            order.append(m)
-
-    ob.data.materials.clear()
-    for m in order:
-        ob.data.materials.append(m)
-
-    index = {m.name: i for i, m in enumerate(order)}
-    for p, m in zip(ob.data.polygons, poly_mats):
-        p.material_index = index.get(m.name, 0) if m is not None else 0
-
 def finalize(ob):
     bpy.ops.object.select_all(action='DESELECT')
     ob.select_set(True); ctx.view_layer.objects.active = ob
@@ -279,7 +262,11 @@ for t in range(-50, 41, 10):
                           (-0.0075, -0.0130, tz(t)), M_INK))
 
 thermo = join(ASSET, parts)
-dedupe(thermo)
+dedupe_preserving_materials(thermo)
+assert_material_slots(
+    thermo,
+    {"Mat_TinCase", "Mat_ScaleInk", "Mat_WhiteEnamel", "Mat_ClearGlass"},
+)
 finalize(thermo)
 set_origin(thermo, (0.0, 0.0, 0.0))
 
@@ -289,6 +276,7 @@ liq = cyl('Thermometer_Liquid', (TX, TY, (Z_BOT + Z_TOP) * 0.5), 0.0026,
           Z_TOP - Z_BOT, M_ALCO, 16)
 liq.data.materials.clear()
 liq.data.materials.append(M_ALCO)
+assert_material_slots(liq, {"Mat_RedAlcohol"})
 finalize(liq)
 set_origin(liq, (TX, TY, Z_BOT))
 
