@@ -177,19 +177,28 @@ def join(name, objs):
     return ob
 
 def dedupe(ob):
-    order = []; index = {}; remap = {}
-    for i, slot in enumerate(ob.material_slots):
-        m = slot.material
-        if m is None:
-            continue
-        if m.name not in index:
-            index[m.name] = len(order); order.append(m)
-        remap[i] = index[m.name]
+    # Store the material each polygon wants before rebuilding the slot list.
+    poly_mats = []
     for p in ob.data.polygons:
-        p.material_index = remap.get(p.material_index, 0)
+        if p.material_index < len(ob.material_slots):
+            poly_mats.append(ob.material_slots[p.material_index].material)
+        else:
+            poly_mats.append(None)
+
+    order = []
+    seen = set()
+    for m in poly_mats:
+        if m is not None and m.name not in seen:
+            seen.add(m.name)
+            order.append(m)
+
     ob.data.materials.clear()
     for m in order:
         ob.data.materials.append(m)
+
+    index = {m.name: i for i, m in enumerate(order)}
+    for p, m in zip(ob.data.polygons, poly_mats):
+        p.material_index = index.get(m.name, 0) if m is not None else 0
 
 def finalize(ob):
     bpy.ops.object.select_all(action='DESELECT')

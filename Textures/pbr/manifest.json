@@ -1,0 +1,72 @@
+{
+  "Mat_RedBrick": {
+    "base": "red_brick_03/T_RedBrick_BaseColor.jpg",
+    "normal": "red_brick_03/T_RedBrick_Normal.png",
+    "metallicSmoothness": "red_brick_03/T_RedBrick_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "from rough.jpg"
+  },
+  "Mat_CastIron": {
+    "base": "rusty_metal_03/T_CastIron_BaseColor.jpg",
+    "normal": "rusty_metal_03/T_CastIron_Normal.png",
+    "metallicSmoothness": "rusty_metal_03/T_CastIron_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.85,
+    "smoothness": "from rough.jpg"
+  },
+  "Mat_BirchBark": {
+    "base": "_generated/T_BirchBark_BaseColor.png",
+    "normal": "_generated/T_BirchBark_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_BirchBark_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.15 +/- 0.05 derived from luminance"
+  },
+  "Mat_SplitWood": {
+    "base": "_generated/T_SplitWood_BaseColor.png",
+    "normal": "_generated/T_SplitWood_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_SplitWood_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.25 +/- 0.05 derived from luminance"
+  },
+  "Mat_TinCase": {
+    "metallic": 0.85,
+    "smoothness": 0.6,
+    "baseColor": "#8F9196"
+  },
+  "Mat_WhiteEnamel": {
+    "metallic": 0.05,
+    "smoothness": 0.7,
+    "baseColor": "#DBD9C9"
+  },
+  "Mat_ScaleInk": {
+    "metallic": 0.0,
+    "smoothness": 0.55,
+    "baseColor": "#0B0B0D"
+  },
+  "Mat_ClearGlass": {
+    "metallic": 0.0,
+    "smoothness": 0.95,
+    "baseColor": "#E6F0F0",
+    "transparent": true
+  },
+  "Mat_RedAlcohol": {
+    "metallic": 0.0,
+    "smoothness": 0.9,
+    "baseColor": "#6B0405"
+  },
+  "Mat_Steel_Handle": {
+    "metallic": 0.9,
+    "smoothness": 0.7,
+    "baseColor": "#949490"
+  },
+  "Mat_EmberBed": {
+    "metallic": 0.0,
+    "smoothness": 0.1,
+    "baseColor": "#0F0B0A",
+    "emission": "#FF4A00",
+    "emissionStrength": 1.5
+  }
+}
