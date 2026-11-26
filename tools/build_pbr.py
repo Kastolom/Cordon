@@ -153,9 +153,16 @@ def procedural_rubber(
 
 
 def procedural_canvas(
-    height_dst: Path, base_dst: Path, size: int = 256, seed: int = 31, threads: int = 28
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 31,
+    threads: int = 28,
+    rgb: tuple[float, float, float] = (0.62, 0.55, 0.40),
+    stain_base: float = 0.86,
+    stain_amp: float = 0.20,
 ) -> None:
-    """Plain-weave canvas: woven height, tan base with worn stains."""
+    """Plain-weave cloth: woven height, tinted base with worn stains."""
     ensure_dir(height_dst.parent)
     yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
     freq = 2.0 * np.pi * threads / size
@@ -173,9 +180,70 @@ def procedural_canvas(
     ) / 255.0
     stains = (stains - stains.min()) / max(float(stains.max() - stains.min()), 1e-6)
 
-    tan = np.array([0.62, 0.55, 0.40], dtype=np.float32)
-    shade = (0.82 + 0.30 * weave) * (0.86 + 0.20 * stains)
+    tan = np.array(rgb, dtype=np.float32)
+    shade = (0.82 + 0.30 * weave) * (stain_base + stain_amp * stains)
     base = tan[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
+def procedural_leather(
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 41,
+    rgb: tuple[float, float, float] = (0.36, 0.29, 0.22),
+) -> None:
+    """Worn leather: fine grain over broad creases, warm brown base."""
+    ensure_dir(height_dst.parent)
+
+    def field(seed_value: int, blur: float) -> np.ndarray:
+        rng = np.random.default_rng(seed_value)
+        arr = (rng.random((size, size)) * 255.0).astype(np.uint8)
+        img = Image.fromarray(arr, "L").filter(ImageFilter.GaussianBlur(blur))
+        out = np.asarray(img, dtype=np.float32) / 255.0
+        return (out - out.min()) / max(float(out.max() - out.min()), 1e-6)
+
+    fine = field(seed, 0.9)
+    coarse = field(seed + 1, 5.0)
+    h = 0.62 * fine + 0.38 * coarse
+    h = (h - h.min()) / max(float(h.max() - h.min()), 1e-6)
+    Image.fromarray((h * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    shade = 0.74 + 0.46 * h
+    base = np.array(rgb, dtype=np.float32)[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
+def procedural_fur(
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 53,
+    rgb: tuple[float, float, float] = (0.58, 0.54, 0.49),
+) -> None:
+    """Short fur: fine grain plus directional strands (elongated along Y)."""
+    ensure_dir(height_dst.parent)
+    rng = np.random.default_rng(seed)
+    noise = (rng.random((size, size)) * 255.0).astype(np.uint8)
+    grain = Image.fromarray(noise, "L").filter(ImageFilter.GaussianBlur(0.7))
+    # Rotating before a stronger blur stretches the pattern along one axis.
+    strands = grain.transpose(Image.ROTATE_90).filter(
+        ImageFilter.GaussianBlur(3.5)
+    ).transpose(Image.ROTATE_270)
+
+    def norm(img: Image.Image) -> np.ndarray:
+        out = np.asarray(img, dtype=np.float32) / 255.0
+        return (out - out.min()) / max(float(out.max() - out.min()), 1e-6)
+
+    h = 0.45 * norm(grain) + 0.55 * norm(strands)
+    Image.fromarray((h * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    shade = 0.72 + 0.50 * h
+    base = np.array(rgb, dtype=np.float32)[None, None, :] * shade[..., None]
     Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
         base_dst, optimize=True
     )
@@ -410,6 +478,120 @@ def main() -> None:
         "smoothness": "0.10 +/- 0.025 derived from luminance",
     }
 
+    # --- Leather -----------------------------------------------------------
+    procedural_leather(
+        OUT / "_generated" / "T_Leather_Height.png",
+        OUT / "_generated" / "T_Leather_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Leather_Height.png",
+        OUT / "_generated" / "T_Leather_Normal.png",
+        strength=1.1,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Leather_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Leather_BaseColor.png",
+        smoothness=0.30,
+        variation=0.10,
+    )
+    manifest["Mat_WornLeather"] = {
+        "base": "_generated/T_Leather_BaseColor.png (procedural grain)",
+        "normal": "_generated/T_Leather_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Leather_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.30 +/- 0.05 derived from luminance",
+    }
+
+    # --- Fur ---------------------------------------------------------------
+    procedural_fur(
+        OUT / "_generated" / "T_Fur_Height.png",
+        OUT / "_generated" / "T_Fur_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Fur_Height.png",
+        OUT / "_generated" / "T_Fur_Normal.png",
+        strength=1.3,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Fur_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Fur_BaseColor.png",
+        smoothness=0.15,
+        variation=0.06,
+    )
+    manifest["Mat_Fur"] = {
+        "base": "_generated/T_Fur_BaseColor.png (procedural strands)",
+        "normal": "_generated/T_Fur_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Fur_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.15 +/- 0.03 derived from luminance",
+    }
+
+    # --- Wool --------------------------------------------------------------
+    procedural_canvas(
+        OUT / "_generated" / "T_Wool_Height.png",
+        OUT / "_generated" / "T_Wool_BaseColor.png",
+        seed=61,
+        threads=40,
+        rgb=(0.47, 0.46, 0.44),
+        stain_base=0.88,
+        stain_amp=0.16,
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Wool_Height.png",
+        OUT / "_generated" / "T_Wool_Normal.png",
+        strength=0.7,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Wool_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Wool_BaseColor.png",
+        smoothness=0.08,
+        variation=0.04,
+    )
+    manifest["Mat_WoolCloth"] = {
+        "base": "_generated/T_Wool_BaseColor.png (procedural weave)",
+        "normal": "_generated/T_Wool_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Wool_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.08 +/- 0.02 derived from luminance",
+    }
+
+    # --- Cotton gauze ------------------------------------------------------
+    procedural_canvas(
+        OUT / "_generated" / "T_Cotton_Height.png",
+        OUT / "_generated" / "T_Cotton_BaseColor.png",
+        seed=71,
+        threads=52,
+        rgb=(0.88, 0.87, 0.83),
+        stain_base=0.94,
+        stain_amp=0.08,
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Cotton_Height.png",
+        OUT / "_generated" / "T_Cotton_Normal.png",
+        strength=0.6,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Cotton_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Cotton_BaseColor.png",
+        smoothness=0.10,
+        variation=0.04,
+    )
+    manifest["Mat_Cotton"] = {
+        "base": "_generated/T_Cotton_BaseColor.png (procedural gauze)",
+        "normal": "_generated/T_Cotton_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Cotton_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.10 +/- 0.02 derived from luminance",
+    }
+
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
     flat_ao(OUT / "_shared" / "T_White_AO.png")
 
@@ -449,6 +631,11 @@ def main() -> None:
                 "baseColor": "#0F0B0A",
                 "emission": "#FF4A00",
                 "emissionStrength": 1.5,
+            },
+            "Mat_GalvanizedMetal": {
+                "metallic": 0.85,
+                "smoothness": 0.60,
+                "baseColor": "#9AA0A4",
             },
         }
     )
