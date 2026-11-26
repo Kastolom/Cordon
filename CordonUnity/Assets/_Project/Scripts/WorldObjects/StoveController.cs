@@ -36,6 +36,11 @@ namespace Cordon.WorldObjects
         public Transform ashpitDrawer;
         public Transform damperValve;
 
+        [Header("Audio")]
+        public AudioSource audioSource;
+        public AudioClip matchStrike;
+        public AudioClip fireWhoosh;
+
         [Header("Visuals")]
         public float doorOpenAngle = -70f;
         public float drawerOpenOffset = 0.12f;
@@ -60,6 +65,20 @@ namespace Cordon.WorldObjects
                 drawerClosedPosition = ashpitDrawer.localPosition;
             if (damperValve != null)
                 damperClosedRotation = damperValve.localRotation;
+
+            if (audioSource == null)
+                audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 0.5f;
+            audioSource.maxDistance = 8f;
+
+            if (matchStrike == null)
+                matchStrike = CreateNoiseClip("MatchStrike", 0.18f, 0.06f, 0.35f);
+            if (fireWhoosh == null)
+                fireWhoosh = CreateNoiseClip("FireWhoosh", 0.85f, 0.45f, 0.22f);
         }
 
         private void Start()
@@ -157,6 +176,11 @@ namespace Cordon.WorldObjects
 
             isLit = true;
             burnProgress = Mathf.Max(burnProgress, 0.05f);
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(matchStrike, 0.8f);
+                audioSource.PlayOneShot(fireWhoosh, 0.55f);
+            }
             Debug.Log("Печь: растоплена спичкой.");
             return true;
         }
@@ -173,6 +197,28 @@ namespace Cordon.WorldObjects
             Debug.Log(ashpitOpen > 0.5f ? "Печь: поддувало открыто." : "Печь: поддувало прикрыто.");
         }
 
+        private static AudioClip CreateNoiseClip(
+            string name, float duration, float decay, float gain)
+        {
+            const int rate = 44100;
+            int count = Mathf.Max(1, Mathf.CeilToInt(duration * rate));
+            var data = new float[count];
+            var rng = new System.Random(7919);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / rate;
+                float attack = Mathf.Clamp01(t / 0.01f);
+                float envelope = attack * Mathf.Exp(-t / Mathf.Max(0.01f, decay));
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                data[i] = noise * envelope * gain;
+            }
+
+            var clip = AudioClip.Create(name, count, 1, rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         private void UpdateVisuals()
         {
             if (emberLight != null)
@@ -186,7 +232,7 @@ namespace Cordon.WorldObjects
             if (fireDoor != null)
             {
                 fireDoor.localRotation = fireDoorClosedRotation *
-                    Quaternion.Euler(0f, isLit ? doorOpenAngle : 0f, 0f);
+                    Quaternion.Euler(0f, 0f, isLit ? doorOpenAngle : 0f);
             }
 
             if (ashpitDrawer != null)

@@ -22,11 +22,11 @@ namespace CordonTools
             var materials = new Dictionary<string, Material>
             {
                 ["Mat_Paper"] = MakeMaterial(
-                    "Mat_Paper", new Color(0.72f, 0.68f, 0.55f, 1f), 0f, 0.15f),
+                    "Mat_Paper", new Color(0.90f, 0.86f, 0.72f, 1f), 0f, 0.15f),
                 ["Mat_RoughWood"] = MakeMaterial(
                     "Mat_RoughWood", new Color(0.45f, 0.36f, 0.24f, 1f), 0f, 0.20f),
                 ["Mat_PaintedTin"] = MakeMaterial(
-                    "Mat_PaintedTin", new Color(0.78f, 0.75f, 0.66f, 1f), 0.60f, 0.55f),
+                    "Mat_PaintedTin", new Color(0.55f, 0.53f, 0.48f, 1f), 0.75f, 0.50f),
             };
 
             AssetDatabase.SaveAssets();

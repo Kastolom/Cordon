@@ -152,8 +152,17 @@ namespace CordonTools
             stove.fireDoor = go.transform.Find("Stove_FireDoor");
             stove.ashpitDrawer = go.transform.Find("Stove_AshpitDrawer");
             stove.damperValve = go.transform.Find("Stove_DamperValve");
-            // Door hinge axis needs a dedicated pivot pass; keep it closed for now.
-            stove.doorOpenAngle = 0f;
+            // The door hinge sits at the left edge; local Z maps to world Y after axis bake.
+            stove.doorOpenAngle = -75f;
+
+            var audio = go.GetComponent<AudioSource>();
+            if (audio == null)
+                audio = go.AddComponent<AudioSource>();
+            audio.playOnAwake = false;
+            audio.spatialBlend = 1f;
+            audio.minDistance = 0.5f;
+            audio.maxDistance = 8f;
+            stove.audioSource = audio;
 
             AddPart(go.transform.Find("Stove_FireDoor"), StovePartType.FireDoor, stove);
             AddPart(go.transform.Find("Stove_AshpitDrawer"), StovePartType.Ashpit, stove);
@@ -415,6 +424,84 @@ namespace CordonTools
                 "4. Приоткрой поддувало.\n" +
                 "5. Перед сном прикрой поддувало; вьюшку закрывай только после прогорания.";
             readable.highlight = highlight;
+
+            EnsureInstructionText(go);
+            EnsurePlateLight(go);
+        }
+
+        private static void EnsurePlateLight(GameObject plate)
+        {
+            var existing = plate.transform.Find("PlateLight");
+            var lightGo = existing != null
+                ? existing.gameObject
+                : new GameObject("PlateLight");
+            if (existing == null)
+                lightGo.transform.SetParent(plate.transform, false);
+
+            lightGo.transform.localPosition = new Vector3(0f, 0.12f, -0.55f);
+
+            var light = lightGo.GetComponent<Light>();
+            if (light == null)
+                light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.range = 1.2f;
+            light.intensity = 0.35f;
+            light.color = new Color(1f, 0.88f, 0.70f, 1f);
+            light.shadows = LightShadows.None;
+        }
+
+        private static void EnsureInstructionText(GameObject plate)
+        {
+            var existing = plate.transform.Find("InstructionText");
+            var textGo = existing != null
+                ? existing.gameObject
+                : new GameObject("InstructionText");
+            if (existing == null)
+                textGo.transform.SetParent(plate.transform, false);
+
+            textGo.transform.localPosition = new Vector3(0f, 0.11f, -0.0068f);
+            textGo.transform.localRotation = Quaternion.identity;
+            textGo.transform.localScale = Vector3.one;
+
+            var text = textGo.GetComponent<TextMesh>();
+            if (text == null)
+                text = textGo.AddComponent<TextMesh>();
+
+            Font font = null;
+            try
+            {
+                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+            catch (Exception)
+            {
+                // Older Unity versions use Arial.ttf below.
+            }
+            if (font == null)
+            {
+                try
+                {
+                    font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                }
+                catch (Exception)
+                {
+                    // Leave the TextMesh without a font rather than fail setup.
+                }
+            }
+
+            text.font = font;
+            text.fontSize = 64;
+            text.characterSize = 0.0105f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = new Color(0.03f, 0.03f, 0.03f, 1f);
+            text.lineSpacing = 1.1f;
+            text.text =
+                "ПОРЯДОК ТОПКИ\n\n" +
+                "1. Открой вьюшку\n" +
+                "2. Заложи 1–2 полена\n" +
+                "3. Подожги спичкой\n" +
+                "4. Приоткрой поддувало\n" +
+                "5. На ночь прикрой поддувало";
         }
 
         private static void EnsureThermalZone(StoveController stove)
