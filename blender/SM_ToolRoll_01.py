@@ -3,7 +3,7 @@
 # Origin at the centre of the base (0,0,0). Front faces -Y.
 # ToolRoll_Strap is a separate child mesh with its pivot at the buckle.
 import bpy, math, os, sys
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 try:
     _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,6 +105,13 @@ def join(name, objs):
     return ob
 
 
+def rebase(ob, pivot):
+    """Move the object origin to a world-space pivot, keeping geometry in place."""
+    delta = ob.matrix_world.translation - pivot
+    ob.data.transform(Matrix.Translation(delta))
+    ob.location = pivot
+
+
 parts = []
 
 # Canvas roll lying along X.
@@ -154,9 +161,7 @@ strap_parts = [
     box("strap_tail", (-0.095, -0.052, 0.040), (0.012, 0.010, 0.010), M_CANVAS),
 ]
 strap = join("ToolRoll_Strap", strap_parts)
-for v in strap.data.vertices:
-    v.co -= PIVOT
-strap.location = PIVOT
+rebase(strap, PIVOT)
 strap.parent = root
 strap.matrix_parent_inverse = root.matrix_world.inverted()
 
