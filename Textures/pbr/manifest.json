@@ -47,6 +47,22 @@
     "metallic": 0.0,
     "smoothness": "0.45 +/- 0.025 derived from luminance"
   },
+  "Mat_Rubber": {
+    "base": "_generated/T_Rubber_BaseColor.png (procedural grain)",
+    "normal": "_generated/T_Rubber_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_Rubber_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.10 +/- 0.02 derived from luminance"
+  },
+  "Mat_Canvas": {
+    "base": "_generated/T_Canvas_BaseColor.png (procedural weave)",
+    "normal": "_generated/T_Canvas_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_Canvas_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.10 +/- 0.025 derived from luminance"
+  },
   "Mat_TinCase": {
     "metallic": 0.85,
     "smoothness": 0.6,

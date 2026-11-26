@@ -130,6 +130,57 @@ def weathered_from_base(
     )
 
 
+def procedural_rubber(
+    height_dst: Path, base_dst: Path, size: int = 256, seed: int = 23
+) -> None:
+    """Fine rubber grain: height map plus a near-black base colour."""
+    ensure_dir(height_dst.parent)
+    rng = np.random.default_rng(seed)
+    noise = rng.random((size, size)).astype(np.float32)
+    img = Image.fromarray((noise * 255.0).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(0.7)
+    )
+    n = np.asarray(img, dtype=np.float32) / 255.0
+    n = (n - n.min()) / max(float(n.max() - n.min()), 1e-6)
+    Image.fromarray((n * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    dark = np.array([0.055, 0.055, 0.060], dtype=np.float32)
+    light = np.array([0.110, 0.110, 0.115], dtype=np.float32)
+    base = dark + (light - dark) * n[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
+def procedural_canvas(
+    height_dst: Path, base_dst: Path, size: int = 256, seed: int = 31, threads: int = 28
+) -> None:
+    """Plain-weave canvas: woven height, tan base with worn stains."""
+    ensure_dir(height_dst.parent)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    freq = 2.0 * np.pi * threads / size
+    weave = 0.5 + 0.5 * np.sin(xx * freq) * np.sin(yy * freq)
+    weave = (weave - weave.min()) / max(float(weave.max() - weave.min()), 1e-6)
+    Image.fromarray((weave * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    rng = np.random.default_rng(seed)
+    stains = rng.random((size, size)).astype(np.float32)
+    stains = np.asarray(
+        Image.fromarray((stains * 255.0).astype(np.uint8), "L").filter(
+            ImageFilter.GaussianBlur(18)
+        ),
+        dtype=np.float32,
+    ) / 255.0
+    stains = (stains - stains.min()) / max(float(stains.max() - stains.min()), 1e-6)
+
+    tan = np.array([0.62, 0.55, 0.40], dtype=np.float32)
+    shade = (0.82 + 0.30 * weave) * (0.86 + 0.20 * stains)
+    base = tan[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
 def procedural_snow(
     height_dst: Path, base_dst: Path, size: int = 256, seed: int = 17
 ) -> None:
@@ -305,6 +356,58 @@ def main() -> None:
         "ao": "_shared/T_White_AO.png",
         "metallic": 0.0,
         "smoothness": "0.45 +/- 0.025 derived from luminance",
+    }
+
+    # --- Rubber ------------------------------------------------------------
+    procedural_rubber(
+        OUT / "_generated" / "T_Rubber_Height.png",
+        OUT / "_generated" / "T_Rubber_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Rubber_Height.png",
+        OUT / "_generated" / "T_Rubber_Normal.png",
+        strength=0.9,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Rubber_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Rubber_BaseColor.png",
+        smoothness=0.10,
+        variation=0.04,
+    )
+    manifest["Mat_Rubber"] = {
+        "base": "_generated/T_Rubber_BaseColor.png (procedural grain)",
+        "normal": "_generated/T_Rubber_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Rubber_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.10 +/- 0.02 derived from luminance",
+    }
+
+    # --- Canvas ------------------------------------------------------------
+    procedural_canvas(
+        OUT / "_generated" / "T_Canvas_Height.png",
+        OUT / "_generated" / "T_Canvas_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Canvas_Height.png",
+        OUT / "_generated" / "T_Canvas_Normal.png",
+        strength=0.8,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Canvas_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Canvas_BaseColor.png",
+        smoothness=0.10,
+        variation=0.05,
+    )
+    manifest["Mat_Canvas"] = {
+        "base": "_generated/T_Canvas_BaseColor.png (procedural weave)",
+        "normal": "_generated/T_Canvas_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Canvas_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.10 +/- 0.025 derived from luminance",
     }
 
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
