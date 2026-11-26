@@ -80,7 +80,12 @@ for sx in (-1, 1):
     parts.append(box("apron_short_%d" % sx, (sx * 0.600, 0.0, 0.650),
                      (0.030, 0.560, 0.080), M_WOOD))
 
-parts.append(box("stretcher", (0.0, 0.0, 0.300), (1.210, 0.050, 0.050), M_WOOD))
+# H-shaped stretcher: two long bars on the leg rows plus a cross bar.
+for sy in (-1, 1):
+    parts.append(box("stretcher_%d" % sy, (0.0, sy * 0.320, 0.300),
+                     (1.240, 0.045, 0.050), M_WOOD))
+parts.append(box("stretcher_cross", (0.0, 0.0, 0.300),
+                 (0.045, 0.640, 0.045), M_WOOD))
 
 bpy.ops.object.select_all(action="DESELECT")
 for ob in parts:
