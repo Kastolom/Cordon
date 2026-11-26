@@ -338,8 +338,19 @@ namespace CordonTools
 
         private static void EnsureSmallProps()
         {
+            DestroyIfExists("SM_Matches_01");
+            DestroyIfExists("SM_InstructionPlate_01");
+            DestroyIfExists("InstructionText");
+            DestroyIfExists("PlateLight");
             EnsureMatchbox();
             EnsureInstructionPlate();
+        }
+
+        private static void DestroyIfExists(string name)
+        {
+            var go = GameObject.Find(name);
+            if (go != null)
+                UnityEngine.Object.DestroyImmediate(go);
         }
 
         private static GameObject InstantiateModel(
@@ -352,27 +363,25 @@ namespace CordonTools
             var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             go.name = name;
             go.transform.position = position;
-            go.transform.rotation = rotation;
+            // Preserve the FBX root's axis-conversion rotation and add the requested world rotation.
+            go.transform.rotation = rotation * go.transform.rotation;
             return go;
         }
 
         private static void EnsureMatchbox()
         {
-            var go = GameObject.Find("SM_Matches_01");
-            if (go == null)
-            {
-                go = InstantiateModel(
-                    "SM_Matches_01.fbx",
-                    "SM_Matches_01",
-                    new Vector3(0.20f, 0.86f, -0.15f),
-                    Quaternion.identity);
-            }
+            var go = InstantiateModel(
+                "SM_Matches_01.fbx",
+                "SM_Matches_01",
+                new Vector3(0.20f, 0.944f, -0.15f),
+                Quaternion.identity);
 
             var collider = go.GetComponent<BoxCollider>();
             if (collider == null)
                 collider = go.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, 0.04f, 0f);
-            collider.size = new Vector3(0.12f, 0.08f, 0.12f);
+            // Root local axes after axis bake: X=width, Y=depth, Z=height.
+            collider.center = new Vector3(0f, 0f, 0.0085f);
+            collider.size = new Vector3(0.052f, 0.037f, 0.017f);
 
             var highlight = go.GetComponent<Highlightable>();
             if (highlight == null)
@@ -388,15 +397,12 @@ namespace CordonTools
 
         private static void EnsureInstructionPlate()
         {
-            var go = GameObject.Find("SM_InstructionPlate_01");
-            if (go == null)
-            {
-                go = InstantiateModel(
-                    "SM_InstructionPlate_01.fbx",
-                    "SM_InstructionPlate_01",
-                    new Vector3(0f, 1.45f, 2.13f),
-                    Quaternion.identity);
-            }
+            var go = InstantiateModel(
+                "SM_InstructionPlate_01.fbx",
+                "SM_InstructionPlate_01",
+                new Vector3(-0.55f, 1.45f, 2.13f),
+                Quaternion.identity);
+            FacePaperToRoom(go);
 
             var collider = go.GetComponent<BoxCollider>();
             if (collider == null)
@@ -429,20 +435,57 @@ namespace CordonTools
             EnsurePlateLight(go);
         }
 
+        private static void FacePaperToRoom(GameObject plate)
+        {
+            var meshFilter = plate.GetComponent<MeshFilter>();
+            var meshRenderer = plate.GetComponent<MeshRenderer>();
+            if (meshFilter == null || meshRenderer == null || meshFilter.sharedMesh == null)
+                return;
+
+            var mesh = meshFilter.sharedMesh;
+            var materials = meshRenderer.sharedMaterials;
+            int paperIndex = -1;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                if (materials[i] != null && materials[i].name == "Mat_Paper")
+                {
+                    paperIndex = i;
+                    break;
+                }
+            }
+
+            if (paperIndex < 0)
+                return;
+
+            var triangles = mesh.GetTriangles(paperIndex);
+            if (triangles.Length == 0)
+                return;
+
+            Vector3 sum = Vector3.zero;
+            foreach (var index in triangles)
+                sum += plate.transform.TransformPoint(mesh.vertices[index]);
+            var paperCenter = sum / triangles.Length;
+
+            // The cabin interior is toward negative Z: the paper face must be
+            // on the room side of the tin body.
+            if (paperCenter.z > meshRenderer.bounds.center.z)
+                plate.transform.rotation = Quaternion.Euler(0f, 180f, 0f) * plate.transform.rotation;
+        }
+
         private static void EnsurePlateLight(GameObject plate)
         {
-            var existing = plate.transform.Find("PlateLight");
-            var lightGo = existing != null
-                ? existing.gameObject
-                : new GameObject("PlateLight");
-            if (existing == null)
-                lightGo.transform.SetParent(plate.transform, false);
+            var existing = GameObject.Find("PlateLight");
+            if (existing != null)
+                UnityEngine.Object.DestroyImmediate(existing);
 
-            lightGo.transform.localPosition = new Vector3(0f, 0.12f, -0.55f);
+            var bounds = plate.GetComponent<Renderer>().bounds;
+            var lightGo = new GameObject("PlateLight");
+            lightGo.transform.position = new Vector3(
+                bounds.center.x,
+                bounds.center.y + 0.12f,
+                bounds.min.z - 0.45f);
 
-            var light = lightGo.GetComponent<Light>();
-            if (light == null)
-                light = lightGo.AddComponent<Light>();
+            var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
             light.range = 1.2f;
             light.intensity = 0.35f;
@@ -452,20 +495,26 @@ namespace CordonTools
 
         private static void EnsureInstructionText(GameObject plate)
         {
-            var existing = plate.transform.Find("InstructionText");
-            var textGo = existing != null
-                ? existing.gameObject
-                : new GameObject("InstructionText");
-            if (existing == null)
-                textGo.transform.SetParent(plate.transform, false);
+            var existing = GameObject.Find("InstructionText");
+            if (existing != null)
+                UnityEngine.Object.DestroyImmediate(existing);
 
-            textGo.transform.localPosition = new Vector3(0f, 0.11f, -0.0068f);
-            textGo.transform.localRotation = Quaternion.identity;
-            textGo.transform.localScale = Vector3.one;
+            var bounds = plate.GetComponent<Renderer>().bounds;
+            var textGo = new GameObject("InstructionText");
+            textGo.transform.position = new Vector3(
+                bounds.center.x,
+                bounds.center.y,
+                bounds.min.z - 0.002f);
+            textGo.transform.rotation = Quaternion.identity;
+            textGo.transform.localScale = Vector3.one * 0.27f;
 
-            var text = textGo.GetComponent<TextMesh>();
-            if (text == null)
-                text = textGo.AddComponent<TextMesh>();
+            var text = textGo.AddComponent<TextMesh>();
+            text.fontSize = 64;
+            text.characterSize = 0.0105f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.alignment = TextAlignment.Center;
+            text.color = new Color(0.03f, 0.03f, 0.03f, 1f);
+            text.lineSpacing = 1.1f;
 
             Font font = null;
             try
@@ -489,12 +538,6 @@ namespace CordonTools
             }
 
             text.font = font;
-            text.fontSize = 64;
-            text.characterSize = 0.0105f;
-            text.anchor = TextAnchor.MiddleCenter;
-            text.alignment = TextAlignment.Center;
-            text.color = new Color(0.03f, 0.03f, 0.03f, 1f);
-            text.lineSpacing = 1.1f;
             text.text =
                 "ПОРЯДОК ТОПКИ\n\n" +
                 "1. Открой вьюшку\n" +
