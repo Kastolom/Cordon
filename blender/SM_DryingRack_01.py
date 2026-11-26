@@ -155,6 +155,9 @@ for sx, side in ((-1, "left"), (1, "right")):
     parts.append(brace)
 
 # --- Drip tray --------------------------------------------------------------
+# Support bars carry the tray between the corner posts.
+for sy, where in ((-1, "front"), (1, "back")):
+    parts.append(box(f"tray_support_{where}", (0.0, sy * 0.150, 0.078), (1.160, 0.030, 0.020), M_WOOD))
 parts.append(box("tray_floor", (0.0, 0.0, 0.095), (1.08, 0.30, 0.014), M_WOOD))
 for sy, where in ((-1, "front"), (1, "back")):
     parts.append(box(f"tray_rim_{where}", (0.0, sy * 0.150, 0.110), (1.08, 0.014, 0.045), M_WOOD))
