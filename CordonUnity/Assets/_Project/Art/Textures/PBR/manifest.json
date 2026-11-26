@@ -31,6 +31,22 @@
     "metallic": 0.0,
     "smoothness": "0.25 +/- 0.05 derived from luminance"
   },
+  "Mat_WeatheredWood": {
+    "base": "_generated/T_WeatheredWood_BaseColor.png (desaturated split wood)",
+    "normal": "_generated/T_WeatheredWood_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_WeatheredWood_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.18 +/- 0.04 derived from luminance"
+  },
+  "Mat_Snow": {
+    "base": "_generated/T_Snow_BaseColor.png (procedural)",
+    "normal": "_generated/T_Snow_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_Snow_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.45 +/- 0.025 derived from luminance"
+  },
   "Mat_TinCase": {
     "metallic": 0.85,
     "smoothness": 0.6,

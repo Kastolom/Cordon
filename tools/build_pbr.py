@@ -114,6 +114,44 @@ def flat_ao(dst: Path) -> None:
     Image.new("RGB", (8, 8), (255, 255, 255)).save(dst)
 
 
+def weathered_from_base(
+    src: Path, dst: Path, desaturate: float = 0.55, brightness: float = 0.78
+) -> None:
+    """Turn a saturated wood base map into a grey, sun-bleached variant."""
+    ensure_dir(dst.parent)
+    arr = np.asarray(Image.open(src).convert("RGB"), dtype=np.float32) / 255.0
+    lum = arr[..., 0] * 0.299 + arr[..., 1] * 0.587 + arr[..., 2] * 0.114
+    grey = np.dstack((lum, lum, lum))
+    out = arr * (1.0 - desaturate) + grey * desaturate
+    out = out * brightness
+    out[..., 2] *= 0.97
+    Image.fromarray((out * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        dst, optimize=True
+    )
+
+
+def procedural_snow(
+    height_dst: Path, base_dst: Path, size: int = 256, seed: int = 17
+) -> None:
+    """Seamless-ish snow height and a cold white base colour."""
+    ensure_dir(height_dst.parent)
+    rng = np.random.default_rng(seed)
+    noise = rng.random((size, size)).astype(np.float32)
+    img = Image.fromarray((noise * 255.0).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(4)
+    )
+    n = np.asarray(img, dtype=np.float32) / 255.0
+    n = (n - n.min()) / max(float(n.max() - n.min()), 1e-6)
+    Image.fromarray((n * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    shadow = np.array([0.70, 0.77, 0.86], dtype=np.float32)
+    lit = np.array([0.96, 0.97, 1.00], dtype=np.float32)
+    base = shadow + (lit - shadow) * n[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
 def main() -> None:
     ensure_dir(OUT / "red_brick_03")
     ensure_dir(OUT / "rusty_metal_03")
@@ -213,6 +251,60 @@ def main() -> None:
         "ao": "_shared/T_White_AO.png",
         "metallic": 0.0,
         "smoothness": "0.25 +/- 0.05 derived from luminance",
+    }
+
+    # --- Weathered grey wood (deadfall, rack in damp corner) ---------------
+    weathered_from_base(
+        GEN / "birch_split_wood.png",
+        OUT / "_generated" / "T_WeatheredWood_BaseColor.png",
+        desaturate=0.70,
+        brightness=0.56,
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_WeatheredWood_BaseColor.png",
+        OUT / "_generated" / "T_WeatheredWood_Normal.png",
+        strength=0.7,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_WeatheredWood_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_WeatheredWood_BaseColor.png",
+        smoothness=0.18,
+        variation=0.08,
+    )
+    manifest["Mat_WeatheredWood"] = {
+        "base": "_generated/T_WeatheredWood_BaseColor.png (desaturated split wood)",
+        "normal": "_generated/T_WeatheredWood_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_WeatheredWood_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.18 +/- 0.04 derived from luminance",
+    }
+
+    # --- Snow --------------------------------------------------------------
+    procedural_snow(
+        OUT / "_generated" / "T_Snow_Height.png",
+        OUT / "_generated" / "T_Snow_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Snow_Height.png",
+        OUT / "_generated" / "T_Snow_Normal.png",
+        strength=0.5,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Snow_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Snow_BaseColor.png",
+        smoothness=0.45,
+        variation=0.05,
+    )
+    manifest["Mat_Snow"] = {
+        "base": "_generated/T_Snow_BaseColor.png (procedural)",
+        "normal": "_generated/T_Snow_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Snow_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.45 +/- 0.025 derived from luminance",
     }
 
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
