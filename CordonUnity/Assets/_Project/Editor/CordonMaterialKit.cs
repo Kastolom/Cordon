@@ -153,6 +153,13 @@ namespace Cordon.Editor
                 mat.EnableKeyword("_EMISSION");
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
+            else
+            {
+                // Unity re-enables _EMISSION on save when the colour is left at
+                // the shader default, so force black and the "black" GI flag.
+                mat.SetColor("_EmissionColor", Color.black);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
 
             if (transparent)
             {
