@@ -115,7 +115,11 @@ def flat_ao(dst: Path) -> None:
 
 
 def weathered_from_base(
-    src: Path, dst: Path, desaturate: float = 0.55, brightness: float = 0.78
+    src: Path,
+    dst: Path,
+    desaturate: float = 0.55,
+    brightness: float = 0.78,
+    tint: tuple[float, float, float] = (1.0, 1.0, 0.97),
 ) -> None:
     """Turn a saturated wood base map into a grey, sun-bleached variant."""
     ensure_dir(dst.parent)
@@ -124,7 +128,7 @@ def weathered_from_base(
     grey = np.dstack((lum, lum, lum))
     out = arr * (1.0 - desaturate) + grey * desaturate
     out = out * brightness
-    out[..., 2] *= 0.97
+    out = out * np.array(tint, dtype=np.float32)[None, None, :]
     Image.fromarray((out * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
         dst, optimize=True
     )
@@ -276,6 +280,72 @@ def procedural_rope(
 
     shade = 0.70 + 0.46 * h
     base = np.array(rgb, dtype=np.float32)[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
+def procedural_hammered(
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 101,
+    rgb: tuple[float, float, float] = (0.50, 0.51, 0.53),
+) -> None:
+    """Hammered sheet metal: shallow dents over a fine grain."""
+    ensure_dir(height_dst.parent)
+
+    def field(seed_value: int, blur: float) -> np.ndarray:
+        rng = np.random.default_rng(seed_value)
+        arr = (rng.random((size, size)) * 255.0).astype(np.uint8)
+        img = Image.fromarray(arr, "L").filter(ImageFilter.GaussianBlur(blur))
+        out = np.asarray(img, dtype=np.float32) / 255.0
+        return (out - out.min()) / max(float(out.max() - out.min()), 1e-6)
+
+    dents = field(seed, 6.0)
+    grain = field(seed + 1, 0.8)
+    h = 0.72 * dents + 0.28 * grain
+    h = (h - h.min()) / max(float(h.max() - h.min()), 1e-6)
+    Image.fromarray((h * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    shade = 0.80 + 0.34 * h
+    base = np.array(rgb, dtype=np.float32)[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
+def procedural_peeling_paint(
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 121,
+    paint: tuple[float, float, float] = (0.24, 0.31, 0.21),
+    metal: tuple[float, float, float] = (0.30, 0.27, 0.24),
+) -> None:
+    """Green paint with chipped patches revealing darker metal."""
+    ensure_dir(height_dst.parent)
+    rng = np.random.default_rng(seed)
+    noise = (rng.random((size, size)) * 255.0).astype(np.uint8)
+    blurred = np.asarray(
+        Image.fromarray(noise, "L").filter(ImageFilter.GaussianBlur(3.0)),
+        dtype=np.float32,
+    ) / 255.0
+    blurred = (blurred - blurred.min()) / max(float(blurred.max() - blurred.min()), 1e-6)
+
+    # Chips where the noise is low; soft edge so the mask does not alias.
+    mask = np.clip((0.42 - blurred) / 0.10, 0.0, 1.0)
+    mask_img = Image.fromarray((mask * 255.0).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(1.2)
+    )
+    mask = np.asarray(mask_img, dtype=np.float32) / 255.0
+
+    h = 1.0 - 0.55 * mask
+    Image.fromarray((h * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    p = np.array(paint, dtype=np.float32)[None, None, :]
+    m = np.array(metal, dtype=np.float32)[None, None, :]
+    base = p * (1.0 - mask[..., None]) + m * mask[..., None]
     Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
         base_dst, optimize=True
     )
@@ -679,6 +749,87 @@ def main() -> None:
         "ao": "_shared/T_White_AO.png",
         "metallic": 0.0,
         "smoothness": "0.10 +/- 0.025 derived from luminance",
+    }
+
+    # --- Aged furniture wood -----------------------------------------------
+    weathered_from_base(
+        GEN / "birch_split_wood.png",
+        OUT / "_generated" / "T_AgedWood_BaseColor.png",
+        desaturate=0.16,
+        brightness=0.52,
+        tint=(1.0, 0.93, 0.84),
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_AgedWood_BaseColor.png",
+        OUT / "_generated" / "T_AgedWood_Normal.png",
+        strength=0.9,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_AgedWood_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_AgedWood_BaseColor.png",
+        smoothness=0.25,
+        variation=0.10,
+    )
+    manifest["Mat_AgedWood"] = {
+        "base": "_generated/T_AgedWood_BaseColor.png (warm, darkened split wood)",
+        "normal": "_generated/T_AgedWood_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_AgedWood_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.25 +/- 0.05 derived from luminance",
+    }
+
+    # --- Hammered metal -----------------------------------------------------
+    procedural_hammered(
+        OUT / "_generated" / "T_HammeredMetal_Height.png",
+        OUT / "_generated" / "T_HammeredMetal_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_HammeredMetal_Height.png",
+        OUT / "_generated" / "T_HammeredMetal_Normal.png",
+        strength=1.6,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_HammeredMetal_MetallicSmoothness.png",
+        metallic=0.75,
+        base_for_variation=OUT / "_generated" / "T_HammeredMetal_BaseColor.png",
+        smoothness=0.45,
+        variation=0.08,
+    )
+    manifest["Mat_HammeredMetal"] = {
+        "base": "_generated/T_HammeredMetal_BaseColor.png (procedural dents)",
+        "normal": "_generated/T_HammeredMetal_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_HammeredMetal_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.75,
+        "smoothness": "0.45 +/- 0.04 derived from luminance",
+    }
+
+    # --- Peeling paint ------------------------------------------------------
+    procedural_peeling_paint(
+        OUT / "_generated" / "T_PeelingPaint_Height.png",
+        OUT / "_generated" / "T_PeelingPaint_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_PeelingPaint_Height.png",
+        OUT / "_generated" / "T_PeelingPaint_Normal.png",
+        strength=1.2,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_PeelingPaint_MetallicSmoothness.png",
+        metallic=0.45,
+        base_for_variation=OUT / "_generated" / "T_PeelingPaint_BaseColor.png",
+        smoothness=0.40,
+        variation=0.08,
+    )
+    manifest["Mat_PaintedSteel_Peeling"] = {
+        "base": "_generated/T_PeelingPaint_BaseColor.png (paint over metal)",
+        "normal": "_generated/T_PeelingPaint_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_PeelingPaint_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.45,
+        "smoothness": "0.40 +/- 0.04 derived from luminance",
     }
 
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------

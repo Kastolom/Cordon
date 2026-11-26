@@ -111,6 +111,30 @@
     "metallic": 0.0,
     "smoothness": "0.10 +/- 0.025 derived from luminance"
   },
+  "Mat_AgedWood": {
+    "base": "_generated/T_AgedWood_BaseColor.png (warm, darkened split wood)",
+    "normal": "_generated/T_AgedWood_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_AgedWood_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.25 +/- 0.05 derived from luminance"
+  },
+  "Mat_HammeredMetal": {
+    "base": "_generated/T_HammeredMetal_BaseColor.png (procedural dents)",
+    "normal": "_generated/T_HammeredMetal_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_HammeredMetal_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.75,
+    "smoothness": "0.45 +/- 0.04 derived from luminance"
+  },
+  "Mat_PaintedSteel_Peeling": {
+    "base": "_generated/T_PeelingPaint_BaseColor.png (paint over metal)",
+    "normal": "_generated/T_PeelingPaint_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_PeelingPaint_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.45,
+    "smoothness": "0.40 +/- 0.04 derived from luminance"
+  },
   "Mat_TinCase": {
     "metallic": 0.85,
     "smoothness": 0.6,
