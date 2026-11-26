@@ -56,11 +56,51 @@ def box(name, center, size, mat):
     return ob
 
 
+def handle_loft(name, sections, z_center, mat):
+    """One continuous handle: rectangular cross-sections lofted along Y."""
+    verts = []
+    faces = []
+    for y, width, thick, xc in sections:
+        verts.extend([
+            (xc - width * 0.5, y, z_center - thick * 0.5),
+            (xc + width * 0.5, y, z_center - thick * 0.5),
+            (xc + width * 0.5, y, z_center + thick * 0.5),
+            (xc - width * 0.5, y, z_center + thick * 0.5),
+        ])
+
+    n = 4
+    rings = len(sections)
+    for k in range(rings - 1):
+        for i in range(n):
+            a = k * n + i
+            b = k * n + (i + 1) % n
+            c = (k + 1) * n + (i + 1) % n
+            d = (k + 1) * n + i
+            faces.append((a, b, c, d))
+
+    faces.append((0, 3, 2, 1))
+    top = (rings - 1) * n
+    faces.append((top, top + 1, top + 2, top + 3))
+
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    ob = bpy.data.objects.new(name, mesh)
+    ctx.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    return ob
+
+
 parts = [
-    # Handle: grip swell, shaft and the upper part under the head.
-    box("grip", (0.0, 0.035, 0.015), (0.034, 0.080, 0.030), M_HANDLE),
-    box("shaft", (0.0, 0.270, 0.014), (0.030, 0.390, 0.026), M_HANDLE),
-    box("shaft_top", (0.004, 0.585, 0.016), (0.032, 0.230, 0.030), M_HANDLE),
+    handle_loft("handle", [
+        (0.000, 0.032, 0.028, 0.000),
+        (0.050, 0.037, 0.032, 0.000),
+        (0.110, 0.030, 0.026, 0.000),
+        (0.300, 0.029, 0.025, 0.001),
+        (0.500, 0.030, 0.026, 0.003),
+        (0.640, 0.032, 0.029, 0.004),
+        (0.700, 0.034, 0.031, 0.004),
+    ], 0.015, M_HANDLE),
     # Head: poll block, eye and the wooden wedge.
     box("poll", (-0.050, 0.700, 0.025), (0.055, 0.062, 0.046), M_STEEL),
     box("eye", (0.0, 0.700, 0.025), (0.045, 0.080, 0.050), M_STEEL),
