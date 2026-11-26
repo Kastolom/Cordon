@@ -367,7 +367,7 @@ namespace CordonTools
             var saw = InstantiateModel(
                 "SM_HandSaw_01.fbx",
                 "SM_HandSaw_01",
-                new Vector3(0.24f, 0f, 1.95f),
+                new Vector3(0.24f, 0f, 1.96f),
                 Quaternion.Euler(80f, 0f, 0f));
             PlaceOnFloor(saw);
             AddBoundsCollider(saw);
