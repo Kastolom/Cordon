@@ -48,6 +48,16 @@ M_BRASS = mat_pbr("Mat_Brass", (0.62, 0.48, 0.20), 0.90, 0.35)
 M_GLASS = mat_pbr("Mat_Glass", (0.90, 0.94, 0.94), 0.0, 0.05)
 
 
+def box(name, center, size, mat):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=center)
+    ob = ctx.object
+    ob.name = name
+    ob.dimensions = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    ob.data.materials.append(mat)
+    return ob
+
+
 def cyl(name, center, radius, depth, mat, axis="Z", verts=16):
     bpy.ops.mesh.primitive_cylinder_add(
         vertices=verts, radius=radius, depth=depth, location=center
@@ -127,14 +137,17 @@ parts = [
     cyl("top_cap", (0.0, 0.0, 0.284), 0.030, 0.020, M_TIN, verts=14),
 ]
 
-# Wire guard: four rods and two rings.
+# Wire guard: four rods from the tank shoulder to the top cap, two rings
+# and a cross brace that ties the ring to the cap.
 for i in range(4):
     a = math.radians(45 + 90 * i)
-    x = math.cos(a) * 0.082
-    y = math.sin(a) * 0.082
-    parts.append(cyl("guard_rod_%d" % i, (x, y, 0.215), 0.0018, 0.160, M_BRASS, verts=6))
-parts.append(torus("guard_ring_low", (0.0, 0.0, 0.165), 0.082, 0.0018, M_BRASS))
-parts.append(torus("guard_ring_high", (0.0, 0.0, 0.285), 0.082, 0.0018, M_BRASS))
+    x = math.cos(a) * 0.076
+    y = math.sin(a) * 0.076
+    parts.append(cyl("guard_rod_%d" % i, (x, y, 0.200), 0.0018, 0.180, M_BRASS, verts=6))
+parts.append(torus("guard_ring_low", (0.0, 0.0, 0.165), 0.076, 0.0018, M_BRASS))
+parts.append(torus("guard_ring_high", (0.0, 0.0, 0.287), 0.076, 0.0018, M_BRASS))
+parts.append(box("guard_cross_x", (0.0, 0.0, 0.287), (0.152, 0.012, 0.006), M_BRASS))
+parts.append(box("guard_cross_y", (0.0, 0.0, 0.287), (0.012, 0.152, 0.006), M_BRASS))
 
 bpy.ops.object.select_all(action="DESELECT")
 for ob in parts:
@@ -174,13 +187,13 @@ def rebase(ob, pivot):
 
 
 # --- Handle: separate child, pivot on the top hinge axis ------------------
-HANDLE_PIVOT = Vector((0.0, 0.0, 0.300))
+HANDLE_PIVOT = Vector((0.0, 0.0, 0.290))
 handle_parts = []
 arc_pts = []
 for i in range(7):
     t = i / 6.0
     x = -0.048 + 0.096 * t
-    z = 0.300 + 0.040 * math.sin(math.pi * t)
+    z = 0.290 + 0.040 * math.sin(math.pi * t)
     arc_pts.append(Vector((x, 0.0, z)))
 
 for i in range(len(arc_pts) - 1):
@@ -194,8 +207,8 @@ for i in range(len(arc_pts) - 1):
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     handle_parts.append(ob)
 
-handle_parts.append(cyl("handle_hinge_l", (-0.048, 0.0, 0.300), 0.005, 0.014, M_BRASS, axis="X", verts=8))
-handle_parts.append(cyl("handle_hinge_r", (0.048, 0.0, 0.300), 0.005, 0.014, M_BRASS, axis="X", verts=8))
+handle_parts.append(cyl("handle_hinge_l", (-0.048, 0.0, 0.290), 0.005, 0.014, M_BRASS, axis="X", verts=8))
+handle_parts.append(cyl("handle_hinge_r", (0.048, 0.0, 0.290), 0.005, 0.014, M_BRASS, axis="X", verts=8))
 
 bpy.ops.object.select_all(action="DESELECT")
 for ob in handle_parts:
@@ -216,7 +229,7 @@ finalize(handle)
 
 
 # --- Wick knob: separate child on the burner ------------------------------
-KNOB_PIVOT = Vector((0.046, 0.0, 0.140))
+KNOB_PIVOT = Vector((0.038, 0.0, 0.140))
 knob = cyl("Lamp_WickKnob", KNOB_PIVOT, 0.011, 0.012, M_BRASS, axis="X", verts=12)
 rebase(knob, KNOB_PIVOT)
 knob.parent = root
