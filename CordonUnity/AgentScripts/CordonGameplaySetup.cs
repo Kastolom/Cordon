@@ -36,6 +36,7 @@ namespace CordonTools
             var player = EnsurePlayer(stove, weather, volume);
             EnsureThermalZone(stove);
             EnsureSmallProps();
+            EnsureWoodCycleProps();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -344,6 +345,71 @@ namespace CordonTools
             DestroyIfExists("PlateLight");
             EnsureMatchbox();
             EnsureInstructionPlate();
+        }
+
+        private static void EnsureWoodCycleProps()
+        {
+            DestroyIfExists("SM_DryingRack_01");
+            DestroyIfExists("SM_HandSaw_01");
+            DestroyIfExists("SM_Deadfall_01");
+
+            // Drying rack against the back wall, right of the stove.
+            var rack = InstantiateModel(
+                "SM_DryingRack_01.fbx",
+                "SM_DryingRack_01",
+                new Vector3(1.00f, 0f, 1.92f),
+                Quaternion.identity);
+            AddBoundsCollider(rack);
+
+            // Bow saw standing on the floor, leaning on the back wall beside the rack.
+            var saw = InstantiateModel(
+                "SM_HandSaw_01.fbx",
+                "SM_HandSaw_01",
+                new Vector3(-0.90f, 0f, 1.95f),
+                Quaternion.Euler(80f, 0f, 0f));
+            PlaceOnFloor(saw);
+            AddBoundsCollider(saw);
+
+            // Deadfall sits outside, behind the back wall, as the firewood source.
+            var deadfall = InstantiateModel(
+                "SM_Deadfall_01.fbx",
+                "SM_Deadfall_01",
+                new Vector3(0.30f, 0f, 2.85f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(deadfall);
+        }
+
+        private static void AddBoundsCollider(GameObject go)
+        {
+            var bounds = GetBounds(go);
+            if (bounds.size == Vector3.zero)
+                return;
+
+            var colliderGo = new GameObject("Bounds");
+            colliderGo.transform.SetParent(go.transform, true);
+            colliderGo.transform.position = bounds.center;
+            colliderGo.transform.rotation = Quaternion.identity;
+
+            var box = colliderGo.AddComponent<BoxCollider>();
+            box.size = bounds.size;
+        }
+
+        private static Bounds GetBounds(GameObject go)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+                return new Bounds(go.transform.position, Vector3.zero);
+
+            var bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        private static void PlaceOnFloor(GameObject go)
+        {
+            var bounds = GetBounds(go);
+            go.transform.position += new Vector3(0f, -bounds.min.y, 0f);
         }
 
         private static void DestroyIfExists(string name)

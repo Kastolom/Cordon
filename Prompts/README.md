@@ -5,7 +5,7 @@
 
 Общие правила — `AGENTS.md`; **единственный источник габаритов, материалов и узлов — `Doc/05_Asset_List_Blender.md`** (этот файл дублирует размеры только для удобства и ведёт статусы/промты). Геймплейный цикл и баланс — `Doc/06_Gameplay_Loop_and_Progression.md`; привязки предмет↔ассет↔скрипт — `Doc/10_CrossReference.md`.
 
-**Всего ассетов в реестре:** 78 · **готово:** 7 (3 пропса + 2 персонажа + 2 P0) · **в очереди:** 71 · **промты:** 78/78
+**Всего ассетов в реестре:** 78 · **готово:** 10 (3 пропса + 2 персонажа + 5 P0) · **в очереди:** 68 · **промты:** 78/78
 
 ## Приоритет 0 — критические пропсы
 
@@ -13,9 +13,9 @@
 
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
-| `SM_HandSaw_01` | 0.12 × 0.7 × 0.18 | 1800 | — | [SM_HandSaw_01.md](00_Priority/SM_HandSaw_01.md) |
-| `SM_Deadfall_01` | 0.4 × 2.2 × 0.35 | 2600 | — | [SM_Deadfall_01.md](00_Priority/SM_Deadfall_01.md) |
-| `SM_DryingRack_01` | 1.2 × 0.35 × 1.1 | 3200 | — | [SM_DryingRack_01.md](00_Priority/SM_DryingRack_01.md) |
+| `SM_HandSaw_01` | 0.18 × 0.7 × 0.12 | 1800 | ✅ готов | [SM_HandSaw_01.md](00_Priority/SM_HandSaw_01.md) |
+| `SM_Deadfall_01` | 0.4 × 2.2 × 0.35 | 2600 | ✅ готов | [SM_Deadfall_01.md](00_Priority/SM_Deadfall_01.md) |
+| `SM_DryingRack_01` | 1.2 × 0.35 × 1.1 | 3200 | ✅ готов | [SM_DryingRack_01.md](00_Priority/SM_DryingRack_01.md) |
 | `SM_DriveBelt_01` | 0.3 × 0.3 × 0.04 | 1200 | — | [SM_DriveBelt_01.md](00_Priority/SM_DriveBelt_01.md) |
 | `SM_GlowPlug_01` | 0.03 × 0.03 × 0.1 | 800 | — | [SM_GlowPlug_01.md](00_Priority/SM_GlowPlug_01.md) |
 | `SM_RadioBattery_01` | 0.22 × 0.14 × 0.26 | 1800 | — | [SM_RadioBattery_01.md](00_Priority/SM_RadioBattery_01.md) |
