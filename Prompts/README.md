@@ -5,7 +5,7 @@
 
 Общие правила — `AGENTS.md`; **единственный источник габаритов, материалов и узлов — `Doc/05_Asset_List_Blender.md`** (этот файл дублирует размеры только для удобства и ведёт статусы/промты). Геймплейный цикл и баланс — `Doc/06_Gameplay_Loop_and_Progression.md`; привязки предмет↔ассет↔скрипт — `Doc/10_CrossReference.md`.
 
-**Всего ассетов в реестре:** 78 · **готово:** 27 (8 интерьера + 2 персонажа + 17 P0) · **в очереди:** 51 · **промты:** 78/78
+**Всего ассетов в реестре:** 78 · **готово:** 28 (8 интерьера + 2 персонажа + 17 P0 + колун) · **в очереди:** 50 · **промты:** 78/78
 
 ## Приоритет 0 — критические пропсы
 
@@ -72,7 +72,7 @@
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_MapClipboard_01` | 0.32 × 0.24 × 0.02 | 3000 | — | [SM_MapClipboard_01.md](04_Priority/SM_MapClipboard_01.md) |
-| `SM_WoodAxe_01` | 0.18 × 0.75 × 0.05 | 2500 | — | [SM_WoodAxe_01.md](04_Priority/SM_WoodAxe_01.md) |
+| `SM_WoodAxe_01` | 0.18 × 0.75 × 0.05 | 2500 | ✅ готов | [SM_WoodAxe_01.md](04_Priority/SM_WoodAxe_01.md) |
 | `SM_ShotgunIZH27_01` | 0.06 × 1.15 × 0.18 | 6000 | — | [SM_ShotgunIZH27_01.md](04_Priority/SM_ShotgunIZH27_01.md) |
 | `SM_HuntingRifle_01` | 0.06 × 1.02 × 0.14 | 6000 | — | [SM_HuntingRifle_01.md](04_Priority/SM_HuntingRifle_01.md) |
 | `SM_HuntingSkis_01` | 0.15 × 1.75 × 0.08 | 4000 | — | [SM_HuntingSkis_01.md](04_Priority/SM_HuntingSkis_01.md) |
