@@ -832,6 +832,35 @@ def main() -> None:
         "smoothness": "0.40 +/- 0.04 derived from luminance",
     }
 
+    # --- Axe handle (light birch with varnish) ------------------------------
+    weathered_from_base(
+        GEN / "birch_split_wood.png",
+        OUT / "_generated" / "T_BirchHandle_BaseColor.png",
+        desaturate=0.10,
+        brightness=1.06,
+        tint=(1.02, 1.00, 0.95),
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_BirchHandle_BaseColor.png",
+        OUT / "_generated" / "T_BirchHandle_Normal.png",
+        strength=0.6,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_BirchHandle_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_BirchHandle_BaseColor.png",
+        smoothness=0.40,
+        variation=0.08,
+    )
+    manifest["Mat_BirchHandle"] = {
+        "base": "_generated/T_BirchHandle_BaseColor.png (lightened split wood)",
+        "normal": "_generated/T_BirchHandle_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_BirchHandle_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.40 +/- 0.04 derived from luminance",
+    }
+
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
     flat_ao(OUT / "_shared" / "T_White_AO.png")
 
