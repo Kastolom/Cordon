@@ -379,6 +379,17 @@ namespace CordonTools
                 new Vector3(0.30f, 0f, 2.85f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(deadfall);
+
+            // Axe resting on the chopping stump: handle on the floor, head on top.
+            var basePos = new Vector3(-0.93f, 0f, 1.21f);
+            var stumpTop = new Vector3(-0.72f, 0.25f, 1.88f);
+            var toHead = (stumpTop - basePos).normalized;
+            var axe = InstantiateModel(
+                "SM_WoodAxe_01.fbx",
+                "SM_WoodAxe_01",
+                basePos,
+                Quaternion.LookRotation(toHead, Vector3.up));
+            AddBoundsCollider(axe);
         }
 
         private static void EnsureRoom()
