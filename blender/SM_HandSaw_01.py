@@ -173,15 +173,15 @@ parts.append(
 for side, y in (("front", -ARM_Y), ("back", ARM_Y)):
     parts.append(cyl("pin_" + side, (-0.060, y, 0.010), 0.006, 0.022, M_NAIL, verts=10))
 
-# Tension rod with turnbuckle and wing nut.
-parts.append(cyl("tension_rod", (0.075, 0.0, 0.024), 0.0045, 0.642, M_NAIL, axis="Y", verts=10))
-parts.append(box("turnbuckle", (0.075, 0.0, 0.024), (0.018, 0.030, 0.014), M_NAIL))
-parts.append(box("wing_nut", (0.075, 0.0, 0.035), (0.030, 0.010, 0.008), M_NAIL))
+# Tension rod in the frame plane, with turnbuckle and wing nut on it.
+parts.append(cyl("tension_rod", (0.075, 0.0, 0.007), 0.0045, 0.642, M_NAIL, axis="Y", verts=10))
+parts.append(box("turnbuckle", (0.075, 0.0, 0.007), (0.018, 0.030, 0.014), M_NAIL))
+parts.append(box("wing_nut", (0.075, 0.0, 0.007), (0.026, 0.008, 0.026), M_NAIL))
 
 # Wooden grip standing on the front arm (ends up at the top when the saw leans).
-parts.append(cyl("grip", (-0.005, -ARM_Y, 0.065), 0.0165, 0.100, M_WOOD, verts=14))
-parts.append(cyl("grip_ferrule", (-0.005, -ARM_Y, 0.021), 0.0190, 0.012, M_STEEL, verts=14))
-parts.append(cyl("grip_cap", (-0.005, -ARM_Y, 0.112), 0.0180, 0.010, M_WOOD, verts=14))
+parts.append(cyl("grip", (-0.005, -ARM_Y, 0.064), 0.0165, 0.100, M_WOOD, verts=14))
+parts.append(cyl("grip_ferrule", (-0.005, -ARM_Y, 0.020), 0.0190, 0.012, M_STEEL, verts=14))
+parts.append(cyl("grip_cap", (-0.005, -ARM_Y, 0.111), 0.0180, 0.010, M_WOOD, verts=14))
 
 saw = join(ASSET, parts)
 ctx.scene.cursor.location = (0.0, 0.0, 0.0)
