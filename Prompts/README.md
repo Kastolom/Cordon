@@ -5,7 +5,7 @@
 
 Общие правила — `AGENTS.md`; **единственный источник габаритов, материалов и узлов — `Doc/05_Asset_List_Blender.md`** (этот файл дублирует размеры только для удобства и ведёт статусы/промты). Геймплейный цикл и баланс — `Doc/06_Gameplay_Loop_and_Progression.md`; привязки предмет↔ассет↔скрипт — `Doc/10_CrossReference.md`.
 
-**Всего ассетов в реестре:** 78 · **готово:** 22 (3 пропса + 2 персонажа + 17 P0) · **в очереди:** 56 · **промты:** 78/78
+**Всего ассетов в реестре:** 78 · **готово:** 27 (8 интерьера + 2 персонажа + 17 P0) · **в очереди:** 51 · **промты:** 78/78
 
 ## Приоритет 0 — критические пропсы
 
@@ -39,12 +39,12 @@
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_RangerStove_01` | 0.65 × 0.85 × 2.1 | 9000 | ✅ готов | [SM_RangerStove_01.md](01_Priority/SM_RangerStove_01.md) |
-| `SM_FirewoodRack_01` | 1.6 × 0.55 × 1.4 | 8000 | — | [SM_FirewoodRack_01.md](01_Priority/SM_FirewoodRack_01.md) |
+| `SM_FirewoodRack_01` | 1.6 × 0.55 × 1.4 | 8000 | ✅ готов | [SM_FirewoodRack_01.md](01_Priority/SM_FirewoodRack_01.md) |
 | `SM_BirchLog_01` | 0.14 × 0.45 × 0.12 | 1600 | ✅ готов | [SM_BirchLog_01.md](01_Priority/SM_BirchLog_01.md) |
-| `SM_KeroseneLamp_01` | 0.18 × 0.18 × 0.34 | 6000 | — | [SM_KeroseneLamp_01.md](01_Priority/SM_KeroseneLamp_01.md) |
-| `SM_RadioKarat_01` | 0.38 × 0.24 × 0.16 | 7000 | — | [SM_RadioKarat_01.md](01_Priority/SM_RadioKarat_01.md) |
-| `SM_GunSafe_01` | 0.45 × 0.35 × 1.35 | 6000 | — | [SM_GunSafe_01.md](01_Priority/SM_GunSafe_01.md) |
-| `SM_WoodenTable_01` | 1.4 × 0.8 × 0.76 | 4000 | — | [SM_WoodenTable_01.md](01_Priority/SM_WoodenTable_01.md) |
+| `SM_KeroseneLamp_01` | 0.18 × 0.18 × 0.34 | 6000 | ✅ готов | [SM_KeroseneLamp_01.md](01_Priority/SM_KeroseneLamp_01.md) |
+| `SM_RadioKarat_01` | 0.38 × 0.24 × 0.16 | 7000 | ✅ готов | [SM_RadioKarat_01.md](01_Priority/SM_RadioKarat_01.md) |
+| `SM_GunSafe_01` | 0.45 × 0.35 × 1.35 | 6000 | ✅ готов | [SM_GunSafe_01.md](01_Priority/SM_GunSafe_01.md) |
+| `SM_WoodenTable_01` | 1.4 × 0.8 × 0.76 | 4000 | ✅ готов | [SM_WoodenTable_01.md](01_Priority/SM_WoodenTable_01.md) |
 | `SM_WallThermometer_01` | 0.08 × 0.03 × 0.35 | 9000 | ✅ готов | [SM_WallThermometer_01.md](01_Priority/SM_WallThermometer_01.md) |
 
 ## Приоритет 2 — лес и навигация
