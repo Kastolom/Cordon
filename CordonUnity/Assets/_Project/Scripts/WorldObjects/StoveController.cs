@@ -1,0 +1,181 @@
+﻿using Cordon.Core;
+using UnityEngine;
+
+namespace Cordon.WorldObjects
+{
+    /// <summary>
+    /// Minimal physical stove for the cabin prototype:
+    /// damper + ashpit + up to four logs, smoke when the damper is closed,
+    /// room temperature with thermal inertia, and ember light feedback.
+    /// </summary>
+    public class StoveController : MonoBehaviour
+    {
+        [Header("Controls")]
+        [Range(0f, 1f)] public float damperOpen;
+        [Range(0f, 1f)] public float ashpitOpen = 0.2f;
+        [Range(0, 4)] public int fuelLogs;
+        public bool isLit;
+
+        [Header("Burn state")]
+        public int maxLogs = 4;
+        public float logBurnSeconds = 90f;
+        [Range(0f, 1f)] public float burnProgress;
+        [Range(0f, 1f)] public float heatOutput;
+        [Range(0f, 1f)] public float smokeLevel;
+        public float roomTemperature = -12f;
+
+        [Header("Tuning")]
+        public float warmRate = 0.45f;
+        public float coolRate = 0.08f;
+        public float comfortTarget = 22f;
+
+        [Header("References")]
+        public Light emberLight;
+        public Transform fireDoor;
+        public Transform ashpitDrawer;
+        public Transform damperValve;
+
+        [Header("Visuals")]
+        public float doorOpenAngle = -70f;
+        public float drawerOpenOffset = 0.12f;
+        public float damperOpenAngle = 80f;
+
+        private TimeAndWeatherSystem weather;
+        private Quaternion fireDoorClosedRotation;
+        private Vector3 drawerClosedPosition;
+        private Quaternion damperClosedRotation;
+
+        public float RoomTemperature => roomTemperature;
+        public float SmokeLevel => smokeLevel;
+        public float HeatOutput => heatOutput;
+        public bool IsLit => isLit;
+        public int FuelLogs => fuelLogs;
+
+        private void Awake()
+        {
+            if (fireDoor != null)
+                fireDoorClosedRotation = fireDoor.localRotation;
+            if (ashpitDrawer != null)
+                drawerClosedPosition = ashpitDrawer.localPosition;
+            if (damperValve != null)
+                damperClosedRotation = damperValve.localRotation;
+        }
+
+        private void Start()
+        {
+            weather = TimeAndWeatherSystem.Instance;
+            if (weather == null)
+                weather = FindAnyObjectByType<TimeAndWeatherSystem>();
+            if (weather != null)
+                roomTemperature = weather.ambientTemperature + 3f;
+        }
+
+        private void Update()
+        {
+            if (weather == null)
+            {
+                weather = TimeAndWeatherSystem.Instance;
+                if (weather == null)
+                    weather = FindAnyObjectByType<TimeAndWeatherSystem>();
+            }
+
+            float ambient = weather != null ? weather.ambientTemperature : -15f;
+
+            if (isLit && fuelLogs > 0)
+            {
+                float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
+                                Mathf.Lerp(0.45f, 1f, damperOpen);
+                burnProgress += Time.deltaTime / Mathf.Max(10f, logBurnSeconds) * airflow;
+
+                if (burnProgress >= 1f)
+                {
+                    burnProgress = 0f;
+                    fuelLogs--;
+                    if (fuelLogs <= 0)
+                    {
+                        fuelLogs = 0;
+                        isLit = false;
+                    }
+                }
+            }
+
+            float fuelFactor = Mathf.Clamp01((fuelLogs + burnProgress) / Mathf.Max(1, maxLogs));
+            float targetHeat = isLit && fuelLogs > 0
+                ? Mathf.Lerp(0.15f, 1f, fuelFactor) *
+                  Mathf.Lerp(0.4f, 1f, damperOpen) *
+                  Mathf.Lerp(0.5f, 1f, ashpitOpen)
+                : 0f;
+
+            heatOutput = Mathf.MoveTowards(heatOutput, targetHeat, Time.deltaTime * 0.5f);
+
+            float targetRoom = Mathf.Lerp(ambient, comfortTarget, heatOutput);
+            float rate = targetRoom > roomTemperature ? warmRate : coolRate;
+            roomTemperature = Mathf.MoveTowards(
+                roomTemperature, targetRoom, Time.deltaTime * rate);
+
+            if (isLit && fuelLogs > 0 && damperOpen < 0.3f)
+                smokeLevel += (0.3f - damperOpen) * 0.9f * Time.deltaTime;
+            else
+                smokeLevel -= 0.25f * Time.deltaTime;
+
+            smokeLevel = Mathf.Clamp01(smokeLevel);
+            UpdateVisuals();
+        }
+
+        public bool AddFuel()
+        {
+            if (fuelLogs >= maxLogs)
+            {
+                Debug.Log("Печь: топка заполнена.");
+                return false;
+            }
+
+            fuelLogs++;
+            isLit = true;
+            burnProgress = Mathf.Max(burnProgress, 0.05f);
+            Debug.Log($"Печь: заложено полено ({fuelLogs}/{maxLogs}).");
+            return true;
+        }
+
+        public void ToggleDamper()
+        {
+            damperOpen = damperOpen > 0.5f ? 0f : 1f;
+            Debug.Log(damperOpen > 0.5f ? "Печь: вьюшка открыта." : "Печь: вьюшка закрыта.");
+        }
+
+        public void ToggleAshpit()
+        {
+            ashpitOpen = ashpitOpen > 0.5f ? 0.2f : 1f;
+            Debug.Log(ashpitOpen > 0.5f ? "Печь: поддувало открыто." : "Печь: поддувало прикрыто.");
+        }
+
+        private void UpdateVisuals()
+        {
+            if (emberLight != null)
+            {
+                float targetIntensity = isLit ? Mathf.Lerp(0.6f, 3.8f, heatOutput) : 0f;
+                emberLight.intensity = Mathf.MoveTowards(
+                    emberLight.intensity, targetIntensity, Time.deltaTime * 2f);
+                emberLight.range = Mathf.Lerp(1.2f, 2.8f, heatOutput);
+            }
+
+            if (fireDoor != null)
+            {
+                fireDoor.localRotation = fireDoorClosedRotation *
+                    Quaternion.Euler(0f, isLit ? doorOpenAngle : 0f, 0f);
+            }
+
+            if (ashpitDrawer != null)
+            {
+                ashpitDrawer.localPosition = drawerClosedPosition +
+                    Vector3.back * (ashpitOpen > 0.5f ? drawerOpenOffset : 0f);
+            }
+
+            if (damperValve != null)
+            {
+                damperValve.localRotation = damperClosedRotation *
+                    Quaternion.Euler(0f, 0f, damperOpen > 0.5f ? damperOpenAngle : 0f);
+            }
+        }
+    }
+}

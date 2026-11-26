@@ -1,0 +1,143 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Cordon.Player
+{
+    /// <summary>
+    /// Minimal first-person controller for the cabin prototype.
+    /// Uses the new Input System (the project has activeInputHandler = New).
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    public class FirstPersonController : MonoBehaviour
+    {
+        [Header("Movement")]
+        public float walkSpeed = 2.2f;
+        public float runSpeed = 4.2f;
+        public float crouchSpeed = 1.2f;
+        public float mouseSensitivity = 0.08f;
+        public float gravity = -9.81f;
+        public float jumpHeight = 0.7f;
+
+        [Header("Body")]
+        public float standHeight = 1.8f;
+        public float crouchHeight = 1.2f;
+        public float standEyeHeight = 1.65f;
+        public float crouchEyeHeight = 1.05f;
+
+        [Header("References")]
+        public Transform cameraPivot;
+
+        public bool IsRunning { get; private set; }
+        public float CurrentSpeed { get; private set; }
+        public float MovementLoad => Mathf.Clamp01(CurrentSpeed / Mathf.Max(0.1f, runSpeed));
+
+        private CharacterController controller;
+        private float yaw;
+        private float pitch;
+        private float verticalVelocity;
+        private float currentEyeHeight;
+        private float mouseIgnoreUntil;
+        private bool mouseLookEnabled;
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            if (cameraPivot != null)
+                currentEyeHeight = cameraPivot.localPosition.y;
+        }
+
+        private void Start()
+        {
+            LockCursor(true);
+            mouseLookEnabled = false;
+            yaw = transform.eulerAngles.y;
+            pitch = cameraPivot != null ? cameraPivot.localEulerAngles.x : 0f;
+        }
+
+        private void OnDisable()
+        {
+            LockCursor(false);
+        }
+
+        private void Update()
+        {
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+            if (keyboard == null)
+                return;
+
+            if (keyboard.escapeKey.wasPressedThisFrame)
+            {
+                LockCursor(false);
+                mouseLookEnabled = false;
+            }
+
+            if (Cursor.lockState != CursorLockMode.Locked &&
+                mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                LockCursor(true);
+                mouseLookEnabled = true;
+            }
+            else if (Cursor.lockState == CursorLockMode.Locked &&
+                     mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                mouseLookEnabled = true;
+            }
+
+            if (mouseLookEnabled && mouse != null &&
+                Cursor.lockState == CursorLockMode.Locked &&
+                Time.unscaledTime >= mouseIgnoreUntil)
+            {
+                Vector2 delta = mouse.delta.ReadValue();
+                if (delta.sqrMagnitude > 2500f)
+                    delta = Vector2.zero;
+
+                yaw += delta.x * mouseSensitivity;
+                pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -85f, 85f);
+                transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                if (cameraPivot != null)
+                    cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+            }
+
+            bool crouch = keyboard.leftCtrlKey.isPressed;
+            bool run = keyboard.leftShiftKey.isPressed && !crouch;
+
+            Vector2 input = Vector2.zero;
+            if (keyboard.wKey.isPressed) input.y += 1f;
+            if (keyboard.sKey.isPressed) input.y -= 1f;
+            if (keyboard.dKey.isPressed) input.x += 1f;
+            if (keyboard.aKey.isPressed) input.x -= 1f;
+            input = Vector2.ClampMagnitude(input, 1f);
+
+            float speed = crouch ? crouchSpeed : run ? runSpeed : walkSpeed;
+            Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
+            CurrentSpeed = move.magnitude;
+            IsRunning = run && input.sqrMagnitude > 0.01f;
+
+            if (controller.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+
+            if (controller.isGrounded && keyboard.spaceKey.wasPressedThisFrame)
+                verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+
+            verticalVelocity += gravity * Time.deltaTime;
+            controller.Move((move + Vector3.up * verticalVelocity) * Time.deltaTime);
+
+            float targetHeight = crouch ? crouchHeight : standHeight;
+            float targetEye = crouch ? crouchEyeHeight : standEyeHeight;
+            controller.height = Mathf.MoveTowards(controller.height, targetHeight, Time.deltaTime * 3f);
+            controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
+            currentEyeHeight = Mathf.MoveTowards(currentEyeHeight, targetEye, Time.deltaTime * 2.5f);
+            if (cameraPivot != null)
+                cameraPivot.localPosition = new Vector3(0f, currentEyeHeight, 0f);
+        }
+
+        private void LockCursor(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+            if (locked)
+                mouseIgnoreUntil = Time.unscaledTime + 0.25f;
+        }
+    }
+}
