@@ -150,16 +150,18 @@ namespace Cordon.Editor
                 mat.SetColor(
                     "_EmissionColor",
                     new Color(e.r * emissionStrength, e.g * emissionStrength, e.b * emissionStrength, 1f));
-                mat.EnableKeyword("_EMISSION");
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             }
             else
             {
-                // Unity re-enables _EMISSION on save when the colour is left at
-                // the shader default, so force black and the "black" GI flag.
                 mat.SetColor("_EmissionColor", Color.black);
                 mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
             }
+
+            // The runtime highlight writes _EmissionColor through a property block,
+            // so the keyword must already be on: enabling it on a shared material
+            // at runtime would dirty the asset.
+            mat.EnableKeyword("_EMISSION");
 
             if (transparent)
             {

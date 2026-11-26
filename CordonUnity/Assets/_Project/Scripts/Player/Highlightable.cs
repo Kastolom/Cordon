@@ -20,16 +20,6 @@ namespace Cordon.Player
                 renderers = GetComponentsInChildren<Renderer>(true);
 
             block = new MaterialPropertyBlock();
-            foreach (var renderer in renderers)
-            {
-                if (renderer == null)
-                    continue;
-                foreach (var material in renderer.sharedMaterials)
-                {
-                    if (material != null && material.HasProperty(EmissionColor))
-                        material.EnableKeyword("_EMISSION");
-                }
-            }
         }
 
         public void SetHighlight(bool active)
