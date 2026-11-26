@@ -43,6 +43,8 @@ namespace Cordon.WorldObjects
             {
                 case StovePartType.FireDoor:
                     stove.AddFuel();
+                    if (!stove.IsLit)
+                        stove.TryIgnite();
                     break;
                 case StovePartType.Ashpit:
                     stove.ToggleAshpit();

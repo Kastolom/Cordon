@@ -21,7 +21,8 @@ namespace Cordon.Editor
             "Mat_RedBrick", "Mat_CastIron", "Mat_BirchBark", "Mat_SplitWood",
             "Mat_Steel_Handle", "Mat_EmberBed", "Mat_TinCase", "Mat_WhiteEnamel",
             "Mat_ScaleInk", "Mat_ClearGlass", "Mat_RedAlcohol",
-            "Mat_Skin", "Mat_WoolCloth", "Mat_WornLeather", "Mat_Fur"
+            "Mat_Skin", "Mat_WoolCloth", "Mat_WornLeather", "Mat_Fur",
+            "Mat_Paper", "Mat_RoughWood", "Mat_PaintedTin"
         };
 
         [MenuItem("Cordon/Validate Assets")]

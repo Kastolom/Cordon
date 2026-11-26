@@ -12,6 +12,7 @@ namespace Cordon.Player
         public string title = "Записка";
         [TextArea(3, 12)] public string body = "";
         public GameObject readableObject;
+        public Highlightable highlight;
 
         public bool CanInteract => true;
         public bool IsHold => true;
@@ -19,10 +20,12 @@ namespace Cordon.Player
 
         public void OnFocusEnter()
         {
+            highlight?.SetHighlight(true);
         }
 
         public void OnFocusExit()
         {
+            highlight?.SetHighlight(false);
         }
 
         public void Interact(InteractionSystem source)

@@ -1,4 +1,5 @@
 ﻿using Cordon.Core;
+using Cordon.Player;
 using UnityEngine;
 
 namespace Cordon.WorldObjects
@@ -131,9 +132,32 @@ namespace Cordon.WorldObjects
             }
 
             fuelLogs++;
-            isLit = true;
             burnProgress = Mathf.Max(burnProgress, 0.05f);
             Debug.Log($"Печь: заложено полено ({fuelLogs}/{maxLogs}).");
+            return true;
+        }
+
+        public bool TryIgnite()
+        {
+            if (isLit)
+                return true;
+
+            if (fuelLogs <= 0)
+            {
+                Debug.Log("Печь: сначала заложите дрова.");
+                return false;
+            }
+
+            var ignition = FindAnyObjectByType<PlayerIgnition>();
+            if (ignition == null || !ignition.ConsumeMatch())
+            {
+                Debug.Log("Печь: нет спичек.");
+                return false;
+            }
+
+            isLit = true;
+            burnProgress = Mathf.Max(burnProgress, 0.05f);
+            Debug.Log("Печь: растоплена спичкой.");
             return true;
         }
 

@@ -35,6 +35,7 @@ namespace CordonTools
             var stove = EnsureStove();
             var player = EnsurePlayer(stove, weather, volume);
             EnsureThermalZone(stove);
+            EnsureSmallProps();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -255,6 +256,9 @@ namespace CordonTools
             thermo.postProcessVolume = volume;
             interaction.thermoregulation = thermo;
 
+            if (player.GetComponent<PlayerIgnition>() == null)
+                player.AddComponent<PlayerIgnition>();
+
             EnsureViewmodel(camGo.transform);
 
             foreach (var other in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))
@@ -321,6 +325,96 @@ namespace CordonTools
             light.color = Color.white;
             light.shadows = LightShadows.None;
             light.cullingMask = 1 << 8;
+        }
+
+        private static void EnsureSmallProps()
+        {
+            EnsureMatchbox();
+            EnsureInstructionPlate();
+        }
+
+        private static GameObject InstantiateModel(
+            string file, string name, Vector3 position, Quaternion rotation)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelRoot + "/" + file);
+            if (prefab == null)
+                throw new Exception(file + " not found");
+
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            go.name = name;
+            go.transform.position = position;
+            go.transform.rotation = rotation;
+            return go;
+        }
+
+        private static void EnsureMatchbox()
+        {
+            var go = GameObject.Find("SM_Matches_01");
+            if (go == null)
+            {
+                go = InstantiateModel(
+                    "SM_Matches_01.fbx",
+                    "SM_Matches_01",
+                    new Vector3(0.20f, 0.86f, -0.15f),
+                    Quaternion.identity);
+            }
+
+            var collider = go.GetComponent<BoxCollider>();
+            if (collider == null)
+                collider = go.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.04f, 0f);
+            collider.size = new Vector3(0.12f, 0.08f, 0.12f);
+
+            var highlight = go.GetComponent<Highlightable>();
+            if (highlight == null)
+                highlight = go.AddComponent<Highlightable>();
+            highlight.renderers = go.GetComponentsInChildren<Renderer>(true);
+
+            var pickup = go.GetComponent<MatchboxPickup>();
+            if (pickup == null)
+                pickup = go.AddComponent<MatchboxPickup>();
+            pickup.matches = 5;
+            pickup.highlight = highlight;
+        }
+
+        private static void EnsureInstructionPlate()
+        {
+            var go = GameObject.Find("SM_InstructionPlate_01");
+            if (go == null)
+            {
+                go = InstantiateModel(
+                    "SM_InstructionPlate_01.fbx",
+                    "SM_InstructionPlate_01",
+                    new Vector3(0f, 1.45f, 2.13f),
+                    Quaternion.identity);
+            }
+
+            var collider = go.GetComponent<BoxCollider>();
+            if (collider == null)
+                collider = go.AddComponent<BoxCollider>();
+            var meshFilter = go.GetComponent<MeshFilter>();
+            if (meshFilter != null && meshFilter.sharedMesh != null)
+            {
+                collider.center = meshFilter.sharedMesh.bounds.center;
+                collider.size = meshFilter.sharedMesh.bounds.size;
+            }
+
+            var highlight = go.GetComponent<Highlightable>();
+            if (highlight == null)
+                highlight = go.AddComponent<Highlightable>();
+            highlight.renderers = go.GetComponentsInChildren<Renderer>(true);
+
+            var readable = go.GetComponent<ReadableInteraction>();
+            if (readable == null)
+                readable = go.AddComponent<ReadableInteraction>();
+            readable.title = "Порядок топки";
+            readable.body =
+                "1. Открой вьюшку.\n" +
+                "2. Заложи 1–2 полена.\n" +
+                "3. Подожги спичкой.\n" +
+                "4. Приоткрой поддувало.\n" +
+                "5. Перед сном прикрой поддувало; вьюшку закрывай только после прогорания.";
+            readable.highlight = highlight;
         }
 
         private static void EnsureThermalZone(StoveController stove)
