@@ -30,6 +30,8 @@ Assets/
 │       └── Audio/           # SurfaceFootstepSystem, DynamicWindAudio
 ```
 
+> **Статус на 26.11.2026:** в проекте созданы только Editor-скрипты валидации (`CordonModelPostprocessor`, `CordonAssetValidator`). Игровые системы ниже — спецификация; C#-файлы ещё не созданы. Персонаж `CH_*` — прототип без рига; `FirstPersonController` появится на этапе тестовой сцены.
+
 ---
 
 ## 3. Ключевые C#-системы и их логика

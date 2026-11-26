@@ -120,7 +120,8 @@
 | Скрипт / система | Отвечает за | Связанные ассеты/объекты |
 | :--- | :--- | :--- |
 | `TimeAndWeatherSystem` | время, температура, ветер, снег, зоны | термометр, барометр, всё окружение (07, 09) |
-| `ThermoregulationSystem` | тепло, пот, онемение, слои одежды, пост-обработка | тулуп, рукавицы, портянки |
+| `ThermoregulationSystem` | тепло, пот, онемение, слои одежды, пост-обработка | тулуп, рукавицы, портянки, `CH_Player_Body_01` |
+| `FirstPersonController` | камера, ввод, viewmodel FP-рук | `CH_Player_Arms_FP_01` |
 | `StoveController` | печь (вьюшка/поддувало/топка), угар, тепловая инерция | `SM_RangerStove_01`, `SM_BurzhuykaStove_01`, `SM_BirchLog_01` |
 | `InteractionSystem` | raycast, диегетическая подсветка без текста | все интерактивные пропсы |
 | `InventorySystem` | вес (35 кг), физический рюкзак без паузы | топор, лампа, карта, ружьё, фляга |
@@ -139,3 +140,14 @@
 | `Generator` | запуск дизеля, ремень, свеча, топливо | `SM_DieselGenerator_01`, `SM_DriveBelt_01`, `SM_GlowPlug_01`, `SM_FuelCanister_01` |
 | `KeroseneLamp` | фитиль, нагар, уровень топлива | `SM_KeroseneLamp_01` |
 | `RadioStation` | дежурная частота, финальная связь | `SM_RadioKarat_01`, `SM_RadioBattery_01`, `SM_Transmitter_01` |
+
+---
+
+## 7. Персонаж (прототип, без рига)
+
+| Объект | Ассет | Скрипт / система | Назначение |
+| :--- | :--- | :--- | :--- |
+| Руки от первого лица | `CH_Player_Arms_FP_01` | `FirstPersonController` (viewmodel), `InteractionSystem` | первый план, взаимодействие, масштаб (04, 08) |
+| Тело игрока | `CH_Player_Body_01` | `PlayerMovement`, `ThermoregulationSystem` | тень, масштаб, слои одежды; без скелета (05 §8) |
+
+Скелет, скиннинг и анимации — отдельный этап после сборки тестовой сцены (`Doc/05 §8`).
