@@ -95,6 +95,22 @@
     "metallic": 0.0,
     "smoothness": "0.10 +/- 0.02 derived from luminance"
   },
+  "Mat_Burlap": {
+    "base": "_generated/T_Burlap_BaseColor.png (procedural coarse weave)",
+    "normal": "_generated/T_Burlap_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_Burlap_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.10 +/- 0.025 derived from luminance"
+  },
+  "Mat_Rope": {
+    "base": "_generated/T_Rope_BaseColor.png (procedural strands)",
+    "normal": "_generated/T_Rope_Normal.png (derived from height)",
+    "metallicSmoothness": "_generated/T_Rope_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "0.10 +/- 0.025 derived from luminance"
+  },
   "Mat_TinCase": {
     "metallic": 0.85,
     "smoothness": 0.6,

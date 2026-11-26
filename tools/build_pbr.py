@@ -249,6 +249,38 @@ def procedural_fur(
     )
 
 
+def procedural_rope(
+    height_dst: Path,
+    base_dst: Path,
+    size: int = 256,
+    seed: int = 83,
+    strands: int = 9,
+    rgb: tuple[float, float, float] = (0.55, 0.48, 0.34),
+) -> None:
+    """Twisted hemp rope: diagonal strands plus fine fibre noise."""
+    ensure_dir(height_dst.parent)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    freq = 2.0 * np.pi * strands / size
+    strands_f = 0.5 + 0.5 * np.sin((xx + yy * 1.7) * freq)
+
+    rng = np.random.default_rng(seed)
+    noise = rng.random((size, size)).astype(np.float32)
+    noise_img = Image.fromarray((noise * 255.0).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(0.6)
+    )
+    n = np.asarray(noise_img, dtype=np.float32) / 255.0
+
+    h = 0.72 * strands_f + 0.28 * n
+    h = (h - h.min()) / max(float(h.max() - h.min()), 1e-6)
+    Image.fromarray((h * 255.0).clip(0, 255).astype(np.uint8), "L").save(height_dst)
+
+    shade = 0.70 + 0.46 * h
+    base = np.array(rgb, dtype=np.float32)[None, None, :] * shade[..., None]
+    Image.fromarray((base * 255.0).clip(0, 255).astype(np.uint8), "RGB").save(
+        base_dst, optimize=True
+    )
+
+
 def procedural_snow(
     height_dst: Path, base_dst: Path, size: int = 256, seed: int = 17
 ) -> None:
@@ -590,6 +622,63 @@ def main() -> None:
         "ao": "_shared/T_White_AO.png",
         "metallic": 0.0,
         "smoothness": "0.10 +/- 0.02 derived from luminance",
+    }
+
+    # --- Burlap ------------------------------------------------------------
+    procedural_canvas(
+        OUT / "_generated" / "T_Burlap_Height.png",
+        OUT / "_generated" / "T_Burlap_BaseColor.png",
+        seed=91,
+        threads=14,
+        rgb=(0.47, 0.40, 0.27),
+        stain_base=0.82,
+        stain_amp=0.26,
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Burlap_Height.png",
+        OUT / "_generated" / "T_Burlap_Normal.png",
+        strength=1.4,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Burlap_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Burlap_BaseColor.png",
+        smoothness=0.10,
+        variation=0.05,
+    )
+    manifest["Mat_Burlap"] = {
+        "base": "_generated/T_Burlap_BaseColor.png (procedural coarse weave)",
+        "normal": "_generated/T_Burlap_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Burlap_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.10 +/- 0.025 derived from luminance",
+    }
+
+    # --- Rope --------------------------------------------------------------
+    procedural_rope(
+        OUT / "_generated" / "T_Rope_Height.png",
+        OUT / "_generated" / "T_Rope_BaseColor.png",
+    )
+    normal_from_height(
+        OUT / "_generated" / "T_Rope_Height.png",
+        OUT / "_generated" / "T_Rope_Normal.png",
+        strength=1.2,
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Rope_MetallicSmoothness.png",
+        metallic=0.0,
+        base_for_variation=OUT / "_generated" / "T_Rope_BaseColor.png",
+        smoothness=0.10,
+        variation=0.05,
+    )
+    manifest["Mat_Rope"] = {
+        "base": "_generated/T_Rope_BaseColor.png (procedural strands)",
+        "normal": "_generated/T_Rope_Normal.png (derived from height)",
+        "metallicSmoothness": "_generated/T_Rope_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "0.10 +/- 0.025 derived from luminance",
     }
 
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
