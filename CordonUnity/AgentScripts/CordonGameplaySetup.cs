@@ -427,7 +427,7 @@ namespace CordonTools
             var rack = InstantiateModel(
                 "SM_FirewoodRack_01.fbx",
                 "SM_FirewoodRack_01",
-                new Vector3(-1.35f, 0f, 1.60f),
+                new Vector3(-1.30f, 0f, 1.86f),
                 Quaternion.identity);
             AddBoundsCollider(rack);
 
