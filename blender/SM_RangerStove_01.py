@@ -372,8 +372,8 @@ drawer = join('Stove_AshpitDrawer', a)
 # ---------------- DAMPER ----------------
 v = []
 v.append(boxb('dm_plate', -0.078, 0.078, -0.140, 0.300, 1.641, 1.655, M_IRON, 0.002))
-v.append(cyl('dm_stem', (0.0, -0.155, 1.648), 0.006, 0.032, M_STEEL, 12, axis='Y'))
-v.append(torus('dm_ring', (0.0, -0.198, 1.648), 0.030, 0.007, M_STEEL, 26, 10,
+v.append(cyl('dm_stem', (0.0, -0.170, 1.648), 0.006, 0.060, M_STEEL, 12, axis='Y'))
+v.append(torus('dm_ring', (0.0, -0.207, 1.618), 0.030, 0.007, M_STEEL, 26, 10,
                rot=Euler((math.radians(90), 0.0, 0.0), 'XYZ')))
 valve = join('Stove_DamperValve', v)
 
