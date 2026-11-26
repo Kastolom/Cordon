@@ -22,6 +22,10 @@ namespace CordonTools
             ConfigureTexture("_generated/T_Snow_BaseColor.png", true, false, false);
             ConfigureTexture("_generated/T_Snow_Normal.png", false, true, false);
             ConfigureTexture("_generated/T_Snow_MetallicSmoothness.png", false, false, true);
+
+            ConfigureTexture("_generated/T_BirchHandle_BaseColor.png", true, false, false);
+            ConfigureTexture("_generated/T_BirchHandle_Normal.png", false, true, false);
+            ConfigureTexture("_generated/T_BirchHandle_MetallicSmoothness.png", false, false, true);
             AssetDatabase.Refresh();
 
             var materials = new Dictionary<string, Material>
@@ -70,6 +74,14 @@ namespace CordonTools
                 ["Mat_ForgedSteel"] = MakeMaterial(
                     "Mat_ForgedSteel", null, null, null, null,
                     0.90f, 0.55f, Hex("#3B3B3D")),
+
+                ["Mat_BirchHandle"] = MakeMaterial(
+                    "Mat_BirchHandle",
+                    "_generated/T_BirchHandle_BaseColor.png",
+                    "_generated/T_BirchHandle_Normal.png",
+                    "_generated/T_BirchHandle_MetallicSmoothness.png",
+                    "_shared/T_White_AO.png",
+                    0f, 0.40f),
             };
 
             AssetDatabase.SaveAssets();
@@ -93,6 +105,11 @@ namespace CordonTools
             log.Add("rack: " + RemapModel(
                 ModelRoot + "/SM_DryingRack_01.fbx",
                 new[] { "Mat_RoughWood", "Mat_ForgedSteel" },
+                materials));
+
+            log.Add("axe: " + RemapModel(
+                ModelRoot + "/SM_WoodAxe_01.fbx",
+                new[] { "Mat_BirchHandle", "Mat_ForgedSteel" },
                 materials));
 
             AssetDatabase.SaveAssets();
