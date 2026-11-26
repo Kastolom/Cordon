@@ -5,7 +5,7 @@
 
 Общие правила — `AGENTS.md`; **единственный источник габаритов, материалов и узлов — `Doc/05_Asset_List_Blender.md`** (этот файл дублирует размеры только для удобства и ведёт статусы/промты). Геймплейный цикл и баланс — `Doc/06_Gameplay_Loop_and_Progression.md`; привязки предмет↔ассет↔скрипт — `Doc/10_CrossReference.md`.
 
-**Всего ассетов в реестре:** 78 · **готово:** 18 (3 пропса + 2 персонажа + 13 P0) · **в очереди:** 60 · **промты:** 78/78
+**Всего ассетов в реестре:** 78 · **готово:** 22 (3 пропса + 2 персонажа + 17 P0) · **в очереди:** 56 · **промты:** 78/78
 
 ## Приоритет 0 — критические пропсы
 
@@ -26,10 +26,10 @@
 | `SM_Mittens_01` | 0.24 × 0.08 × 0.26 | 1800 | ✅ готов | [SM_Mittens_01.md](00_Priority/SM_Mittens_01.md) |
 | `SM_Bandage_01` | 0.1 × 0.1 × 0.06 | 600 | ✅ готов | [SM_Bandage_01.md](00_Priority/SM_Bandage_01.md) |
 | `SM_SnareLoop_01` | 0.14 × 0.14 × 0.05 | 1200 | ✅ готов | [SM_SnareLoop_01.md](00_Priority/SM_SnareLoop_01.md) |
-| `SM_AmmoBox_01` | 0.22 × 0.14 × 0.08 | 1200 | — | [SM_AmmoBox_01.md](00_Priority/SM_AmmoBox_01.md) |
-| `SM_CanOfStew_01` | 0.1 × 0.1 × 0.12 | 800 | — | [SM_CanOfStew_01.md](00_Priority/SM_CanOfStew_01.md) |
-| `SM_GrainBag_01` | 0.18 × 0.1 × 0.26 | 1000 | — | [SM_GrainBag_01.md](00_Priority/SM_GrainBag_01.md) |
-| `SM_Barometer_01` | 0.14 × 0.05 × 0.14 | 2500 | — | [SM_Barometer_01.md](00_Priority/SM_Barometer_01.md) |
+| `SM_AmmoBox_01` | 0.22 × 0.14 × 0.08 | 1200 | ✅ готов | [SM_AmmoBox_01.md](00_Priority/SM_AmmoBox_01.md) |
+| `SM_CanOfStew_01` | 0.1 × 0.1 × 0.12 | 800 | ✅ готов | [SM_CanOfStew_01.md](00_Priority/SM_CanOfStew_01.md) |
+| `SM_GrainBag_01` | 0.18 × 0.1 × 0.26 | 1000 | ✅ готов | [SM_GrainBag_01.md](00_Priority/SM_GrainBag_01.md) |
+| `SM_Barometer_01` | 0.14 × 0.05 × 0.14 | 2500 | ✅ готов | [SM_Barometer_01.md](00_Priority/SM_Barometer_01.md) |
 
 **Повторное использование:** `SM_FuelCanister_01` (керосин/ДТ), `SM_SledgeWagon_01` (вагончик-бытовка),
 `SM_Anemometer_01` (с флюгером), `SM_AntennaMast_01` (отдельно от `SM_WeatherStation_01`).
