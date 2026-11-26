@@ -35,8 +35,10 @@ namespace CordonTools
             var stove = EnsureStove();
             var player = EnsurePlayer(stove, weather, volume);
             EnsureThermalZone(stove);
+            EnsureRoom();
             EnsureSmallProps();
             EnsureWoodCycleProps();
+            EnsureInteriorProps();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -365,7 +367,7 @@ namespace CordonTools
             var saw = InstantiateModel(
                 "SM_HandSaw_01.fbx",
                 "SM_HandSaw_01",
-                new Vector3(-0.90f, 0f, 1.95f),
+                new Vector3(0.24f, 0f, 1.95f),
                 Quaternion.Euler(80f, 0f, 0f));
             PlaceOnFloor(saw);
             AddBoundsCollider(saw);
@@ -377,6 +379,78 @@ namespace CordonTools
                 new Vector3(0.30f, 0f, 2.85f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(deadfall);
+        }
+
+        private static void EnsureRoom()
+        {
+            var back = GameObject.Find("BackWall");
+            if (back != null)
+            {
+                back.transform.position = new Vector3(0f, 1.5f, 2.2f);
+                back.transform.localScale = new Vector3(4.4f, 3f, 0.12f);
+            }
+
+            var left = GameObject.Find("SideWall");
+            if (left != null)
+            {
+                left.transform.position = new Vector3(-2.2f, 1.5f, 0f);
+                left.transform.localScale = new Vector3(0.12f, 3f, 4.4f);
+            }
+
+            var right = GameObject.Find("RightWall");
+            if (right == null)
+            {
+                right = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                right.name = "RightWall";
+            }
+            right.transform.position = new Vector3(2.2f, 1.5f, 0f);
+            right.transform.localScale = new Vector3(0.12f, 3f, 4.4f);
+            right.GetComponent<Renderer>().sharedMaterial =
+                left != null ? left.GetComponent<Renderer>().sharedMaterial : right.GetComponent<Renderer>().sharedMaterial;
+        }
+
+        private static void EnsureInteriorProps()
+        {
+            DestroyIfExists("SM_WoodenTable_01");
+            DestroyIfExists("SM_FirewoodRack_01");
+            DestroyIfExists("SM_KeroseneLamp_01");
+            DestroyIfExists("SM_GunSafe_01");
+            DestroyIfExists("SM_RadioKarat_01");
+
+            var table = InstantiateModel(
+                "SM_WoodenTable_01.fbx",
+                "SM_WoodenTable_01",
+                new Vector3(-1.20f, 0f, -0.90f),
+                Quaternion.identity);
+            AddBoundsCollider(table);
+
+            var rack = InstantiateModel(
+                "SM_FirewoodRack_01.fbx",
+                "SM_FirewoodRack_01",
+                new Vector3(-1.35f, 0f, 1.60f),
+                Quaternion.identity);
+            AddBoundsCollider(rack);
+
+            var safe = InstantiateModel(
+                "SM_GunSafe_01.fbx",
+                "SM_GunSafe_01",
+                new Vector3(1.95f, 0f, 0.90f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(safe);
+
+            var lamp = InstantiateModel(
+                "SM_KeroseneLamp_01.fbx",
+                "SM_KeroseneLamp_01",
+                new Vector3(-1.35f, 0.76f, -1.00f),
+                Quaternion.identity);
+            AddBoundsCollider(lamp);
+
+            var radio = InstantiateModel(
+                "SM_RadioKarat_01.fbx",
+                "SM_RadioKarat_01",
+                new Vector3(-0.95f, 0.76f, -0.75f),
+                Quaternion.identity);
+            AddBoundsCollider(radio);
         }
 
         private static void AddBoundsCollider(GameObject go)
