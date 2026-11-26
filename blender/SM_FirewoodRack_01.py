@@ -90,15 +90,21 @@ def join(name, objs):
 FRAME_L, FRAME_R = -0.80, 0.33
 parts = []
 
-# Four posts and two top bars.
+# Four posts: the front pair is taller so the shed roof keeps its 15 degrees.
 for x in (FRAME_L, FRAME_R):
-    for y in (-0.22, 0.22):
-        parts.append(box("post_%.2f_%.2f" % (x, y), (x, y, 0.625), (0.060, 0.060, 1.250), M_WOOD))
-    parts.append(box("topbar_%.2f" % x, (x, 0.0, 1.220), (0.060, 0.500, 0.060), M_WOOD))
+    parts.append(box("post_front_%.2f" % x, (x, -0.22, 0.680), (0.060, 0.060, 1.360), M_WOOD))
+    parts.append(box("post_back_%.2f" % x, (x, 0.22, 0.616), (0.060, 0.060, 1.232), M_WOOD))
+    # Sloped top rails carry the roof battens along their full depth.
+    parts.append(box("topbar_%.2f" % x, (x, 0.0, 1.291), (0.060, 0.500, 0.060), M_WOOD, rot_x=15.0))
 
 # Four rails for the logs.
 for i, z in enumerate((0.25, 0.50, 0.75, 1.00)):
     parts.append(cyl("rail_%d" % i, ((FRAME_L + FRAME_R) * 0.5, 0.0, z), 0.018, abs(FRAME_R - FRAME_L), M_WOOD, axis="X", verts=10))
+
+# Three battens across the slope sit on the side rails and carry the boards.
+for i, y in enumerate((-0.20, 0.0, 0.20)):
+    z = 1.330 - y * 0.268 - 0.010 - 0.020
+    parts.append(box("batten_%d" % i, (0.0, y, z), (1.560, 0.050, 0.040), M_WOOD, rot_x=15.0))
 
 # Shed roof leaning back by 15 degrees.
 for i in range(4):
