@@ -272,6 +272,11 @@ namespace CordonTools
             if (player.GetComponent<PlayerIgnition>() == null)
                 player.AddComponent<PlayerIgnition>();
 
+            var crosshair = player.GetComponent<Crosshair>();
+            if (crosshair == null)
+                crosshair = player.AddComponent<Crosshair>();
+            crosshair.interaction = interaction;
+
             EnsureViewmodel(camGo.transform);
 
             foreach (var other in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude))

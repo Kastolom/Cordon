@@ -15,6 +15,9 @@ namespace Cordon.Player
         public LayerMask interactionMask = ~0;
         public ThermoregulationSystem thermoregulation;
 
+        /// <summary>Interactable currently under the crosshair, or null.</summary>
+        public IInteractable Current => current;
+
         private IInteractable current;
         private float holdTimer;
 
