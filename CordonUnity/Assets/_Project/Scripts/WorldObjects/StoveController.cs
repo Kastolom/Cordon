@@ -244,7 +244,7 @@ namespace Cordon.WorldObjects
             if (damperValve != null)
             {
                 damperValve.localRotation = damperClosedRotation *
-                    Quaternion.Euler(0f, 0f, damperOpen > 0.5f ? damperOpenAngle : 0f);
+                    Quaternion.Euler(0f, damperOpen > 0.5f ? damperOpenAngle : 0f, 0f);
             }
         }
     }
