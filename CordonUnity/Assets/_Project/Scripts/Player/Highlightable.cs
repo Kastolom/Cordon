@@ -20,6 +20,19 @@ namespace Cordon.Player
                 renderers = GetComponentsInChildren<Renderer>(true);
 
             block = new MaterialPropertyBlock();
+
+            // Emission needs the shader keyword. Turning it on per renderer uses
+            // material instances, so the shared .mat assets stay untouched.
+            foreach (var renderer in renderers)
+            {
+                if (renderer == null)
+                    continue;
+                foreach (var material in renderer.materials)
+                {
+                    if (material != null && material.HasProperty(EmissionColor))
+                        material.EnableKeyword("_EMISSION");
+                }
+            }
         }
 
         public void SetHighlight(bool active)
