@@ -3,11 +3,31 @@ guid: 17072b03b85693946a0df6003b651f95
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_Fur
+    second: {fileID: 2100000, guid: 96a88a8d7bd91234cb400822a607fee7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_Skin
+    second: {fileID: 2100000, guid: 0450476fd80784d4cb6b8567cdcc39ee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_WoolCloth
+    second: {fileID: 2100000, guid: 820c33e57e536704faa8811b1c7270fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_WornLeather
+    second: {fileID: 2100000, guid: d44d504106d25a440a2e659e1da9adf0, type: 2}
   materials:
-    materialImportMode: 2
-    materialName: 0
-    materialSearch: 1
+    materialImportMode: 1
+    materialName: 1
+    materialSearch: 2
     materialLocation: 1
   animations:
     legacyGenerateAnimations: 4
