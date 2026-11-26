@@ -93,25 +93,26 @@ parts = []
 # Four posts: the front pair is taller so the shed roof keeps its 15 degrees.
 for x in (FRAME_L, FRAME_R):
     parts.append(box("post_front_%.2f" % x, (x, -0.22, 0.680), (0.060, 0.060, 1.360), M_WOOD))
-    parts.append(box("post_back_%.2f" % x, (x, 0.22, 0.616), (0.060, 0.060, 1.232), M_WOOD))
-    # Sloped top rails carry the roof battens along their full depth.
-    parts.append(box("topbar_%.2f" % x, (x, 0.0, 1.291), (0.060, 0.500, 0.060), M_WOOD, rot_x=15.0))
+    parts.append(box("post_back_%.2f" % x, (x, 0.22, 0.626), (0.060, 0.060, 1.252), M_WOOD))
+
+# Two horizontal beams carry the roof: the rear one sits against the wall,
+# the front one rests on the front posts. They span the rack frame only,
+# stopping at the right post where the chopping stump begins.
+BEAM_X = (FRAME_L + FRAME_R) * 0.5
+BEAM_LEN = abs(FRAME_R - FRAME_L) + 0.07
+parts.append(box("beam_back", (BEAM_X, 0.200, 1.225), (BEAM_LEN, 0.060, 0.060), M_WOOD))
+parts.append(box("beam_front", (BEAM_X, -0.200, 1.332), (BEAM_LEN, 0.060, 0.060), M_WOOD))
 
 # Four rails for the logs.
 for i, z in enumerate((0.25, 0.50, 0.75, 1.00)):
     parts.append(cyl("rail_%d" % i, ((FRAME_L + FRAME_R) * 0.5, 0.0, z), 0.018, abs(FRAME_R - FRAME_L), M_WOOD, axis="X", verts=10))
 
-# Three battens across the slope sit on the side rails and carry the boards.
-for i, y in enumerate((-0.20, 0.0, 0.20)):
-    z = 1.330 - y * 0.268 - 0.010 - 0.020
-    parts.append(box("batten_%d" % i, (0.0, y, z), (1.560, 0.050, 0.040), M_WOOD, rot_x=15.0))
-
-# Shed roof leaning back by 15 degrees.
-for i in range(4):
-    y = -0.21 + i * 0.14
-    z = 1.330 - y * 0.268
-    parts.append(box("roof_%d" % i, (0.0, y, z), (1.660, 0.135, 0.020), M_WOOD, rot_x=15.0))
-parts.append(box("ridge", (0.0, -0.265, 1.355), (1.660, 0.045, 0.055), M_WOOD))
+# Shed roof: boards run down the slope and rest on both beams. They cover the
+# rack frame; the chopping stump stays outside under the open sky.
+for i in range(8):
+    x = BEAM_X - 0.553 + i * 0.158
+    parts.append(box("roof_%d" % i, (x, 0.0, 1.316),
+                     (0.158, 0.560, 0.020), M_WOOD, rot_x=-15.0))
 
 # Nails at the rail joints.
 for i, z in enumerate((0.25, 0.50, 0.75, 1.00)):
