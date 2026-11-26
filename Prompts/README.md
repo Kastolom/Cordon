@@ -5,7 +5,7 @@
 
 Общие правила — `AGENTS.md`; **единственный источник габаритов, материалов и узлов — `Doc/05_Asset_List_Blender.md`** (этот файл дублирует размеры только для удобства и ведёт статусы/промты). Геймплейный цикл и баланс — `Doc/06_Gameplay_Loop_and_Progression.md`; привязки предмет↔ассет↔скрипт — `Doc/10_CrossReference.md`.
 
-**Всего ассетов в реестре:** 78 · **готово:** 5 (3 пропса + 2 прототипа персонажа) · **в очереди:** 73 · **промты:** 78/78
+**Всего ассетов в реестре:** 78 · **готово:** 7 (3 пропса + 2 персонажа + 2 P0) · **в очереди:** 71 · **промты:** 78/78
 
 ## Приоритет 0 — критические пропсы
 
@@ -19,9 +19,9 @@
 | `SM_DriveBelt_01` | 0.3 × 0.3 × 0.04 | 1200 | — | [SM_DriveBelt_01.md](00_Priority/SM_DriveBelt_01.md) |
 | `SM_GlowPlug_01` | 0.03 × 0.03 × 0.1 | 800 | — | [SM_GlowPlug_01.md](00_Priority/SM_GlowPlug_01.md) |
 | `SM_RadioBattery_01` | 0.22 × 0.14 × 0.26 | 1800 | — | [SM_RadioBattery_01.md](00_Priority/SM_RadioBattery_01.md) |
-| `SM_InstructionPlate_01` | 0.3 × 0.01 × 0.22 | 300 | — | [SM_InstructionPlate_01.md](00_Priority/SM_InstructionPlate_01.md) |
+| `SM_InstructionPlate_01` | 0.3 × 0.01 × 0.22 | 300 | ✅ готов | [SM_InstructionPlate_01.md](00_Priority/SM_InstructionPlate_01.md) |
 | `SM_KeyTag_01` | 0.06 × 0.01 × 0.035 | 200 | — | [SM_KeyTag_01.md](00_Priority/SM_KeyTag_01.md) |
-| `SM_Matches_01` | 0.05 × 0.035 × 0.015 | 300 | — | [SM_Matches_01.md](00_Priority/SM_Matches_01.md) |
+| `SM_Matches_01` | 0.05 × 0.035 × 0.015 | 300 | ✅ готов | [SM_Matches_01.md](00_Priority/SM_Matches_01.md) |
 | `SM_ToolRoll_01` | 0.35 × 0.1 × 0.08 | 2200 | — | [SM_ToolRoll_01.md](00_Priority/SM_ToolRoll_01.md) |
 | `SM_Mittens_01` | 0.24 × 0.08 × 0.26 | 1800 | — | [SM_Mittens_01.md](00_Priority/SM_Mittens_01.md) |
 | `SM_Bandage_01` | 0.1 × 0.1 × 0.06 | 600 | — | [SM_Bandage_01.md](00_Priority/SM_Bandage_01.md) |
