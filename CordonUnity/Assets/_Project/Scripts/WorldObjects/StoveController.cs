@@ -25,6 +25,9 @@ namespace Cordon.WorldObjects
         [Range(0f, 1f)] public float smokeLevel;
         public float roomTemperature = -12f;
 
+        [Tooltip("1 = dry wood, 0.5 = wet wood. Wet fuel gives less heat and more smoke.")]
+        [Range(0f, 1f)] public float fuelQuality = 1f;
+
         [Header("Tuning")]
         public float warmRate = 0.45f;
         public float coolRate = 0.08f;
@@ -123,7 +126,8 @@ namespace Cordon.WorldObjects
             float targetHeat = isLit && fuelLogs > 0
                 ? Mathf.Lerp(0.15f, 1f, fuelFactor) *
                   Mathf.Lerp(0.4f, 1f, damperOpen) *
-                  Mathf.Lerp(0.5f, 1f, ashpitOpen)
+                  Mathf.Lerp(0.5f, 1f, ashpitOpen) *
+                  Mathf.Lerp(0.45f, 1f, fuelQuality)
                 : 0f;
 
             heatOutput = Mathf.MoveTowards(heatOutput, targetHeat, Time.deltaTime * 0.5f);
@@ -138,11 +142,19 @@ namespace Cordon.WorldObjects
             else
                 smokeLevel -= 0.25f * Time.deltaTime;
 
+            if (isLit && fuelLogs > 0)
+                smokeLevel += (1f - fuelQuality) * 0.25f * Time.deltaTime;
+
             smokeLevel = Mathf.Clamp01(smokeLevel);
             UpdateVisuals();
         }
 
         public bool AddFuel()
+        {
+            return AddFuel(true);
+        }
+
+        public bool AddFuel(bool dry)
         {
             if (fuelLogs >= maxLogs)
             {
@@ -151,8 +163,11 @@ namespace Cordon.WorldObjects
             }
 
             fuelLogs++;
+            fuelQuality = dry ? 1f : 0.5f;
             burnProgress = Mathf.Max(burnProgress, 0.05f);
-            Debug.Log($"Печь: заложено полено ({fuelLogs}/{maxLogs}).");
+            Debug.Log(dry
+                ? $"Печь: заложено сухое полено ({fuelLogs}/{maxLogs})."
+                : $"Печь: заложено сырое полено ({fuelLogs}/{maxLogs}), дымит.");
             return true;
         }
 

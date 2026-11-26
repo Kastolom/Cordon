@@ -39,6 +39,7 @@ namespace CordonTools
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps();
+            EnsureWoodGameplay(stove);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -394,6 +395,99 @@ namespace CordonTools
                 basePos,
                 Quaternion.LookRotation(toHead, Vector3.up));
             AddBoundsCollider(axe);
+        }
+
+        private static void EnsureWoodGameplay(StoveController stove)
+        {
+            var player = GameObject.Find("Player");
+            if (player == null)
+                return;
+
+            var hands = player.GetComponent<PlayerHands>();
+            if (hands == null)
+                hands = player.AddComponent<PlayerHands>();
+
+            // Axe pickup on the chopping tool.
+            var axe = GameObject.Find("SM_WoodAxe_01");
+            if (axe != null)
+            {
+                var pickup = axe.GetComponent<AxePickup>();
+                if (pickup == null)
+                    pickup = axe.AddComponent<AxePickup>();
+                var highlight = axe.GetComponent<Highlightable>();
+                if (highlight == null)
+                    highlight = axe.AddComponent<Highlightable>();
+                highlight.renderers = axe.GetComponentsInChildren<Renderer>(true);
+                pickup.highlight = highlight;
+            }
+
+            // Starting stack of bucks by the stump.
+            DestroyAll("WoodChunk");
+            var spots = new[]
+            {
+                new Vector3(-0.42f, 0f, 1.28f),
+                new Vector3(-0.42f, 0f, 1.50f),
+                new Vector3(-0.34f, 0f, 1.39f),
+                new Vector3(-0.42f, 0.066f, 1.39f),
+            };
+            foreach (var spot in spots)
+            {
+                var chunk = InstantiateModel(
+                    "SM_BirchLog_01.fbx", "WoodChunk", spot, Quaternion.identity);
+                chunk.transform.localScale = Vector3.one * 0.55f;
+                AddBoundsCollider(chunk);
+
+                var highlight = chunk.AddComponent<Highlightable>();
+                highlight.renderers = chunk.GetComponentsInChildren<Renderer>(true);
+                var pickup = chunk.AddComponent<WoodChunkPickup>();
+                pickup.highlight = highlight;
+            }
+
+            // Chopping sits on the firewood rack: its collider covers the stump,
+            // and a separate box inside it would be occluded by the rack collider.
+            var firewood = GameObject.Find("SM_FirewoodRack_01");
+            if (firewood != null)
+            {
+                var chopping = firewood.GetComponent<ChoppingBlock>();
+                if (chopping == null)
+                    chopping = firewood.AddComponent<ChoppingBlock>();
+                var highlight = firewood.GetComponent<Highlightable>();
+                if (highlight == null)
+                    highlight = firewood.AddComponent<Highlightable>();
+                highlight.renderers = firewood.GetComponentsInChildren<Renderer>(true);
+                chopping.highlight = highlight;
+            }
+
+            // Drying happens on the rack by the stove, same reasoning.
+            DryingStation station = null;
+            var dryingRack = GameObject.Find("SM_DryingRack_01");
+            if (dryingRack != null)
+            {
+                station = dryingRack.GetComponent<DryingStation>();
+                if (station == null)
+                    station = dryingRack.AddComponent<DryingStation>();
+                var highlight = dryingRack.GetComponent<Highlightable>();
+                if (highlight == null)
+                    highlight = dryingRack.AddComponent<Highlightable>();
+                highlight.renderers = dryingRack.GetComponentsInChildren<Renderer>(true);
+                station.highlight = highlight;
+            }
+
+            // Fuel point on the cook plate: the stove body itself has no collider.
+            DestroyIfExists("StoveFuelPoint");
+            var fuelGo = new GameObject("StoveFuelPoint");
+            fuelGo.transform.position = new Vector3(0f, 0.960f, 0f);
+            var fuelBox = fuelGo.AddComponent<BoxCollider>();
+            fuelBox.size = new Vector3(0.500f, 0.030f, 0.420f);
+            var fuel = fuelGo.AddComponent<StoveFuel>();
+            fuel.stove = stove;
+
+            var hud = player.GetComponent<WoodHud>();
+            if (hud == null)
+                hud = player.AddComponent<WoodHud>();
+            hud.hands = hands;
+            hud.drying = station;
+            hud.stove = stove;
         }
 
         private static void DestroyAll(string name)

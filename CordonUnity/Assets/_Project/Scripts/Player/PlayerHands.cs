@@ -1,0 +1,82 @@
+using System;
+using UnityEngine;
+
+namespace Cordon.Player
+{
+    public enum WoodKind
+    {
+        None = 0,
+        Chunk = 1,      // сырой чурбак из валежника
+        WetLog = 2,     // расколотое сырое полено
+        DryLog = 3,     // высушенное полено
+    }
+
+    /// <summary>
+    /// What the ranger carries: the axe is a permanent tool, wood is a single
+    /// stack in the other hand. Prototype inventory, no weight.
+    /// </summary>
+    public class PlayerHands : MonoBehaviour
+    {
+        public bool hasAxe;
+        public WoodKind held = WoodKind.None;
+        public int count;
+
+        public event Action Changed;
+
+        public bool Has(WoodKind kind, int amount = 1)
+        {
+            return kind != WoodKind.None && held == kind && count >= amount;
+        }
+
+        public void PickAxe()
+        {
+            if (hasAxe)
+                return;
+
+            hasAxe = true;
+            Changed?.Invoke();
+        }
+
+        public void Add(WoodKind kind, int amount)
+        {
+            if (kind == WoodKind.None || amount <= 0)
+                return;
+
+            if (held != kind)
+            {
+                held = kind;
+                count = 0;
+            }
+
+            count += amount;
+            Changed?.Invoke();
+        }
+
+        public bool Take(WoodKind kind, int amount)
+        {
+            if (!Has(kind, amount))
+                return false;
+
+            count -= amount;
+            if (count <= 0)
+            {
+                count = 0;
+                held = WoodKind.None;
+            }
+
+            Changed?.Invoke();
+            return true;
+        }
+
+        public static string KindLabel(WoodKind kind)
+        {
+            switch (kind)
+            {
+                case WoodKind.Chunk: return "чурбак";
+                case WoodKind.WetLog: return "сырое полено";
+                case WoodKind.DryLog: return "сухое полено";
+                default: return "пусто";
+            }
+        }
+    }
+}
