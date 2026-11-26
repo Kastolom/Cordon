@@ -103,9 +103,14 @@ BEAM_LEN = abs(FRAME_R - FRAME_L) + 0.07
 parts.append(box("beam_back", (BEAM_X, 0.200, 1.225), (BEAM_LEN, 0.060, 0.060), M_WOOD))
 parts.append(box("beam_front", (BEAM_X, -0.200, 1.332), (BEAM_LEN, 0.060, 0.060), M_WOOD))
 
-# Four rails for the logs.
+# Two rails per level: the logs lie across both, no cantilevered ends.
 for i, z in enumerate((0.25, 0.50, 0.75, 1.00)):
-    parts.append(cyl("rail_%d" % i, ((FRAME_L + FRAME_R) * 0.5, 0.0, z), 0.018, abs(FRAME_R - FRAME_L), M_WOOD, axis="X", verts=10))
+    for sy, side in ((-1, "f"), (1, "b")):
+        parts.append(cyl(
+            "rail_%d_%s" % (i, side),
+            ((FRAME_L + FRAME_R) * 0.5, sy * 0.17, z),
+            0.018, abs(FRAME_R - FRAME_L), M_WOOD, axis="X", verts=10,
+        ))
 
 # Shed roof: boards run down the slope and rest on both beams. They cover the
 # rack frame; the chopping stump stays outside under the open sky.
@@ -114,10 +119,12 @@ for i in range(8):
     parts.append(box("roof_%d" % i, (x, 0.0, 1.316),
                      (0.158, 0.560, 0.020), M_WOOD, rot_x=-15.0))
 
-# Nails at the rail joints.
+# Nails at the rail ends.
 for i, z in enumerate((0.25, 0.50, 0.75, 1.00)):
     for x in (FRAME_L, FRAME_R):
-        parts.append(cyl("nail_%d_%.2f" % (i, x), (x, 0.0, z), 0.008, 0.014, M_STEEL, axis="X", verts=8))
+        for sy in (-1, 1):
+            parts.append(cyl("nail_%d_%.2f_%d" % (i, x, sy), (x, sy * 0.17, z),
+                             0.008, 0.014, M_STEEL, axis="X", verts=8))
 
 # Chopping stump at the right end.
 parts.append(cyl("stump", (0.58, 0.02, 0.125), 0.150, 0.250, M_WOOD, verts=16))
@@ -150,14 +157,14 @@ finalize(root)
 # --- Eight logs as separate children --------------------------------------
 logs = []
 log_specs = [
-    (-0.660, 0.0, 0.308, 0.062),
-    (-0.360, 0.0, 0.308, 0.066),
-    (-0.060, 0.0, 0.308, 0.060),
-    (0.240, 0.0, 0.308, 0.064),
-    (-0.520, 0.0, 0.556, 0.060),
-    (-0.200, 0.0, 0.556, 0.066),
-    (0.120, 0.0, 0.556, 0.062),
-    (-0.340, 0.0, 0.800, 0.058),
+    (-0.660, 0.0, 0.330, 0.062),
+    (-0.360, 0.0, 0.334, 0.066),
+    (-0.060, 0.0, 0.328, 0.060),
+    (0.240, 0.0, 0.332, 0.064),
+    (-0.520, 0.0, 0.578, 0.060),
+    (-0.200, 0.0, 0.584, 0.066),
+    (0.120, 0.0, 0.580, 0.062),
+    (-0.340, 0.0, 0.826, 0.058),
 ]
 for i, (x, y, z, r) in enumerate(log_specs):
     log = cyl("SM_FirewoodRack_Log_%02d" % (i + 1), (x, y, z), r, 0.460, M_BARK, axis="Y", verts=12)
