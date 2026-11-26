@@ -354,6 +354,7 @@ namespace CordonTools
             DestroyIfExists("SM_DryingRack_01");
             DestroyIfExists("SM_HandSaw_01");
             DestroyIfExists("SM_Deadfall_01");
+            DestroyAll("SM_WoodAxe_01");
 
             // Drying rack against the back wall, right of the stove.
             var rack = InstantiateModel(
@@ -381,8 +382,11 @@ namespace CordonTools
             AddBoundsCollider(deadfall);
 
             // Axe resting on the chopping stump: handle on the floor, head on top.
-            var basePos = new Vector3(-0.93f, 0f, 1.21f);
-            var stumpTop = new Vector3(-0.72f, 0.25f, 1.88f);
+            // The head centre sits half a head above the stump so the blade rests
+            // on the surface instead of sinking into it.
+            var horizontal = new Vector3(0.30f, 0f, 0.954f).normalized;
+            var stumpTop = new Vector3(-0.72f, 0.30f, 1.88f);
+            var basePos = stumpTop - Vector3.up * 0.30f - horizontal * 0.687f;
             var toHead = (stumpTop - basePos).normalized;
             var axe = InstantiateModel(
                 "SM_WoodAxe_01.fbx",
@@ -390,6 +394,17 @@ namespace CordonTools
                 basePos,
                 Quaternion.LookRotation(toHead, Vector3.up));
             AddBoundsCollider(axe);
+        }
+
+        private static void DestroyAll(string name)
+        {
+            foreach (var go in UnityEngine.Object.FindObjectsByType<GameObject>(
+                         FindObjectsInactive.Include))
+            {
+                if (go == null || go.name != name)
+                    continue;
+                UnityEngine.Object.DestroyImmediate(go);
+            }
         }
 
         private static void EnsureRoom()
