@@ -51,12 +51,12 @@ namespace Cordon.WorldObjects
         [Header("Visuals")]
         public float doorOpenAngle = -70f;
         public float drawerOpenOffset = 0.12f;
-        public float damperOpenAngle = 80f;
+        public float damperSlideOffset = 0.16f;
 
         private TimeAndWeatherSystem weather;
         private Quaternion fireDoorClosedRotation;
         private Vector3 drawerClosedPosition;
-        private Quaternion damperClosedRotation;
+        private Vector3 damperClosedPosition;
 
         public float RoomTemperature => roomTemperature;
         public float SmokeLevel => smokeLevel;
@@ -87,7 +87,7 @@ namespace Cordon.WorldObjects
             if (ashpitDrawer != null)
                 drawerClosedPosition = ashpitDrawer.localPosition;
             if (damperValve != null)
-                damperClosedRotation = damperValve.localRotation;
+                damperClosedPosition = damperValve.position;
 
             if (audioSource == null)
                 audioSource = GetComponent<AudioSource>();
@@ -299,8 +299,8 @@ namespace Cordon.WorldObjects
 
             if (damperValve != null)
             {
-                damperValve.localRotation = damperClosedRotation *
-                    Quaternion.Euler(0f, damperOpen > 0.5f ? damperOpenAngle : 0f, 0f);
+                damperValve.position = damperClosedPosition +
+                    Vector3.back * (damperOpen > 0.5f ? damperSlideOffset : 0f);
             }
         }
     }
