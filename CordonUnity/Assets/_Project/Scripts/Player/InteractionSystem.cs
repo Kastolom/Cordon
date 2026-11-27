@@ -61,6 +61,13 @@ namespace Cordon.Player
             {
                 current.Interact(this);
             }
+
+            if (keyboard.rKey.wasPressedThisFrame &&
+                current is ISecondaryInteractable secondary &&
+                secondary.CanSecondary)
+            {
+                secondary.SecondaryInteract(this);
+            }
         }
 
         private IInteractable FindTarget()

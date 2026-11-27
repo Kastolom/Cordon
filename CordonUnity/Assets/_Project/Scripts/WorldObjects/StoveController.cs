@@ -29,6 +29,9 @@ namespace Cordon.WorldObjects
         [Tooltip("1 = dry wood, 0.5 = wet wood. Wet fuel gives less heat and more smoke.")]
         [Range(0f, 1f)] public float fuelQuality = 1f;
 
+        [Tooltip("Ash in the ashpit. Full ash chokes the airflow: less heat, more smoke.")]
+        [Range(0f, 1f)] public float ashLevel;
+
         [Header("Tuning")]
         public float warmRate = 0.45f;
         public float coolRate = 0.08f;
@@ -70,7 +73,8 @@ namespace Cordon.WorldObjects
                     return 0f;
 
                 float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
-                                Mathf.Lerp(0.45f, 1f, damperOpen);
+                                Mathf.Lerp(0.45f, 1f, damperOpen) *
+                                Mathf.Lerp(1f, 0.3f, ashLevel);
                 float rate = airflow / Mathf.Max(10f, logBurnSeconds);
                 return ((fuelLogs - 1) + (1f - burnProgress)) / Mathf.Max(rate, 1e-4f);
             }
@@ -123,13 +127,15 @@ namespace Cordon.WorldObjects
             if (isLit && fuelLogs > 0)
             {
                 float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
-                                Mathf.Lerp(0.45f, 1f, damperOpen);
+                                Mathf.Lerp(0.45f, 1f, damperOpen) *
+                                Mathf.Lerp(1f, 0.3f, ashLevel);
                 burnProgress += Time.deltaTime / Mathf.Max(10f, logBurnSeconds) * airflow;
 
                 if (burnProgress >= 1f)
                 {
                     burnProgress = 0f;
                     fuelLogs--;
+                    ashLevel = Mathf.Clamp01(ashLevel + 0.25f);
                     if (fuelLogs <= 0)
                     {
                         fuelLogs = 0;
@@ -143,7 +149,8 @@ namespace Cordon.WorldObjects
                 ? Mathf.Lerp(0.15f, 1f, fuelFactor) *
                   Mathf.Lerp(0.4f, 1f, damperOpen) *
                   Mathf.Lerp(0.5f, 1f, ashpitOpen) *
-                  Mathf.Lerp(0.45f, 1f, fuelQuality)
+                  Mathf.Lerp(0.45f, 1f, fuelQuality) *
+                  Mathf.Lerp(1f, 0.5f, ashLevel)
                 : 0f;
 
             heatOutput = Mathf.MoveTowards(heatOutput, targetHeat, Time.deltaTime * 0.5f);
@@ -160,6 +167,9 @@ namespace Cordon.WorldObjects
 
             if (isLit && fuelLogs > 0)
                 smokeLevel += (1f - fuelQuality) * 0.25f * Time.deltaTime;
+
+            if (isLit && fuelLogs > 0)
+                smokeLevel += ashLevel * 0.4f * Time.deltaTime;
 
             smokeLevel = Mathf.Clamp01(smokeLevel);
             UpdateVisuals();
@@ -225,6 +235,12 @@ namespace Cordon.WorldObjects
         public void SetDoor(bool open)
         {
             doorOpen = open;
+        }
+
+        public void CleanAsh()
+        {
+            ashLevel = 0f;
+            Debug.Log("Печь: зольник вычищен.");
         }
 
         public void ToggleAshpit()

@@ -14,7 +14,7 @@ namespace Cordon.WorldObjects
     /// Physical stove part that reacts to E. The fire door loads a log,
     /// the ashpit and damper toggle their state.
     /// </summary>
-    public class StovePart : MonoBehaviour, IInteractable
+    public class StovePart : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         public StoveController stove;
         public StovePartType part;
@@ -23,6 +23,16 @@ namespace Cordon.WorldObjects
         public bool CanInteract => stove != null;
         public bool IsHold => false;
         public float HoldDuration => 0f;
+
+        /// <summary>R cleans the ashpit, but only when the drawer is pulled out.</summary>
+        public bool CanSecondary =>
+            part == StovePartType.Ashpit && stove != null && stove.ashpitOpen > 0.5f;
+
+        public void SecondaryInteract(InteractionSystem source)
+        {
+            if (CanSecondary)
+                stove.CleanAsh();
+        }
 
         public void OnFocusEnter()
         {
