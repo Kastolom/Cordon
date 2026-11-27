@@ -555,24 +555,29 @@ namespace CordonTools
 
             DestroyAll("AshpitCoals");
             var holder = new GameObject("AshpitCoals");
-
-            var spots = new[]
-            {
-                new Vector3(-0.100f, 0.140f, -0.320f),
-                new Vector3(-0.020f, 0.140f, -0.240f),
-                new Vector3(0.080f, 0.140f, -0.290f),
-                new Vector3(-0.060f, 0.140f, -0.150f),
-                new Vector3(0.040f, 0.145f, -0.190f),
-                new Vector3(0.110f, 0.140f, -0.090f),
-                new Vector3(-0.100f, 0.140f, -0.050f),
-                new Vector3(0.000f, 0.155f, -0.280f),
-                new Vector3(0.060f, 0.155f, -0.220f),
-                new Vector3(-0.040f, 0.160f, -0.100f),
-            };
-
-            var coals = new GameObject[spots.Length];
             var random = new System.Random(7331);
-            for (int i = 0; i < spots.Length; i++)
+
+            // Three layers fill the drawer bottom-up; 4 x 9 lumps per layer.
+            var spots = new System.Collections.Generic.List<Vector3>();
+            var layers = new[] { 0.135f, 0.185f, 0.235f };
+            var xs = new[] { -0.12f, -0.04f, 0.04f, 0.12f };
+            foreach (var y in layers)
+            {
+                for (int iz = 0; iz < 9; iz++)
+                {
+                    float z = -0.34f + iz * 0.075f;
+                    foreach (var x in xs)
+                    {
+                        spots.Add(new Vector3(
+                            x + ((float)random.NextDouble() - 0.5f) * 0.012f,
+                            y,
+                            z + ((float)random.NextDouble() - 0.5f) * 0.012f));
+                    }
+                }
+            }
+
+            var coals = new GameObject[spots.Count];
+            for (int i = 0; i < spots.Count; i++)
             {
                 var coal = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 coal.name = "AshpitCoal_" + i;
@@ -581,7 +586,7 @@ namespace CordonTools
                     (float)random.NextDouble() * 40f,
                     (float)random.NextDouble() * 360f,
                     (float)random.NextDouble() * 40f);
-                float size = 0.040f + (float)random.NextDouble() * 0.020f;
+                float size = 0.038f + (float)random.NextDouble() * 0.012f;
                 coal.transform.localScale = new Vector3(size, size * 0.8f, size);
 
                 var collider = coal.GetComponent<Collider>();
