@@ -108,10 +108,13 @@ body = ctx.object
 body.name = "bucket_body"
 
 # Open the mouth: drop the top cap, then give the shell a wall thickness.
+# The cone mesh is local, so find the highest +Z face instead of using BODY_H.
 bm = bmesh.new()
 bm.from_mesh(body.data)
+top_z = max(f.calc_center_median().z for f in bm.faces if f.normal.z > 0.7)
 cap = [f for f in bm.faces
-       if f.normal.z > 0.7 and abs(f.calc_center_median().z - BODY_H) < 0.01]
+       if f.normal.z > 0.7 and abs(f.calc_center_median().z - top_z) < 0.005]
+print("MOUTH CAP REMOVED", len(cap), "at local z", round(top_z, 4))
 bmesh.ops.delete(bm, geom=cap, context="FACES")
 bm.to_mesh(body.data)
 bm.free()
