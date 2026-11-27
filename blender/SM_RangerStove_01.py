@@ -314,14 +314,14 @@ brick.append(boxb('front_dl', -CASE, -0.205, FRONT, -INY, 0.400, 0.815, M_BRICK,
 brick.append(boxb('front_dr', 0.205, CASE, FRONT, -INY, 0.400, 0.815, M_BRICK, 0.003))
 brick.append(boxb('front_al', -CASE, -0.180, FRONT, -INY, 0.090, 0.330, M_BRICK, 0.003))
 brick.append(boxb('front_ar', 0.180, CASE, FRONT, -INY, 0.090, 0.330, M_BRICK, 0.003))
-# Fireclay hearth with slots above the ashpit chamber, plus the lining.
-HEARTH_SLOTS = 5
-HEARTH_GAP = 0.030
-HEARTH_STRIPS = 6
-HEARTH_W = (2 * INX - HEARTH_GAP * HEARTH_SLOTS) / HEARTH_STRIPS
-for i in range(HEARTH_STRIPS):
-    hx0 = -INX + i * (HEARTH_W + HEARTH_GAP)
-    brick.append(boxb('hearth_%d' % i, hx0, hx0 + HEARTH_W, -INY, INY, 0.355, 0.400, M_FIRECLAY, 0.003))
+# Fireclay hearth: a frame with one through-cut exactly under the grate bars.
+HEARTH_X = 0.190
+HEARTH_Y0 = -0.100
+HEARTH_Y1 = 0.190
+brick.append(boxb('hearth_front', -INX, INX, -INY, HEARTH_Y0, 0.355, 0.400, M_FIRECLAY, 0.003))
+brick.append(boxb('hearth_back', -INX, INX, HEARTH_Y1, INY, 0.355, 0.400, M_FIRECLAY, 0.003))
+brick.append(boxb('hearth_left', -INX, -HEARTH_X, HEARTH_Y0, HEARTH_Y1, 0.355, 0.400, M_FIRECLAY, 0.003))
+brick.append(boxb('hearth_right', HEARTH_X, INX, HEARTH_Y0, HEARTH_Y1, 0.355, 0.400, M_FIRECLAY, 0.003))
 
 brick.append(boxb('lining_l', -INX, -INX + 0.010, -INY, INY, 0.400, 0.845, M_FIRECLAY, 0.002))
 brick.append(boxb('lining_r', INX - 0.010, INX, -INY, INY, 0.400, 0.845, M_FIRECLAY, 0.002))
@@ -341,10 +341,8 @@ brick.append(boxb('chimney', CHX-0.120, CHX+0.120, CHY-0.120, CHY+0.120, 0.940, 
 brick.append(boxb('flue_collar', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 0.945, 1.005, M_BRICK, 0.003))
 brick.append(boxb('damper_collar', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 1.620, 1.680, M_BRICK, 0.003))
 brick.append(boxb('chimney_rim', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 2.060, 2.100, M_BRICK, 0.004))
-for i in range(5):
-    iron.append(cyl('grate_%d' % i, (-0.16 + i*0.08, 0.045, 0.408), 0.009, 0.360, M_IRON, 14, axis='Y'))
-for i in range(5):
-    iron.append(cyl('grate_%d' % i, (-0.16 + i*0.08, 0.045, 0.408), 0.009, 0.360, M_IRON, 14, axis='Y'))
+for i in range(7):
+    iron.append(cyl('grate_%d' % i, (-0.156 + i*0.052, 0.045, 0.390), 0.009, 0.360, M_IRON, 14, axis='Y'))
 
 steel_body = [
     boxb('latch_keeper', 0.215, 0.250, -0.436, -0.410, 0.688, 0.722, M_STEEL, 0.003),
