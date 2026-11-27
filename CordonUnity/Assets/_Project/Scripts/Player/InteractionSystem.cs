@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 namespace Cordon.Player
 {
     /// <summary>
-    /// Raycast interaction with a short hold for reading. No text prompts:
-    /// the focused physical part gets a subtle emission highlight.
+    /// Raycast interaction with a short hold for reading. Damper and ashpit are
+    /// pulled with the mouse (press E, move vertically, press E again).
     /// </summary>
     public class InteractionSystem : MonoBehaviour
     {
@@ -14,17 +14,48 @@ namespace Cordon.Player
         public float range = 2.5f;
         public LayerMask interactionMask = ~0;
         public ThermoregulationSystem thermoregulation;
+        public float dragSensitivity = 0.0025f;
+
+        private IInteractable current;
+        private float holdTimer;
+        private IAxisDrag dragging;
+        private FirstPersonController look;
 
         /// <summary>Interactable currently under the crosshair, or null.</summary>
         public IInteractable Current => current;
 
-        private IInteractable current;
-        private float holdTimer;
+        /// <summary>Part being pulled with the mouse right now, or null.</summary>
+        public IAxisDrag Dragging => dragging;
+
+        private void Awake()
+        {
+            look = GetComponent<FirstPersonController>();
+        }
 
         private void Update()
         {
             if (playerCamera == null)
                 return;
+
+            var keyboard = Keyboard.current;
+            var mouse = Mouse.current;
+
+            if (dragging != null)
+            {
+                if (mouse != null)
+                {
+                    float dy = mouse.delta.ReadValue().y;
+                    dragging.Value = Mathf.Clamp01(dragging.Value + dy * dragSensitivity);
+                }
+
+                if (keyboard != null &&
+                    (keyboard.eKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame))
+                {
+                    EndDrag();
+                }
+
+                return;
+            }
 
             IInteractable target = FindTarget();
             if (target != current)
@@ -35,11 +66,18 @@ namespace Cordon.Player
                 holdTimer = 0f;
             }
 
-            var keyboard = Keyboard.current;
             if (keyboard == null || current == null || !current.CanInteract)
                 return;
 
-            if (current.IsHold)
+            if (current is IAxisDrag drag && drag.CanDrag)
+            {
+                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    BeginDrag(drag);
+                    return;
+                }
+            }
+            else if (current.IsHold)
             {
                 if (keyboard.eKey.isPressed)
                 {
@@ -70,6 +108,25 @@ namespace Cordon.Player
             }
         }
 
+        private void BeginDrag(IAxisDrag drag)
+        {
+            dragging = drag;
+            if (look != null)
+                look.lookEnabled = false;
+            Debug.Log("Тяни мышью по вертикали: " + drag.DragLabel +
+                      " " + Mathf.RoundToInt(drag.Value * 100f) + "%");
+        }
+
+        private void EndDrag()
+        {
+            if (dragging != null)
+                Debug.Log(dragging.DragLabel + ": " +
+                          Mathf.RoundToInt(dragging.Value * 100f) + "%");
+            dragging = null;
+            if (look != null)
+                look.lookEnabled = true;
+        }
+
         private IInteractable FindTarget()
         {
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
@@ -97,6 +154,7 @@ namespace Cordon.Player
             current?.OnFocusExit();
             current = null;
             holdTimer = 0f;
+            EndDrag();
         }
     }
 }

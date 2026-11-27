@@ -82,13 +82,6 @@ namespace Cordon.WorldObjects
 
         private void Awake()
         {
-            if (fireDoor != null)
-                fireDoorClosedRotation = fireDoor.localRotation;
-            if (ashpitDrawer != null)
-                drawerClosedPosition = ashpitDrawer.localPosition;
-            if (damperValve != null)
-                damperClosedPosition = damperValve.position;
-
             if (audioSource == null)
                 audioSource = GetComponent<AudioSource>();
             if (audioSource == null)
@@ -111,6 +104,13 @@ namespace Cordon.WorldObjects
                 weather = FindAnyObjectByType<TimeAndWeatherSystem>();
             if (weather != null)
                 roomTemperature = weather.ambientTemperature + 3f;
+
+            if (fireDoor != null)
+                fireDoorClosedRotation = fireDoor.localRotation;
+            if (ashpitDrawer != null)
+                drawerClosedPosition = ashpitDrawer.localPosition;
+            if (damperValve != null)
+                damperClosedPosition = damperValve.position;
         }
 
         private void Update()
@@ -294,13 +294,13 @@ namespace Cordon.WorldObjects
             if (ashpitDrawer != null)
             {
                 ashpitDrawer.localPosition = drawerClosedPosition +
-                    Vector3.down * (ashpitOpen > 0.5f ? drawerOpenOffset : 0f);
+                    Vector3.down * (drawerOpenOffset * Mathf.Clamp01(ashpitOpen));
             }
 
             if (damperValve != null)
             {
                 damperValve.position = damperClosedPosition +
-                    Vector3.back * (damperOpen > 0.5f ? damperSlideOffset : 0f);
+                    Vector3.back * (damperSlideOffset * Mathf.Clamp01(damperOpen));
             }
         }
     }

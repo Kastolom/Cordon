@@ -14,7 +14,7 @@ namespace Cordon.WorldObjects
     /// Physical stove part that reacts to E. The fire door loads a log,
     /// the ashpit and damper toggle their state.
     /// </summary>
-    public class StovePart : MonoBehaviour, IInteractable, ISecondaryInteractable
+    public class StovePart : MonoBehaviour, IInteractable, ISecondaryInteractable, IAxisDrag
     {
         public StoveController stove;
         public StovePartType part;
@@ -27,6 +27,33 @@ namespace Cordon.WorldObjects
         /// <summary>R cleans the ashpit, but only when the drawer is pulled out.</summary>
         public bool CanSecondary =>
             part == StovePartType.Ashpit && stove != null && stove.ashpitOpen > 0.5f;
+
+        /// <summary>Damper and ashpit are pulled with the mouse, not toggled.</summary>
+        public bool CanDrag =>
+            stove != null && (part == StovePartType.Damper || part == StovePartType.Ashpit);
+
+        public string DragLabel => part == StovePartType.Damper ? "вьюшка" : "зольник";
+
+        public float Value
+        {
+            get
+            {
+                if (stove == null)
+                    return 0f;
+                return part == StovePartType.Damper ? stove.damperOpen : stove.ashpitOpen;
+            }
+            set
+            {
+                if (stove == null)
+                    return;
+
+                float clamped = UnityEngine.Mathf.Clamp01(value);
+                if (part == StovePartType.Damper)
+                    stove.damperOpen = clamped;
+                else
+                    stove.ashpitOpen = clamped;
+            }
+        }
 
         public void SecondaryInteract(InteractionSystem source)
         {

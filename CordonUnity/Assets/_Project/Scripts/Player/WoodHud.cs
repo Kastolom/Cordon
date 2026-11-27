@@ -13,6 +13,7 @@ namespace Cordon.Player
         public PlayerHands hands;
         public DryingStation drying;
         public StoveController stove;
+        public InteractionSystem interaction;
         public bool visible = true;
 
         private GUIStyle label;
@@ -66,21 +67,35 @@ namespace Cordon.Player
                 : "печь: " + stove.fuelLogs + "/" + stove.maxLogs +
                   ", сухость " + Mathf.RoundToInt(stove.fuelQuality * 100f) + "%" +
                   ", зола " + Mathf.RoundToInt(stove.ashLevel * 100f) + "%" +
+                  ", вьюшка " + Mathf.RoundToInt(stove.damperOpen * 100f) + "%" +
+                  ", поддувало " + Mathf.RoundToInt(stove.ashpitOpen * 100f) + "%" +
                   (stove.isLit ? ", горит" : ", потухла") +
                   (stove.doorOpen ? ", дверца открыта" : ", дверца закрыта") +
                   burnLine +
                   ", дым " + Mathf.RoundToInt(stove.smokeLevel * 100f) + "%";
 
-            string hintLine = stove != null && stove.ashLevel > 0.7f
-                ? "Поддувало забито — E выдвинуть зольник, R вычистить"
-                : "E по дверце: открыть/закрыть · в топке: положить полено или поджечь";
+            string hintLine;
+            if (interaction != null && interaction.Dragging != null)
+            {
+                hintLine = "Тяни мышью вверх/вниз: " + interaction.Dragging.DragLabel +
+                           " " + Mathf.RoundToInt(interaction.Dragging.Value * 100f) +
+                           "% · E — отпустить";
+            }
+            else if (stove != null && stove.ashLevel > 0.7f)
+            {
+                hintLine = "Поддувало забито — E выдвинуть зольник, R вычистить";
+            }
+            else
+            {
+                hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
+            }
 
-            var rect = new Rect(12f, Screen.height - 118f, 560f, 106f);
+            var rect = new Rect(12f, Screen.height - 142f, 640f, 130f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), handLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), dryLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 44f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), hintLine, label);
         }
     }
 }

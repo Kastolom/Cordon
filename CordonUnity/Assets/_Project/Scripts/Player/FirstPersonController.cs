@@ -27,6 +27,10 @@ namespace Cordon.Player
         [Header("References")]
         public Transform cameraPivot;
 
+        [Tooltip("Disable while the player pulls a damper or ashpit with the mouse.")]
+        [System.NonSerialized]
+        public bool lookEnabled = true;
+
         public bool IsRunning { get; private set; }
         public float CurrentSpeed { get; private set; }
         public float MovementLoad => Mathf.Clamp01(CurrentSpeed / Mathf.Max(0.1f, runSpeed));
@@ -84,7 +88,7 @@ namespace Cordon.Player
                 mouseLookEnabled = true;
             }
 
-            if (mouseLookEnabled && mouse != null &&
+            if (lookEnabled && mouseLookEnabled && mouse != null &&
                 Cursor.lockState == CursorLockMode.Locked &&
                 Time.unscaledTime >= mouseIgnoreUntil)
             {
