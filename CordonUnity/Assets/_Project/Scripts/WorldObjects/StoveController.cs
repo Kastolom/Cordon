@@ -129,13 +129,17 @@ namespace Cordon.WorldObjects
                 float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
                                 Mathf.Lerp(0.45f, 1f, damperOpen) *
                                 Mathf.Lerp(1f, 0.3f, ashLevel);
-                burnProgress += Time.deltaTime / Mathf.Max(10f, logBurnSeconds) * airflow;
+                float burnDelta = Time.deltaTime / Mathf.Max(10f, logBurnSeconds) * airflow;
+                burnProgress += burnDelta;
+
+                // Ash builds up smoothly with the burn, 25% per log, so the
+                // ashpit coals appear one by one instead of in chunks.
+                ashLevel = Mathf.Clamp01(ashLevel + burnDelta * 0.25f);
 
                 if (burnProgress >= 1f)
                 {
                     burnProgress = 0f;
                     fuelLogs--;
-                    ashLevel = Mathf.Clamp01(ashLevel + 0.25f);
                     if (fuelLogs <= 0)
                     {
                         fuelLogs = 0;
