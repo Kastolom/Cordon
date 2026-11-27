@@ -143,6 +143,14 @@
     "metallic": 0.0,
     "smoothness": "0.40 +/- 0.04 derived from luminance"
   },
+  "Mat_FireclayBrick": {
+    "base": "_generated/T_Fireclay_BaseColor.png (bleached red brick)",
+    "normal": "_generated/T_Fireclay_Normal.png",
+    "metallicSmoothness": "_generated/T_Fireclay_MetallicSmoothness.png",
+    "ao": "_shared/T_White_AO.png",
+    "metallic": 0.0,
+    "smoothness": "from rough.jpg"
+  },
   "Mat_TinCase": {
     "metallic": 0.85,
     "smoothness": 0.6,

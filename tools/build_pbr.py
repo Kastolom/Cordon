@@ -861,6 +861,31 @@ def main() -> None:
         "smoothness": "0.40 +/- 0.04 derived from luminance",
     }
 
+    # --- Fireclay brick (light lining for the firebox) ----------------------
+    weathered_from_base(
+        RED / "diff.jpg",
+        OUT / "_generated" / "T_Fireclay_BaseColor.png",
+        desaturate=0.55,
+        brightness=1.70,
+        tint=(1.03, 1.00, 0.93),
+    )
+    normal_from_source(
+        RED / "nor_gl.jpg", OUT / "_generated" / "T_Fireclay_Normal.png"
+    )
+    metallic_smoothness(
+        OUT / "_generated" / "T_Fireclay_MetallicSmoothness.png",
+        metallic=0.0,
+        rough_src=RED / "rough.jpg",
+    )
+    manifest["Mat_FireclayBrick"] = {
+        "base": "_generated/T_Fireclay_BaseColor.png (bleached red brick)",
+        "normal": "_generated/T_Fireclay_Normal.png",
+        "metallicSmoothness": "_generated/T_Fireclay_MetallicSmoothness.png",
+        "ao": "_shared/T_White_AO.png",
+        "metallic": 0.0,
+        "smoothness": "from rough.jpg",
+    }
+
     # --- Flat AO (SSAO is the real contact-AO source) ----------------------
     flat_ao(OUT / "_shared" / "T_White_AO.png")
 
