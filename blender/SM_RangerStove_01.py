@@ -390,10 +390,15 @@ a.append(cyl('ap_grip', (0.0, -0.461, 0.205), 0.0085, 0.150, M_STEEL, 14, axis='
 drawer = join('Stove_AshpitDrawer', a)
 
 # ---------------- DAMPER ----------------
+# Closed, the valve is pushed deep into the flue: only a thin metal edge
+# peeks out of the brick band and the ring handle stays in front.
+# The controller slides it out 16 cm, so the plate emerges in front of the bricks.
+DM_PLATE_Y0 = 0.100
+DM_PLATE_Y1 = 0.365
 v = []
-v.append(boxb('dm_plate', -0.078, 0.078, -0.010, 0.300, 1.641, 1.655, M_IRON, 0.002))
-v.append(cyl('dm_stem', (0.0, -0.0175, 1.648), 0.006, 0.015, M_STEEL, 12, axis='Y'))
-v.append(torus('dm_ring', (0.0, -0.055, 1.648), 0.030, 0.007, M_STEEL, 26, 10))
+v.append(boxb('dm_plate', -0.078, 0.078, DM_PLATE_Y0, DM_PLATE_Y1, 1.641, 1.655, M_IRON, 0.002))
+v.append(cyl('dm_stem', (0.0, DM_PLATE_Y0 - 0.0075, 1.648), 0.006, 0.015, M_STEEL, 12, axis='Y'))
+v.append(torus('dm_ring', (0.0, DM_PLATE_Y0 - 0.045, 1.648), 0.030, 0.007, M_STEEL, 26, 10))
 valve = join('Stove_DamperValve', v)
 
 for o in (body, door, drawer, valve):
