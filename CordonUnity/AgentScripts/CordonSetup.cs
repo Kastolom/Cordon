@@ -107,6 +107,10 @@ namespace CordonTools
                 "Mat_Snow", null, null, null, null,
                 0f, 0.60f, Hex("#EDF1F5"));
 
+            materials["Mat_Water"] = MakeMaterial(
+                "Mat_Water", null, null, null, null,
+                0f, 0.92f, Hex("#28454E"));
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
@@ -148,7 +152,7 @@ namespace CordonTools
 
             log.Add("bucket: " + RemapModel(
                 ModelRoot + "/SM_Bucket_01.fbx",
-                new[] { "Mat_GalvanizedMetal", "Mat_Snow" },
+                new[] { "Mat_GalvanizedMetal", "Mat_Snow", "Mat_Water" },
                 materials));
 
             AssetDatabase.SaveAssets();

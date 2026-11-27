@@ -14,6 +14,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Mat_Snow
     second: {fileID: 2100000, guid: edf7bf38631ffff4b95a1d961bb340df, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_Water
+    second: {fileID: 2100000, guid: 5e5e362078e89f34ea57d8869861f875, type: 2}
   materials:
     materialImportMode: 1
     materialName: 1

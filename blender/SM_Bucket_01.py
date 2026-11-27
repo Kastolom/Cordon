@@ -39,12 +39,24 @@ def mat_pbr(name, rgb, metallic, rough):
 
 M_GALV = mat_pbr("Mat_GalvanizedMetal", (0.66, 0.68, 0.69), 0.85, 0.42)
 M_SNOW = mat_pbr("Mat_Snow", (0.93, 0.95, 0.97), 0.0, 0.65)
+M_WATER = mat_pbr("Mat_Water", (0.16, 0.27, 0.30), 0.0, 0.06)
 
 
 def select_only(ob):
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
     ctx.view_layer.objects.active = ob
+
+
+def box(name, center, size, mat):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=center)
+    ob = ctx.object
+    ob.name = name
+    ob.dimensions = size
+    select_only(ob)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    ob.data.materials.append(mat)
+    return ob
 
 
 def cyl(name, center, radius, depth, mat, verts=32, axis="Z"):
@@ -138,9 +150,32 @@ bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 root.name = ASSET
 root.data.name = ASSET + "_mesh"
 
+# ---------------- EARS (lugs the bail passes through) ----------------
+EAR_X = 0.1435
+EAR_Z = BODY_H + 0.008
+ear_parts = []
+for sx in (-1, 1):
+    ear_parts.append(box("ear_tab_%d" % sx,
+                         (sx * EAR_X, 0.0, 0.264),
+                         (0.012, 0.026, 0.038), M_GALV))
+    ring = torus("ear_ring_%d" % sx,
+                 (sx * (EAR_X + 0.006), 0.0, EAR_Z),
+                 0.011, 0.0028, M_GALV, 20, 8)
+    # Hole axis along X: the bail slides through the eye.
+    ring.rotation_euler = (0.0, math.radians(90), 0.0)
+    select_only(ring)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    ear_parts.append(ring)
+
+ears = join("Bucket_Ears", ear_parts)
+scene.cursor.location = (0.0, 0.0, EAR_Z)
+bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+ears.name = "Bucket_Ears"
+ears.data.name = "Bucket_Ears_mesh"
+
 # ---------------- HANDLE (bail folded flat on the rim) ----------------
-HANDLE_Z = BODY_H + 0.012
-HANDLE_R = 0.145
+HANDLE_Z = EAR_Z
+HANDLE_R = 0.150
 HANDLE_TUBE = 0.005
 segments = 12
 handle_parts = []
@@ -157,6 +192,12 @@ for i in range(segments):
     select_only(seg)
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
     handle_parts.append(seg)
+
+# Straight legs thread the bail ends through the ear eyes (hole axis X).
+for sx in (-1, 1):
+    leg = cyl("handle_leg_%d" % sx, (sx * 0.1445, 0.0, HANDLE_Z),
+              0.0048, 0.015, M_GALV, 10, axis="X")
+    handle_parts.append(leg)
 
 handle = join("Bucket_Handle", handle_parts)
 scene.cursor.location = (0.0, 0.0, HANDLE_Z)
@@ -184,20 +225,42 @@ bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 snow.name = "Bucket_Snow"
 snow.data.name = "Bucket_Snow_mesh"
 
+# ---------------- WATER (hidden until the snow melts) ----------------
+WATER_Z0 = 0.020
+WATER_TOP = 0.245
+water = cyl("water_body", (0.0, 0.0, (WATER_Z0 + WATER_TOP) * 0.5),
+            0.106, WATER_TOP - WATER_Z0, M_WATER, 32)
+water.name = "Bucket_Water"
+water.data.name = "Bucket_Water_mesh"
+scene.cursor.location = (0.0, 0.0, WATER_Z0)
+bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+water.name = "Bucket_Water"
+water.data.name = "Bucket_Water_mesh"
+
 handle.parent = root
 handle.matrix_parent_inverse = root.matrix_world.inverted()
 snow.parent = root
 snow.matrix_parent_inverse = root.matrix_world.inverted()
+water.parent = root
+water.matrix_parent_inverse = root.matrix_world.inverted()
+ears.parent = root
+ears.matrix_parent_inverse = root.matrix_world.inverted()
 
 dedupe_preserving_materials(root)
 dedupe_preserving_materials(handle)
 dedupe_preserving_materials(snow)
+dedupe_preserving_materials(water)
+dedupe_preserving_materials(ears)
 assert_material_slots(root, {"Mat_GalvanizedMetal"})
 assert_material_slots(handle, {"Mat_GalvanizedMetal"})
 assert_material_slots(snow, {"Mat_Snow"})
+assert_material_slots(water, {"Mat_Water"})
+assert_material_slots(ears, {"Mat_GalvanizedMetal"})
 finalize(root)
 finalize(handle)
 finalize(snow)
+finalize(water)
+finalize(ears)
 
 xs = [v.co.x for v in root.data.vertices]
 ys = [v.co.y for v in root.data.vertices]
@@ -207,6 +270,9 @@ print("ROOT BBOX %.3f x %.3f x %.3f" % (
 print("SNOW BBOX z %.3f..%.3f" % (
     min(v.co.z for v in snow.data.vertices) + SNOW_Z0,
     max(v.co.z for v in snow.data.vertices) + SNOW_Z0))
+print("WATER BBOX z %.3f..%.3f" % (
+    min(v.co.z for v in water.data.vertices) + WATER_Z0,
+    max(v.co.z for v in water.data.vertices) + WATER_Z0))
 
 try:
     bpy.ops.file.pack_all()
