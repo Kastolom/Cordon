@@ -16,6 +16,7 @@ namespace Cordon.WorldObjects
         [Range(0f, 1f)] public float ashpitOpen = 0.2f;
         [Range(0, 4)] public int fuelLogs;
         public bool isLit;
+        public bool doorOpen;
 
         [Header("Burn state")]
         public int maxLogs = 4;
@@ -206,6 +207,11 @@ namespace Cordon.WorldObjects
             Debug.Log(damperOpen > 0.5f ? "Печь: вьюшка открыта." : "Печь: вьюшка закрыта.");
         }
 
+        public void SetDoor(bool open)
+        {
+            doorOpen = open;
+        }
+
         public void ToggleAshpit()
         {
             ashpitOpen = ashpitOpen > 0.5f ? 0.2f : 1f;
@@ -247,13 +253,13 @@ namespace Cordon.WorldObjects
             if (fireDoor != null)
             {
                 fireDoor.localRotation = fireDoorClosedRotation *
-                    Quaternion.Euler(0f, 0f, isLit ? doorOpenAngle : 0f);
+                    Quaternion.Euler(0f, 0f, doorOpen ? doorOpenAngle : 0f);
             }
 
             if (ashpitDrawer != null)
             {
                 ashpitDrawer.localPosition = drawerClosedPosition +
-                    Vector3.back * (ashpitOpen > 0.5f ? drawerOpenOffset : 0f);
+                    Vector3.down * (ashpitOpen > 0.5f ? drawerOpenOffset : 0f);
             }
 
             if (damperValve != null)

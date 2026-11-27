@@ -478,14 +478,8 @@ namespace CordonTools
                 station.highlight = highlight;
             }
 
-            // Fuel point on the cook plate: the stove body itself has no collider.
+            // Fuel is loaded through the fire door; nothing sits on the cook plate.
             DestroyIfExists("StoveFuelPoint");
-            var fuelGo = new GameObject("StoveFuelPoint");
-            fuelGo.transform.position = new Vector3(0f, 0.960f, 0f);
-            var fuelBox = fuelGo.AddComponent<BoxCollider>();
-            fuelBox.size = new Vector3(0.500f, 0.030f, 0.420f);
-            var fuel = fuelGo.AddComponent<StoveFuel>();
-            fuel.stove = stove;
 
             var hud = player.GetComponent<WoodHud>();
             if (hud == null)

@@ -57,13 +57,16 @@ namespace Cordon.Player
                 : "печь: " + stove.fuelLogs + "/" + stove.maxLogs +
                   ", сухость " + Mathf.RoundToInt(stove.fuelQuality * 100f) + "%" +
                   (stove.isLit ? ", горит" : ", потухла") +
+                  (stove.doorOpen ? ", дверца открыта" : ", дверца закрыта") +
                   ", дым " + Mathf.RoundToInt(stove.smokeLevel * 100f) + "%";
 
-            var rect = new Rect(12f, Screen.height - 96f, 460f, 84f);
+            var rect = new Rect(12f, Screen.height - 118f, 520f, 106f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), handLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), dryLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f),
+                "E по дверце: открыть → положить полено → поджечь → закрыть", label);
         }
     }
 }
