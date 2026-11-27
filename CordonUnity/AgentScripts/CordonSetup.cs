@@ -79,6 +79,10 @@ namespace CordonTools
                 0f, 0.90f, Hex("#0F0B0A"),
                 emission: Hex("#FF4A00"), emissionStrength: 1.5f);
 
+            materials["Mat_Coal"] = MakeMaterial(
+                "Mat_Coal", null, null, null, null,
+                0f, 0.12f, Hex("#1B1B1B"));
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));

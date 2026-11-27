@@ -41,6 +41,7 @@ namespace CordonTools
             EnsureInteriorProps();
             EnsureWoodGameplay(stove);
             EnsureStoveFirebox(stove);
+            EnsureAshpitCoals(stove);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -532,6 +533,76 @@ namespace CordonTools
             var display = holder.AddComponent<StoveLogDisplay>();
             display.stove = stove;
             display.logs = logs;
+        }
+
+        private static void EnsureAshpitCoals(StoveController stove)
+        {
+            var stoveGo = GameObject.Find("SM_RangerStove_01");
+            if (stoveGo == null)
+                return;
+
+            var drawer = stoveGo.transform.Find("Stove_AshpitDrawer");
+            if (drawer == null)
+                return;
+
+            var coalMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_Coal.mat");
+            if (coalMaterial == null)
+            {
+                Debug.LogWarning("Mat_Coal не найден: запустите CordonSetup.");
+                return;
+            }
+
+            DestroyAll("AshpitCoals");
+            var holder = new GameObject("AshpitCoals");
+
+            var spots = new[]
+            {
+                new Vector3(-0.100f, 0.140f, -0.320f),
+                new Vector3(-0.020f, 0.140f, -0.240f),
+                new Vector3(0.080f, 0.140f, -0.290f),
+                new Vector3(-0.060f, 0.140f, -0.150f),
+                new Vector3(0.040f, 0.145f, -0.190f),
+                new Vector3(0.110f, 0.140f, -0.090f),
+                new Vector3(-0.100f, 0.140f, -0.050f),
+                new Vector3(0.000f, 0.155f, -0.280f),
+                new Vector3(0.060f, 0.155f, -0.220f),
+                new Vector3(-0.040f, 0.160f, -0.100f),
+            };
+
+            var coals = new GameObject[spots.Length];
+            var random = new System.Random(7331);
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var coal = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                coal.name = "AshpitCoal_" + i;
+                coal.transform.position = spots[i];
+                coal.transform.rotation = Quaternion.Euler(
+                    (float)random.NextDouble() * 40f,
+                    (float)random.NextDouble() * 360f,
+                    (float)random.NextDouble() * 40f);
+                float size = 0.040f + (float)random.NextDouble() * 0.020f;
+                coal.transform.localScale = new Vector3(size, size * 0.8f, size);
+
+                var collider = coal.GetComponent<Collider>();
+                if (collider != null)
+                    UnityEngine.Object.DestroyImmediate(collider);
+
+                var renderer = coal.GetComponent<MeshRenderer>();
+                if (renderer != null)
+                    renderer.sharedMaterial = coalMaterial;
+
+                coal.transform.SetParent(holder.transform, true);
+                coal.SetActive(false);
+                coals[i] = coal;
+            }
+
+            // Move with the drawer when it slides out.
+            holder.transform.SetParent(drawer, true);
+
+            var display = holder.AddComponent<AshpitDisplay>();
+            display.stove = stove;
+            display.coals = coals;
         }
 
         private static void CreateBlocker(string name, Vector3 position, Vector3 size)
