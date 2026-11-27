@@ -83,6 +83,10 @@ namespace CordonTools
                 "Mat_Coal", null, null, null, null,
                 0f, 0.12f, Hex("#1B1B1B"));
 
+            materials["Mat_CastIronDark"] = MakeMaterial(
+                "Mat_CastIronDark", null, null, null, null,
+                0.90f, 0.55f, Hex("#23262A"));
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
@@ -109,7 +113,7 @@ namespace CordonTools
 
             log.Add("stove: " + RemapModel(
                 ModelRoot + "/SM_RangerStove_01.fbx",
-                new[] { "Mat_RedBrick", "Mat_CastIron", "Mat_Steel_Handle", "Mat_EmberBed" },
+                new[] { "Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_Steel_Handle" },
                 materials));
 
             log.Add("birch: " + RemapModel(

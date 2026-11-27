@@ -98,6 +98,9 @@ if os.path.exists(IRON_NOR):
     nm = normal_node(nt, IRON_NOR, 1.0)
     nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
 
+# Dark cast iron for the cooking plates: stands out against the rusty top.
+M_IRON_DARK, _, _ = base_mat('Mat_CastIronDark', (0.030, 0.032, 0.036), 0.90, 0.55)
+
 M_STEEL, _, _ = base_mat('Mat_Steel_Handle', (0.58, 0.58, 0.56), 0.9, 0.3)
 M_EMBER, _, _ = base_mat('Mat_EmberBed', (0.06, 0.045, 0.04), 0.0, 0.9,
                          emit=(1.0, 0.36, 0.08), estr=0.2)
@@ -307,12 +310,16 @@ iron = []
 iron.append(boxb('cook_plate', -0.325, 0.325, -0.425, 0.425, TOPZ, PLATE_TOP, M_IRON, 0.006))
 iron.append(boxb('front_lip', -0.325, 0.325, -0.425, -0.405, PLATE_TOP, 0.957, M_IRON, 0.003))
 for i, cxx in enumerate((-0.148, 0.148)):
-    iron.append(ring('burner_ring_%d' % (i+1), cxx, -0.095, 0.105, 0.072, PLATE_TOP, 0.958, M_IRON, 56))
-    iron.append(cyl('burner_lid_%d' % (i+1), (cxx, -0.095, 0.9495), 0.0735, 0.011, M_IRON, 56))
-iron.append(cyl('chimney', (CHX, CHY, (0.940+2.100)*0.5), CHR, 2.100-0.940, M_IRON, 40))
-iron.append(cyl('flue_collar', (CHX, CHY, 0.970), 0.086, 0.050, M_IRON, 40))
-iron.append(cyl('chimney_rim', (CHX, CHY, 2.0825), 0.082, 0.035, M_IRON, 40))
-iron.append(cyl('damper_collar', (CHX, CHY, 1.6475), 0.086, 0.055, M_IRON, 40))
+    iron.append(ring('burner_ring_%d' % (i+1), cxx, -0.095, 0.105, 0.072, PLATE_TOP, 0.958, M_IRON_DARK, 56))
+    iron.append(cyl('burner_lid_%d' % (i+1), (cxx, -0.095, 0.9495), 0.0735, 0.011, M_IRON_DARK, 56))
+
+# Square brick flue with masonry bands.
+brick.append(boxb('chimney', CHX-0.120, CHX+0.120, CHY-0.120, CHY+0.120, 0.940, 2.100, M_BRICK, 0.004))
+brick.append(boxb('flue_collar', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 0.945, 1.005, M_BRICK, 0.003))
+brick.append(boxb('damper_collar', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 1.620, 1.680, M_BRICK, 0.003))
+brick.append(boxb('chimney_rim', CHX-0.140, CHX+0.140, CHY-0.140, CHY+0.140, 2.060, 2.100, M_BRICK, 0.004))
+for i in range(5):
+    iron.append(cyl('grate_%d' % i, (-0.16 + i*0.08, 0.045, 0.408), 0.009, 0.360, M_IRON, 14, axis='Y'))
 for i in range(5):
     iron.append(cyl('grate_%d' % i, (-0.16 + i*0.08, 0.045, 0.408), 0.009, 0.360, M_IRON, 14, axis='Y'))
 
@@ -365,14 +372,13 @@ drawer = join('Stove_AshpitDrawer', a)
 v = []
 v.append(boxb('dm_plate', -0.078, 0.078, -0.140, 0.300, 1.641, 1.655, M_IRON, 0.002))
 v.append(cyl('dm_stem', (0.0, -0.170, 1.648), 0.006, 0.060, M_STEEL, 12, axis='Y'))
-v.append(torus('dm_ring', (0.0, -0.207, 1.618), 0.030, 0.007, M_STEEL, 26, 10,
-               rot=Euler((math.radians(90), 0.0, 0.0), 'XYZ')))
+v.append(torus('dm_ring', (0.0, -0.200, 1.648), 0.030, 0.007, M_STEEL, 26, 10))
 valve = join('Stove_DamperValve', v)
 
 for o in (body, door, drawer, valve):
     dedupe_preserving_materials(o)
 
-assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_Steel_Handle"})
+assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_Steel_Handle"})
 assert_material_slots(door, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(drawer, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(valve, {"Mat_CastIron", "Mat_Steel_Handle"})

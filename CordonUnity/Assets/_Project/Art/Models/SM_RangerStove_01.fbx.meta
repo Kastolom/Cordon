@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_CastIronDark
+    second: {fileID: 2100000, guid: 352907011aea5ab4d8de42e0213c6598, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_EmberBed
     second: {fileID: 2100000, guid: 436980bddc1f4024889e760224844e2f, type: 2}
   - first:
