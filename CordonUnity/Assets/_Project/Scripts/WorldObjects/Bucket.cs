@@ -1,12 +1,12 @@
-using Cordon.Player;
+﻿using Cordon.Player;
 using UnityEngine;
 
 namespace Cordon.WorldObjects
 {
     /// <summary>
     /// Galvanized bucket: scoop snow at the drift, set it on the stove plate,
-    /// let the heat melt it, then drink. The player carries it invisibly
-    /// (prototype, no rig yet) and the HUD reports the state.
+    /// let the heat melt it, then drink. On a hot plate the water boils away.
+    /// The player carries it invisibly (prototype, no rig yet).
     /// </summary>
     public class Bucket : MonoBehaviour, IInteractable
     {
@@ -14,10 +14,13 @@ namespace Cordon.WorldObjects
         public StoveController stove;
         public Transform plateAnchor;
         public Transform snowMesh;
+        public Transform waterMesh;
 
         [Header("Tuning")]
         [Tooltip("Seconds of full-heat melting from a full bucket of snow.")]
         public float meltSeconds = 120f;
+        [Tooltip("Seconds of full-heat boiling until a full bucket is gone.")]
+        public float boilSeconds = 720f;
         [Tooltip("Water drunk per sip, 1 = full bucket.")]
         public float drinkPortion = 0.34f;
 
@@ -31,6 +34,8 @@ namespace Cordon.WorldObjects
         private Collider[] colliders;
         private Renderer[] renderers;
         private int heightAxis = 1;
+        private Vector3 snowBaseLocal;
+        private float snowHeight = 0.23f;
 
         public bool CanInteract => !held;
         public bool IsHold => false;
@@ -39,14 +44,22 @@ namespace Cordon.WorldObjects
         public bool HasWater => water > 0.001f;
         public bool HasSnow => snow > 0.001f;
         public bool IsHot => waterTemp >= 55f;
+        public bool IsBoiling =>
+            onPlate && !HasSnow && HasWater && stove != null &&
+            stove.IsLit && waterTemp >= 90f;
 
         private void Start()
         {
             colliders = GetComponentsInChildren<Collider>(true);
             renderers = GetComponentsInChildren<Renderer>(true);
             heightAxis = FindHeightAxis();
+            if (snowMesh != null)
+            {
+                snowBaseLocal = snowMesh.localPosition;
+                snowHeight = MeasureHeight(snowMesh);
+            }
             SetVisible(true);
-            UpdateSnowVisual();
+            UpdateContents();
         }
 
         public void OnFocusEnter()
@@ -93,7 +106,7 @@ namespace Cordon.WorldObjects
             onPlate = true;
             transform.position = plateAnchor.position;
             SetVisible(true);
-            UpdateSnowVisual();
+            UpdateContents();
             Debug.Log("Печь: ведро на плите.");
         }
 
@@ -103,7 +116,7 @@ namespace Cordon.WorldObjects
                 return;
 
             snow = Mathf.Clamp01(snow + amount);
-            UpdateSnowVisual();
+            UpdateContents();
         }
 
         private void Drink(InteractionSystem source)
@@ -139,6 +152,11 @@ namespace Cordon.WorldObjects
                         snow -= melted;
                         water = Mathf.Min(1f, water + melted);
                     }
+                    else if (HasWater && waterTemp >= 90f)
+                    {
+                        // Full melt on a hot plate: the water boils away.
+                        water = Mathf.Max(0f, water - heat * Time.deltaTime / boilSeconds);
+                    }
 
                     if (HasWater)
                     {
@@ -152,23 +170,48 @@ namespace Cordon.WorldObjects
                 }
             }
 
-            UpdateSnowVisual();
+            UpdateContents();
         }
 
-        private void UpdateSnowVisual()
+        private void UpdateContents()
         {
-            if (snowMesh == null)
-                return;
+            if (snowMesh != null)
+            {
+                // Snow melts from above: it shrinks and rides up on the water.
+                var scale = Vector3.one;
+                scale[heightAxis] = Mathf.Max(0.001f, snow);
+                snowMesh.localScale = scale;
+                Vector3 upLocal = transform.InverseTransformDirection(Vector3.up);
+                snowMesh.localPosition =
+                    snowBaseLocal + upLocal * (Mathf.Clamp01(water) * snowHeight);
 
-            if (!snowMesh.gameObject.activeSelf && snow > 0.001f)
-                snowMesh.gameObject.SetActive(true);
+                bool show = snow > 0.001f;
+                if (snowMesh.gameObject.activeSelf != show)
+                    snowMesh.gameObject.SetActive(show);
+            }
 
-            var scale = Vector3.one;
-            scale[heightAxis] = Mathf.Max(0.001f, snow);
-            snowMesh.localScale = scale;
+            if (waterMesh != null)
+            {
+                var scale = Vector3.one;
+                scale[heightAxis] = Mathf.Max(0.001f, water);
+                waterMesh.localScale = scale;
 
-            if (snow <= 0.001f && snowMesh.gameObject.activeSelf)
-                snowMesh.gameObject.SetActive(false);
+                bool show = water > 0.001f;
+                if (waterMesh.gameObject.activeSelf != show)
+                    waterMesh.gameObject.SetActive(show);
+            }
+        }
+
+        private static float MeasureHeight(Transform target)
+        {
+            var found = target.GetComponentsInChildren<Renderer>(true);
+            if (found.Length == 0)
+                return 0.23f;
+
+            var bounds = found[0].bounds;
+            for (int i = 1; i < found.Length; i++)
+                bounds.Encapsulate(found[i].bounds);
+            return Mathf.Max(0.01f, bounds.size.y);
         }
 
         private int FindHeightAxis()
@@ -218,7 +261,9 @@ namespace Cordon.WorldObjects
             string place = onPlate ? "на плите" : "у печи";
             if (HasWater)
                 return "ведро: " + place + ", вода " + Mathf.RoundToInt(water * 100f) +
-                       "%" + (IsHot ? ", горячая" : waterTemp > 30f ? ", тёплая" : ", остыла");
+                       "%" + (IsBoiling
+                           ? ", кипит"
+                           : IsHot ? ", горячая" : waterTemp > 30f ? ", тёплая" : ", остыла");
             if (HasSnow)
                 return "ведро: " + place + ", снег " + Mathf.RoundToInt(snow * 100f) + "%";
             return "ведро: " + place + ", пустое";
