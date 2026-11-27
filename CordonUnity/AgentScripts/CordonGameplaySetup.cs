@@ -514,18 +514,17 @@ namespace CordonTools
             var holder = new GameObject("StoveLogs");
             var spots = new[]
             {
-                new Vector3(-0.06f, 0.425f, -0.06f),
-                new Vector3(0.06f, 0.425f, 0.05f),
-                new Vector3(-0.02f, 0.490f, 0.00f),
-                new Vector3(0.03f, 0.555f, 0.03f),
+                new Vector3(-0.09f, 0.400f, 0.02f),
+                new Vector3(0.09f, 0.400f, -0.02f),
+                new Vector3(-0.06f, 0.520f, 0.06f),
+                new Vector3(0.06f, 0.520f, -0.06f),
             };
             var logs = new GameObject[spots.Length];
             for (int i = 0; i < spots.Length; i++)
             {
                 var log = InstantiateModel(
-                    "SM_BirchLog_01.fbx", "StoveLog_" + i, spots[i], Quaternion.Euler(0f, 90f, 0f));
+                    "SM_BirchLog_01.fbx", "StoveLog_" + i, spots[i], Quaternion.identity);
                 log.transform.SetParent(holder.transform, true);
-                log.transform.localScale = Vector3.one * 0.6f;
                 log.SetActive(false);
                 logs[i] = log;
             }

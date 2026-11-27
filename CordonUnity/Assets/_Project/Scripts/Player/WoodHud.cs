@@ -52,12 +52,22 @@ namespace Cordon.Player
                         : "сушка: " + drying.DryingCount + " ещё " +
                           Mathf.CeilToInt(drying.SecondsLeft) + " с";
 
+            string burnLine = "";
+            if (stove != null && stove.isLit && stove.fuelLogs > 0)
+            {
+                float left = stove.RemainingBurnSeconds;
+                burnLine = left >= 120f
+                    ? ", ещё ~" + Mathf.RoundToInt(left / 60f) + " мин"
+                    : ", ещё ~" + Mathf.CeilToInt(left) + " с";
+            }
+
             string stoveLine = stove == null
                 ? "печь: ?"
                 : "печь: " + stove.fuelLogs + "/" + stove.maxLogs +
                   ", сухость " + Mathf.RoundToInt(stove.fuelQuality * 100f) + "%" +
                   (stove.isLit ? ", горит" : ", потухла") +
                   (stove.doorOpen ? ", дверца открыта" : ", дверца закрыта") +
+                  burnLine +
                   ", дым " + Mathf.RoundToInt(stove.smokeLevel * 100f) + "%";
 
             var rect = new Rect(12f, Screen.height - 118f, 520f, 106f);

@@ -61,6 +61,21 @@ namespace Cordon.WorldObjects
         public bool IsLit => isLit;
         public int FuelLogs => fuelLogs;
 
+        /// <summary>Approximate time until the last loaded log burns out.</summary>
+        public float RemainingBurnSeconds
+        {
+            get
+            {
+                if (!isLit || fuelLogs <= 0)
+                    return 0f;
+
+                float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
+                                Mathf.Lerp(0.45f, 1f, damperOpen);
+                float rate = airflow / Mathf.Max(10f, logBurnSeconds);
+                return ((fuelLogs - 1) + (1f - burnProgress)) / Mathf.Max(rate, 1e-4f);
+            }
+        }
+
         private void Awake()
         {
             if (fireDoor != null)
