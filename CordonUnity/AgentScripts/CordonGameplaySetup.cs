@@ -526,6 +526,7 @@ namespace CordonTools
             bucket.stove = stove;
             bucket.plateAnchor = plateGo.transform;
             bucket.snowMesh = bucketGo.transform.Find("Bucket_Snow");
+            bucket.waterMesh = bucketGo.transform.Find("Bucket_Water");
 
             var plate = plateGo.AddComponent<StovePlate>();
             plate.stove = stove;
