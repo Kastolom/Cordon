@@ -555,59 +555,11 @@ namespace CordonTools
 
             DestroyAll("AshpitCoals");
             var holder = new GameObject("AshpitCoals");
-            var random = new System.Random(7331);
-
-            // Three layers fill the drawer bottom-up; 4 x 9 lumps per layer.
-            var spots = new System.Collections.Generic.List<Vector3>();
-            var layers = new[] { 0.135f, 0.185f, 0.235f };
-            var xs = new[] { -0.12f, -0.04f, 0.04f, 0.12f };
-            foreach (var y in layers)
-            {
-                for (int iz = 0; iz < 9; iz++)
-                {
-                    float z = -0.34f + iz * 0.075f;
-                    foreach (var x in xs)
-                    {
-                        spots.Add(new Vector3(
-                            x + ((float)random.NextDouble() - 0.5f) * 0.012f,
-                            y,
-                            z + ((float)random.NextDouble() - 0.5f) * 0.012f));
-                    }
-                }
-            }
-
-            var coals = new GameObject[spots.Count];
-            for (int i = 0; i < spots.Count; i++)
-            {
-                var coal = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                coal.name = "AshpitCoal_" + i;
-                coal.transform.position = spots[i];
-                coal.transform.rotation = Quaternion.Euler(
-                    (float)random.NextDouble() * 40f,
-                    (float)random.NextDouble() * 360f,
-                    (float)random.NextDouble() * 40f);
-                float size = 0.038f + (float)random.NextDouble() * 0.012f;
-                coal.transform.localScale = new Vector3(size, size * 0.8f, size);
-
-                var collider = coal.GetComponent<Collider>();
-                if (collider != null)
-                    UnityEngine.Object.DestroyImmediate(collider);
-
-                var renderer = coal.GetComponent<MeshRenderer>();
-                if (renderer != null)
-                    renderer.sharedMaterial = coalMaterial;
-
-                coal.transform.SetParent(holder.transform, true);
-                coal.SetActive(false);
-                coals[i] = coal;
-            }
-
-            // Move with the drawer when it slides out.
             holder.transform.SetParent(drawer, true);
 
-            var display = holder.AddComponent<AshpitDisplay>();
-            display.stove = stove;
-            display.coals = coals;
+            var field = holder.AddComponent<AshpitCoalField>();
+            field.stove = stove;
+            field.coalMaterial = coalMaterial;
         }
 
         private static void CreateBlocker(string name, Vector3 position, Vector3 size)
