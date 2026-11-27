@@ -316,20 +316,12 @@ iron.append(cyl('damper_collar', (CHX, CHY, 1.6475), 0.086, 0.055, M_IRON, 40))
 for i in range(5):
     iron.append(cyl('grate_%d' % i, (-0.16 + i*0.08, 0.045, 0.408), 0.009, 0.360, M_IRON, 14, axis='Y'))
 
-ember = [boxb('ember_bed', -0.190, 0.190, -0.150, 0.240, 0.412, 0.428, M_EMBER)]
-for i in range(14):
-    sx = random.uniform(0.030, 0.062); sy = random.uniform(0.030, 0.062); sz = random.uniform(0.022, 0.042)
-    px = random.uniform(-0.150, 0.150); py = random.uniform(-0.120, 0.210)
-    pz = 0.428 + sz*0.35 + random.uniform(-0.006, 0.012)
-    rt = Euler((random.uniform(-0.5, 0.5), random.uniform(-0.5, 0.5), random.uniform(0, 3.14)), 'XYZ')
-    ember.append(box('ember_%d' % i, (px, py, pz), (sx, sy, sz), M_EMBER, bevel=0.006, segs=2, rot=rt))
-
 steel_body = [
     boxb('latch_keeper', 0.215, 0.250, -0.436, -0.410, 0.688, 0.722, M_STEEL, 0.003),
     boxb('hinge_plate_a', -0.238, -0.208, -0.420, -0.410, 0.425, 0.470, M_STEEL, 0.002),
     boxb('hinge_plate_b', -0.238, -0.208, -0.420, -0.410, 0.720, 0.770, M_STEEL, 0.002),
 ]
-body = join(ASSET, brick + iron + ember + steel_body)
+body = join(ASSET, brick + iron + steel_body)
 
 # ---------------- FIRE DOOR ----------------
 d = []
@@ -380,7 +372,7 @@ valve = join('Stove_DamperValve', v)
 for o in (body, door, drawer, valve):
     dedupe_preserving_materials(o)
 
-assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_EmberBed", "Mat_Steel_Handle"})
+assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(door, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(drawer, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(valve, {"Mat_CastIron", "Mat_Steel_Handle"})
