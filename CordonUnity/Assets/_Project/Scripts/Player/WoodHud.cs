@@ -13,6 +13,7 @@ namespace Cordon.Player
         public PlayerHands hands;
         public DryingStation drying;
         public StoveController stove;
+        public Bucket bucket;
         public InteractionSystem interaction;
         public bool visible = true;
 
@@ -74,12 +75,24 @@ namespace Cordon.Player
                   burnLine +
                   ", дым " + Mathf.RoundToInt(stove.smokeLevel * 100f) + "%";
 
+            string bucketLine = bucket == null
+                ? "ведро: ?"
+                : bucket.Describe();
+
             string hintLine;
             if (interaction != null && interaction.Dragging != null)
             {
                 hintLine = "Тяни мышью вверх/вниз: " + interaction.Dragging.DragLabel +
                            " " + Mathf.RoundToInt(interaction.Dragging.Value * 100f) +
                            "% · E — отпустить";
+            }
+            else if (bucket != null && bucket.held && bucket.HasWater)
+            {
+                hintLine = "Ведро с водой — поставь на плиту (E) и выпей";
+            }
+            else if (bucket != null && bucket.held)
+            {
+                hintLine = "Ведро в руках: E у сугроба — набрать снег, E у плиты — поставить";
             }
             else if (stove != null && stove.ashLevel > 0.7f)
             {
@@ -90,12 +103,13 @@ namespace Cordon.Player
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 142f, 640f, 130f);
+            var rect = new Rect(12f, Screen.height - 168f, 640f, 156f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), handLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), dryLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 44f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), bucketLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 44f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 128f, rect.width - 20f, 22f), hintLine, label);
         }
     }
 }
