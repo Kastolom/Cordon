@@ -32,6 +32,10 @@ namespace CordonTools
             ConfigureTexture("_generated/T_SplitWood_Normal.png", false, true, false);
             ConfigureTexture("_generated/T_SplitWood_MetallicSmoothness.png", false, false, true);
 
+            ConfigureTexture("_generated/T_Fireclay_BaseColor.png", true, false, false);
+            ConfigureTexture("_generated/T_Fireclay_Normal.png", false, true, false);
+            ConfigureTexture("_generated/T_Fireclay_MetallicSmoothness.png", false, false, true);
+
             ConfigureTexture("_shared/T_White_AO.png", false, false, false);
             AssetDatabase.Refresh();
             log.Add("textures: import settings applied");
@@ -87,6 +91,14 @@ namespace CordonTools
                 "Mat_CastIronDark", null, null, null, null,
                 0.90f, 0.55f, Hex("#23262A"));
 
+            materials["Mat_FireclayBrick"] = MakeMaterial(
+                "Mat_FireclayBrick",
+                "_generated/T_Fireclay_BaseColor.png",
+                "_generated/T_Fireclay_Normal.png",
+                "_generated/T_Fireclay_MetallicSmoothness.png",
+                "_shared/T_White_AO.png",
+                0f, 0.85f);
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
@@ -113,7 +125,7 @@ namespace CordonTools
 
             log.Add("stove: " + RemapModel(
                 ModelRoot + "/SM_RangerStove_01.fbx",
-                new[] { "Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_Steel_Handle" },
+                new[] { "Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_FireclayBrick", "Mat_Steel_Handle" },
                 materials));
 
             log.Add("birch: " + RemapModel(

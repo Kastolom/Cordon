@@ -90,6 +90,17 @@ if os.path.exists(BRICK_NOR):
     nm = normal_node(nt, BRICK_NOR, 1.0)
     nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
 
+# Light fireclay lining for the firebox interior.
+FIRECLAY_DIFF = TEX + '/pbr/_generated/T_Fireclay_BaseColor.png'
+FIRECLAY_NOR = TEX + '/pbr/_generated/T_Fireclay_Normal.png'
+M_FIRECLAY, nt, bs = base_mat('Mat_FireclayBrick', (0.62, 0.58, 0.48), 0.0, 0.85)
+if os.path.exists(FIRECLAY_DIFF):
+    t = tex_node(nt, FIRECLAY_DIFF)
+    nt.links.new(t.outputs['Color'], bs.inputs['Base Color'])
+if os.path.exists(FIRECLAY_NOR):
+    nm = normal_node(nt, FIRECLAY_NOR, 1.0)
+    nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
+
 M_IRON, nt, bs = base_mat('Mat_CastIron', (0.055, 0.05, 0.048), 0.85, 0.65)
 if os.path.exists(IRON_DIFF):
     t = tex_node(nt, IRON_DIFF)
@@ -303,7 +314,19 @@ brick.append(boxb('front_dl', -CASE, -0.205, FRONT, -INY, 0.400, 0.815, M_BRICK,
 brick.append(boxb('front_dr', 0.205, CASE, FRONT, -INY, 0.400, 0.815, M_BRICK, 0.003))
 brick.append(boxb('front_al', -CASE, -0.180, FRONT, -INY, 0.090, 0.330, M_BRICK, 0.003))
 brick.append(boxb('front_ar', 0.180, CASE, FRONT, -INY, 0.090, 0.330, M_BRICK, 0.003))
-brick.append(boxb('firebox_floor', -INX, INX, -INY, INY, 0.355, 0.400, M_BRICK, 0.003))
+# Fireclay hearth with slots above the ashpit chamber, plus the lining.
+HEARTH_SLOTS = 5
+HEARTH_GAP = 0.030
+HEARTH_STRIPS = 6
+HEARTH_W = (2 * INX - HEARTH_GAP * HEARTH_SLOTS) / HEARTH_STRIPS
+for i in range(HEARTH_STRIPS):
+    hx0 = -INX + i * (HEARTH_W + HEARTH_GAP)
+    brick.append(boxb('hearth_%d' % i, hx0, hx0 + HEARTH_W, -INY, INY, 0.355, 0.400, M_FIRECLAY, 0.003))
+
+brick.append(boxb('lining_l', -INX, -INX + 0.010, -INY, INY, 0.400, 0.845, M_FIRECLAY, 0.002))
+brick.append(boxb('lining_r', INX - 0.010, INX, -INY, INY, 0.400, 0.845, M_FIRECLAY, 0.002))
+brick.append(boxb('lining_b', -INX, INX, INY - 0.010, INY, 0.400, 0.845, M_FIRECLAY, 0.002))
+brick.append(boxb('lining_t', -INX, INX, -INY, INY, 0.835, 0.845, M_FIRECLAY, 0.002))
 
 # ---------------- CAST IRON ----------------
 iron = []
@@ -370,15 +393,15 @@ drawer = join('Stove_AshpitDrawer', a)
 
 # ---------------- DAMPER ----------------
 v = []
-v.append(boxb('dm_plate', -0.078, 0.078, -0.140, 0.300, 1.641, 1.655, M_IRON, 0.002))
-v.append(cyl('dm_stem', (0.0, -0.170, 1.648), 0.006, 0.060, M_STEEL, 12, axis='Y'))
-v.append(torus('dm_ring', (0.0, -0.200, 1.648), 0.030, 0.007, M_STEEL, 26, 10))
+v.append(boxb('dm_plate', -0.078, 0.078, -0.010, 0.300, 1.641, 1.655, M_IRON, 0.002))
+v.append(cyl('dm_stem', (0.0, -0.0175, 1.648), 0.006, 0.015, M_STEEL, 12, axis='Y'))
+v.append(torus('dm_ring', (0.0, -0.055, 1.648), 0.030, 0.007, M_STEEL, 26, 10))
 valve = join('Stove_DamperValve', v)
 
 for o in (body, door, drawer, valve):
     dedupe_preserving_materials(o)
 
-assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_Steel_Handle"})
+assert_material_slots(body, {"Mat_RedBrick", "Mat_CastIron", "Mat_CastIronDark", "Mat_FireclayBrick", "Mat_Steel_Handle"})
 assert_material_slots(door, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(drawer, {"Mat_CastIron", "Mat_Steel_Handle"})
 assert_material_slots(valve, {"Mat_CastIron", "Mat_Steel_Handle"})

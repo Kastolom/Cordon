@@ -22,6 +22,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_FireclayBrick
+    second: {fileID: 2100000, guid: 49c269ce63044954fb1f9c0a4d0c15fa, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_RedBrick
     second: {fileID: 2100000, guid: e616e5cc8e789d5409a2ac3a1a6e2e6e, type: 2}
   - first:
