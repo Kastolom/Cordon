@@ -66,7 +66,7 @@ namespace Cordon.Player
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), dryLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), stoveLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f),
-                "E по дверце: открыть → положить полено → поджечь → закрыть", label);
+                "E по дверце: открыть/закрыть · в топке: положить полено или поджечь", label);
         }
     }
 }

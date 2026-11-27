@@ -40,6 +40,7 @@ namespace CordonTools
             EnsureWoodCycleProps();
             EnsureInteriorProps();
             EnsureWoodGameplay(stove);
+            EnsureStoveFirebox(stove);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -487,6 +488,59 @@ namespace CordonTools
             hud.hands = hands;
             hud.drying = station;
             hud.stove = stove;
+        }
+
+        private static void EnsureStoveFirebox(StoveController stove)
+        {
+            // The brick body has no colliders, so without these the firebox
+            // throat would be reachable from above, behind or from the sides.
+            CreateBlocker("StoveBody_Lower", new Vector3(0f, 0.200f, 0f), new Vector3(0.638f, 0.400f, 0.850f));
+            CreateBlocker("StoveBody_Upper", new Vector3(0f, 0.857f, 0f), new Vector3(0.638f, 0.085f, 0.850f));
+            CreateBlocker("StoveBody_Left", new Vector3(-0.262f, 0.607f, 0f), new Vector3(0.114f, 0.415f, 0.850f));
+            CreateBlocker("StoveBody_Right", new Vector3(0.262f, 0.607f, 0f), new Vector3(0.114f, 0.415f, 0.850f));
+            CreateBlocker("StoveBody_Back", new Vector3(0f, 0.607f, 0.312f), new Vector3(0.638f, 0.415f, 0.225f));
+
+            // Firebox throat: only reachable through the open fire door.
+            DestroyIfExists("StoveFirebox");
+            var fireboxGo = new GameObject("StoveFirebox");
+            fireboxGo.transform.position = new Vector3(0f, 0.570f, -0.330f);
+            var fireboxBox = fireboxGo.AddComponent<BoxCollider>();
+            fireboxBox.size = new Vector3(0.320f, 0.320f, 0.140f);
+            var firebox = fireboxGo.AddComponent<FireboxInteraction>();
+            firebox.stove = stove;
+
+            // One log prop per fuel slot, visible through the open door.
+            DestroyAll("StoveLogs");
+            var holder = new GameObject("StoveLogs");
+            var spots = new[]
+            {
+                new Vector3(-0.06f, 0.425f, -0.06f),
+                new Vector3(0.06f, 0.425f, 0.05f),
+                new Vector3(-0.02f, 0.490f, 0.00f),
+                new Vector3(0.03f, 0.555f, 0.03f),
+            };
+            var logs = new GameObject[spots.Length];
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var log = InstantiateModel(
+                    "SM_BirchLog_01.fbx", "StoveLog_" + i, spots[i], Quaternion.Euler(0f, 90f, 0f));
+                log.transform.SetParent(holder.transform, true);
+                log.transform.localScale = Vector3.one * 0.6f;
+                log.SetActive(false);
+                logs[i] = log;
+            }
+
+            var display = holder.AddComponent<StoveLogDisplay>();
+            display.stove = stove;
+            display.logs = logs;
+        }
+
+        private static void CreateBlocker(string name, Vector3 position, Vector3 size)
+        {
+            DestroyIfExists(name);
+            var go = new GameObject(name);
+            go.transform.position = position;
+            go.AddComponent<BoxCollider>().size = size;
         }
 
         private static void DestroyAll(string name)
