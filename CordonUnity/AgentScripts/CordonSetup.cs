@@ -99,6 +99,14 @@ namespace CordonTools
                 "_shared/T_White_AO.png",
                 0f, 0.85f);
 
+            materials["Mat_GalvanizedMetal"] = MakeMaterial(
+                "Mat_GalvanizedMetal", null, null, null, null,
+                0.80f, 0.45f, Hex("#A9AEB0"));
+
+            materials["Mat_Snow"] = MakeMaterial(
+                "Mat_Snow", null, null, null, null,
+                0f, 0.60f, Hex("#EDF1F5"));
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
@@ -136,6 +144,11 @@ namespace CordonTools
             log.Add("thermometer: " + RemapModel(
                 ModelRoot + "/SM_WallThermometer_01.fbx",
                 new[] { "Mat_TinCase", "Mat_WhiteEnamel", "Mat_ScaleInk", "Mat_ClearGlass", "Mat_RedAlcohol" },
+                materials));
+
+            log.Add("bucket: " + RemapModel(
+                ModelRoot + "/SM_Bucket_01.fbx",
+                new[] { "Mat_GalvanizedMetal", "Mat_Snow" },
                 materials));
 
             AssetDatabase.SaveAssets();
