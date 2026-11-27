@@ -161,6 +161,10 @@ namespace CordonTools
             // The door hinge sits at the left edge; local Z maps to world Y after axis bake.
             stove.doorOpenAngle = -75f;
 
+            ResetPartTransform(stove.fireDoor, "Stove_FireDoor");
+            ResetPartTransform(stove.ashpitDrawer, "Stove_AshpitDrawer");
+            ResetPartTransform(stove.damperValve, "Stove_DamperValve");
+
             var audio = go.GetComponent<AudioSource>();
             if (audio == null)
                 audio = go.AddComponent<AudioSource>();
@@ -175,6 +179,25 @@ namespace CordonTools
             AddPart(go.transform.Find("Stove_DamperValve"), StovePartType.Damper, stove);
 
             return stove;
+        }
+
+        private static void ResetPartTransform(Transform part, string partName)
+        {
+            if (part == null)
+                return;
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_Project/Art/Models/SM_RangerStove_01.fbx");
+            if (prefab == null)
+                return;
+
+            var source = prefab.transform.Find(partName);
+            if (source == null)
+                return;
+
+            part.localPosition = source.localPosition;
+            part.localRotation = source.localRotation;
+            part.localScale = source.localScale;
         }
 
         private static void AddPart(Transform target, StovePartType type, StoveController stove)
@@ -489,6 +512,7 @@ namespace CordonTools
             hud.hands = hands;
             hud.drying = station;
             hud.stove = stove;
+            hud.interaction = player.GetComponent<InteractionSystem>();
         }
 
         private static void EnsureStoveFirebox(StoveController stove)
