@@ -30,7 +30,6 @@ namespace CordonTools
 
             var profile = EnsurePostProcessProfile();
             var volume = EnsureVolume(profile);
-            EnsureHighlightMaterials();
             var weather = EnsureGameManager();
             var stove = EnsureStove();
             var player = EnsurePlayer(stove, weather, volume);
@@ -42,6 +41,7 @@ namespace CordonTools
             EnsureWoodGameplay(stove);
             EnsureStoveFirebox(stove);
             EnsureAshpitCoals(stove);
+            EnsureWaterProps(stove);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -95,21 +95,6 @@ namespace CordonTools
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
             return profile;
-        }
-
-        private static void EnsureHighlightMaterials()
-        {
-            foreach (var name in new[] { "Mat_CastIron", "Mat_Steel_Handle" })
-            {
-                var path = "Assets/_Project/Art/Materials/" + name + ".mat";
-                var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-                if (material == null)
-                    continue;
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", Color.black);
-                EditorUtility.SetDirty(material);
-            }
-            AssetDatabase.SaveAssets();
         }
 
         private static Volume EnsureVolume(VolumeProfile profile)
@@ -513,6 +498,75 @@ namespace CordonTools
             hud.drying = station;
             hud.stove = stove;
             hud.interaction = player.GetComponent<InteractionSystem>();
+        }
+
+        private static void EnsureWaterProps(StoveController stove)
+        {
+            DestroyIfExists("SM_Bucket_01");
+            DestroyIfExists("Snowdrift");
+            DestroyIfExists("StovePlateAnchor");
+
+            // Bucket on the floor, right of the stove.
+            var bucketGo = InstantiateModel(
+                "SM_Bucket_01.fbx",
+                "SM_Bucket_01",
+                new Vector3(0.66f, 0f, 0.30f),
+                Quaternion.identity);
+            PlaceOnFloor(bucketGo);
+            AddBoundsCollider(bucketGo);
+
+            // Where the bucket stands on the plate: left burner.
+            var plateGo = new GameObject("StovePlateAnchor");
+            plateGo.transform.position = new Vector3(-0.148f, 0.958f, -0.095f);
+            var plateBox = plateGo.AddComponent<BoxCollider>();
+            plateBox.center = new Vector3(0f, 0.09f, 0f);
+            plateBox.size = new Vector3(0.34f, 0.18f, 0.34f);
+
+            var bucket = bucketGo.AddComponent<Bucket>();
+            bucket.stove = stove;
+            bucket.plateAnchor = plateGo.transform;
+            bucket.snowMesh = bucketGo.transform.Find("Bucket_Snow");
+
+            var plate = plateGo.AddComponent<StovePlate>();
+            plate.stove = stove;
+            plate.bucket = bucket;
+
+            // Snow drift by the door, until the exterior exists.
+            var drift = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            drift.name = "Snowdrift";
+            drift.transform.position = new Vector3(1.40f, 0.0f, -1.90f);
+            drift.transform.rotation = Quaternion.Euler(0f, 24f, 0f);
+            drift.transform.localScale = new Vector3(1.20f, 0.30f, 0.90f);
+
+            // Placeholder drift: lumpy sphere so it does not read as a ball.
+            var filter = drift.GetComponent<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null)
+            {
+                var mesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+                var verts = mesh.vertices;
+                for (int i = 0; i < verts.Length; i++)
+                {
+                    var v = verts[i];
+                    float n = Mathf.PerlinNoise(v.x * 3.1f + 7f, v.z * 3.1f + 2f);
+                    verts[i] = new Vector3(
+                        v.x * (0.92f + n * 0.22f),
+                        v.y * (0.80f + n * 0.45f),
+                        v.z * (0.92f + n * 0.22f));
+                }
+                mesh.vertices = verts;
+                mesh.RecalculateNormals();
+                filter.sharedMesh = mesh;
+            }
+            var driftRenderer = drift.GetComponent<Renderer>();
+            if (driftRenderer != null)
+                driftRenderer.sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/_Project/Art/Materials/Mat_Snow.mat");
+            var snowdrift = drift.AddComponent<Snowdrift>();
+            snowdrift.bucket = bucket;
+
+            var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
+            if (hud != null)
+                hud.bucket = bucket;
         }
 
         private static void EnsureStoveFirebox(StoveController stove)
