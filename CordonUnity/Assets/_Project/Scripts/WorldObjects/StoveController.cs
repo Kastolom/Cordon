@@ -50,6 +50,7 @@ namespace Cordon.WorldObjects
 
         [Header("Visuals")]
         public float doorOpenAngle = -70f;
+        public float doorSwingSeconds = 0.55f;
         public float drawerOpenOffset = 0.12f;
         public float damperSlideOffset = 0.16f;
 
@@ -57,6 +58,10 @@ namespace Cordon.WorldObjects
         private Quaternion fireDoorClosedRotation;
         private Vector3 drawerClosedPosition;
         private Vector3 damperClosedPosition;
+        private float doorProgress;
+
+        /// <summary>0 = shut, 1 = fully open. The door swings smoothly.</summary>
+        public float DoorOpenAmount => doorProgress;
 
         public float RoomTemperature => roomTemperature;
         public float SmokeLevel => smokeLevel;
@@ -287,8 +292,13 @@ namespace Cordon.WorldObjects
 
             if (fireDoor != null)
             {
+                doorProgress = Mathf.MoveTowards(
+                    doorProgress,
+                    doorOpen ? 1f : 0f,
+                    Time.deltaTime / Mathf.Max(0.05f, doorSwingSeconds));
+                float eased = Mathf.SmoothStep(0f, 1f, doorProgress);
                 fireDoor.localRotation = fireDoorClosedRotation *
-                    Quaternion.Euler(0f, 0f, doorOpen ? doorOpenAngle : 0f);
+                    Quaternion.Euler(0f, 0f, eased * doorOpenAngle);
             }
 
             if (ashpitDrawer != null)

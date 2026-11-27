@@ -12,7 +12,8 @@ namespace Cordon.WorldObjects
     {
         public StoveController stove;
 
-        public bool CanInteract => stove != null && stove.doorOpen;
+        public bool CanInteract =>
+            stove != null && stove.doorOpen && stove.DoorOpenAmount > 0.9f;
         public bool IsHold => false;
         public float HoldDuration => 0f;
 
@@ -28,7 +29,7 @@ namespace Cordon.WorldObjects
 
         public void Interact(InteractionSystem source)
         {
-            if (stove == null || !stove.doorOpen)
+            if (stove == null || !stove.doorOpen || stove.DoorOpenAmount <= 0.9f)
                 return;
 
             var hands = source != null ? source.GetComponent<PlayerHands>() : null;
