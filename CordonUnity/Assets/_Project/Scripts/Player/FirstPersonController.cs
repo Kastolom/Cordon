@@ -31,6 +31,14 @@ namespace Cordon.Player
         [System.NonSerialized]
         public bool lookEnabled = true;
 
+        [Tooltip("1 = normal. Reduced by hypothermia.")]
+        [System.NonSerialized]
+        public float speedMultiplier = 1f;
+
+        [Tooltip("0..1 shiver strength, shakes the camera slightly.")]
+        [System.NonSerialized]
+        public float shiver;
+
         public bool IsRunning { get; private set; }
         public float CurrentSpeed { get; private set; }
         public float MovementLoad => Mathf.Clamp01(CurrentSpeed / Mathf.Max(0.1f, runSpeed));
@@ -100,7 +108,12 @@ namespace Cordon.Player
                 pitch = Mathf.Clamp(pitch - delta.y * mouseSensitivity, -85f, 85f);
                 transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
                 if (cameraPivot != null)
-                    cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                {
+                    float shake = Mathf.Clamp01(shiver) * 0.8f;
+                    float jx = (Mathf.PerlinNoise(Time.time * 17f, 0.31f) - 0.5f) * shake;
+                    float jz = (Mathf.PerlinNoise(0.73f, Time.time * 15f) - 0.5f) * shake;
+                    cameraPivot.localRotation = Quaternion.Euler(pitch + jx, 0f, jz * 0.7f);
+                }
             }
 
             bool crouch = keyboard.leftCtrlKey.isPressed;
@@ -114,6 +127,7 @@ namespace Cordon.Player
             input = Vector2.ClampMagnitude(input, 1f);
 
             float speed = crouch ? crouchSpeed : run ? runSpeed : walkSpeed;
+            speed *= Mathf.Clamp01(speedMultiplier);
             Vector3 move = (transform.right * input.x + transform.forward * input.y) * speed;
             CurrentSpeed = move.magnitude;
             IsRunning = run && input.sqrMagnitude > 0.01f;

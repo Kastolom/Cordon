@@ -30,13 +30,27 @@ namespace Cordon.Player
         [Header("Tuning")]
         public float baseCoreTemperature = 36.6f;
         public float comfortAirTemperature = 20f;
-        public float coolingPerDegree = 0.045f;
-        public float windCooling = 0.015f;
+        public float coolingPerDegree = 0.06f;
+        public float windCooling = 0.06f;
         public float bodyTempRate = 0.06f;
+        [Tooltip("Below this core temperature the body loses heat faster (hypothermia spiral).")]
+        public float spiralTemperature = 35f;
+        public float spiralGain = 0.6f;
         public float sweatGain = 0.08f;
         public float sweatLoss = 0.04f;
         public float numbnessRate = 0.12f;
         public float numbnessRecovery = 0.25f;
+
+        [Header("Cold failure")]
+        [Tooltip("Below this body temperature movement slows down and the camera shivers.")]
+        public float slowTemperature = 34.5f;
+        [Tooltip("Below this the ranger blacks out and wakes up by the stove.")]
+        public float collapseTemperature = 33f;
+        public float respawnTemperature = 35.5f;
+        public Vector3 respawnPosition = new Vector3(1.0f, 0.05f, -0.6f);
+        public float collapseTimeSkipHours = 1f;
+
+        private bool recovering;
 
         public float HandNumbness => handNumbness;
         public float BodyTemperature => bodyTemperature;
@@ -91,6 +105,11 @@ namespace Cordon.Player
                            wind * windCooling -
                            sweatLevel * 1.5f;
 
+            // Once the core is low the body cannot hold heat: the spiral makes
+            // a cold night without a fire genuinely dangerous.
+            if (bodyTemperature < spiralTemperature)
+                target -= (spiralTemperature - bodyTemperature) * spiralGain;
+
             bodyTemperature = Mathf.MoveTowards(
                 bodyTemperature, target, bodyTempRate * Time.deltaTime);
 
@@ -114,8 +133,45 @@ namespace Cordon.Player
 
             smokeIrritation = indoorStove != null ? indoorStove.SmokeLevel : 0f;
 
+            ApplyColdFailure();
             UpdatePostProcessing();
             ReportState();
+        }
+
+        private void ApplyColdFailure()
+        {
+            float coldness = Mathf.InverseLerp(
+                slowTemperature, collapseTemperature, bodyTemperature);
+
+            if (movement != null)
+            {
+                movement.speedMultiplier = Mathf.Lerp(1f, 0.55f, coldness);
+                movement.shiver = coldness;
+            }
+
+            if (!recovering && bodyTemperature <= collapseTemperature)
+                Collapse();
+        }
+
+        private void Collapse()
+        {
+            recovering = true;
+
+            var controller = GetComponent<CharacterController>();
+            if (controller != null)
+                controller.enabled = false;
+            transform.position = respawnPosition;
+            if (controller != null)
+                controller.enabled = true;
+
+            bodyTemperature = respawnTemperature;
+            handNumbness = Mathf.Min(handNumbness, 0.35f);
+            sweatLevel = 0f;
+            if (weather != null)
+                weather.AdvanceHours(collapseTimeSkipHours);
+
+            Debug.Log("Переохлаждение: егерь очнулся у печи, прошёл час.");
+            recovering = false;
         }
 
         private void UpdatePostProcessing()
