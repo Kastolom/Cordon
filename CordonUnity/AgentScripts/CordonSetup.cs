@@ -155,6 +155,11 @@ namespace CordonTools
                 new[] { "Mat_GalvanizedMetal", "Mat_Snow", "Mat_Water" },
                 materials));
 
+            log.Add("chunk: " + RemapModel(
+                ModelRoot + "/SM_WoodChunk_01.fbx",
+                new[] { "Mat_BirchBark", "Mat_SplitWood" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);
