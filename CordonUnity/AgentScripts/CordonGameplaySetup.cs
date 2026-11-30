@@ -154,6 +154,45 @@ namespace CordonTools
             if (cycle == null)
                 cycle = sunGo.AddComponent<SunCycle>();
             cycle.sun = light;
+            RenderSettings.sun = light;
+
+            // Moonlight: a dim blue directional light that only exists at night.
+            var moonGo = GameObject.Find("Moon");
+            if (moonGo == null)
+                moonGo = new GameObject("Moon");
+            var moon = moonGo.GetComponent<Light>();
+            if (moon == null)
+                moon = moonGo.AddComponent<Light>();
+            moon.type = LightType.Directional;
+            moon.color = new Color(0.62f, 0.72f, 0.95f);
+            moon.intensity = 0f;
+            moon.shadows = LightShadows.Soft;
+            moon.shadowStrength = 0.6f;
+            cycle.moon = moon;
+
+            // Visible moon disc above the open side of the cabin.
+            var discGo = GameObject.Find("MoonDisc");
+            if (discGo == null)
+            {
+                discGo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                discGo.name = "MoonDisc";
+            }
+            var discCollider = discGo.GetComponent<Collider>();
+            if (discCollider != null)
+                UnityEngine.Object.DestroyImmediate(discCollider);
+            discGo.transform.position = new Vector3(7f, 25f, -64f);
+            discGo.transform.localScale = Vector3.one * 3.4f;
+            var discRenderer = discGo.GetComponent<Renderer>();
+            if (discRenderer != null)
+            {
+                var moonMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/_Project/Art/Materials/Mat_Moon.mat");
+                if (moonMaterial != null)
+                    discRenderer.sharedMaterial = moonMaterial;
+                discRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                discRenderer.receiveShadows = false;
+            }
+            cycle.moonDisc = discGo.transform;
         }
 
         private static StoveController EnsureStove()

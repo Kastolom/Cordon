@@ -111,6 +111,11 @@ namespace CordonTools
                 "Mat_Water", null, null, null, null,
                 0f, 0.92f, Hex("#28454E"));
 
+            materials["Mat_Moon"] = MakeMaterial(
+                "Mat_Moon", null, null, null, null,
+                0f, 0.90f, Hex("#E9EFFF"),
+                emission: Hex("#D8E6FF"), emissionStrength: 2.4f);
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
