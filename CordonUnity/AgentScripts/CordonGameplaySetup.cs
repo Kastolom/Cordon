@@ -40,7 +40,9 @@ namespace CordonTools
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps();
-            EnsureWoodGameplay(stove);
+            var lamp = EnsureLamp();
+            EnsureCanister(lamp);
+            EnsureWoodGameplay(stove, lamp);
             EnsureStoveFirebox(stove);
             EnsureAshpitCoals(stove);
             EnsureWaterProps(stove);
@@ -476,7 +478,7 @@ namespace CordonTools
             AddBoundsCollider(axe);
         }
 
-        private static void EnsureWoodGameplay(StoveController stove)
+        private static void EnsureWoodGameplay(StoveController stove, KeroseneLamp lamp)
         {
             var player = GameObject.Find("Player");
             if (player == null)
@@ -566,6 +568,7 @@ namespace CordonTools
             hud.hands = hands;
             hud.rack = store;
             hud.stove = stove;
+            hud.lamp = lamp;
             hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
         }
@@ -730,10 +733,96 @@ namespace CordonTools
             }
         }
 
+        private static KeroseneLamp EnsureLamp()
+        {
+            var lampGo = GameObject.Find("SM_KeroseneLamp_01");
+            if (lampGo == null)
+                return null;
+
+            DestroyIfExists("LampFlame");
+            DestroyIfExists("LampLight");
+
+            Vector3 burner = lampGo.transform.position + Vector3.up * 0.20f;
+
+            var flame = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flame.name = "LampFlame";
+            var flameCollider = flame.GetComponent<Collider>();
+            if (flameCollider != null)
+                UnityEngine.Object.DestroyImmediate(flameCollider);
+            flame.transform.position = burner;
+            flame.transform.localScale = Vector3.one * 0.018f;
+            var flameRenderer = flame.GetComponent<Renderer>();
+            if (flameRenderer != null)
+            {
+                var flameMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/_Project/Art/Materials/Mat_Flame.mat");
+                if (flameMaterial != null)
+                    flameRenderer.sharedMaterial = flameMaterial;
+                flameRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            flame.SetActive(false);
+
+            // The lamp globe becomes real glass so the flame shows through it.
+            var lampRenderer = lampGo.GetComponentInChildren<Renderer>();
+            if (lampRenderer != null)
+            {
+                var clearGlass = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/_Project/Art/Materials/Mat_LampGlass.mat");
+                if (clearGlass != null)
+                {
+                    var parts = lampRenderer.sharedMaterials;
+                    for (int i = 0; i < parts.Length; i++)
+                        if (parts[i] != null && parts[i].name.Contains("Glass"))
+                            parts[i] = clearGlass;
+                    lampRenderer.sharedMaterials = parts;
+                }
+            }
+
+            var lightGo = new GameObject("LampLight");
+            lightGo.transform.position = burner + Vector3.up * 0.02f;
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.76f, 0.48f);
+            light.range = 4.5f;
+            light.intensity = 1.1f;
+            light.shadows = LightShadows.None;
+            light.enabled = false;
+
+            var lamp = lampGo.GetComponent<KeroseneLamp>();
+            if (lamp == null)
+                lamp = lampGo.AddComponent<KeroseneLamp>();
+            lamp.flameLight = light;
+            lamp.flame = flame.transform;
+            lamp.body = lampGo.GetComponentInChildren<Renderer>();
+            lamp.baseIntensity = 1.1f;
+            lamp.fuel = 1f;
+            lamp.lit = false;
+            return lamp;
+        }
+
+        private static void EnsureCanister(KeroseneLamp lamp)
+        {
+            DestroyIfExists("SM_FuelCanister_01");
+
+            var canister = InstantiateModel(
+                "SM_FuelCanister_01.fbx",
+                "SM_FuelCanister_01",
+                new Vector3(1.62f, 0f, 1.90f),
+                Quaternion.Euler(0f, -25f, 0f));
+            PlaceOnFloor(canister);
+            AddBoundsCollider(canister);
+
+            var highlight = canister.AddComponent<Highlightable>();
+            highlight.renderers = canister.GetComponentsInChildren<Renderer>(true);
+
+            var can = canister.AddComponent<FuelCanister>();
+            can.lamp = lamp;
+            can.highlight = highlight;
+        }
+
         private static void EnsureRoom()
         {
             var back = GameObject.Find("BackWall");
-            if (back != null)
             {
                 back.transform.position = new Vector3(0f, 1.5f, 2.2f);
                 back.transform.localScale = new Vector3(4.4f, 3f, 0.12f);

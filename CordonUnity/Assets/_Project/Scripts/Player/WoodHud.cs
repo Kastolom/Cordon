@@ -15,6 +15,7 @@ namespace Cordon.Player
         public FirewoodRack rack;
         public StoveController stove;
         public Bucket bucket;
+        public KeroseneLamp lamp;
         public TimeAndWeatherSystem clock;
         public InteractionSystem interaction;
         public bool visible = true;
@@ -93,6 +94,10 @@ namespace Cordon.Player
                 ? "ведро: ?"
                 : bucket.Describe();
 
+            string lampLine = lamp == null
+                ? "лампа: ?"
+                : lamp.Describe();
+
             string hintLine;
             if (interaction != null && interaction.Dragging != null)
             {
@@ -117,14 +122,15 @@ namespace Cordon.Player
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 192f, 640f, 180f);
+            var rect = new Rect(12f, Screen.height - 216f, 640f, 204f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), clockLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), handLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), rackLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), bucketLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 44f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 152f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), lampLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 44f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 176f, rect.width - 20f, 22f), hintLine, label);
         }
     }
 }
