@@ -120,6 +120,10 @@ namespace CordonTools
                 "Mat_ForgedSteel", null, null, null, null,
                 0.90f, 0.55f, Hex("#3B3B3D"));
 
+            materials["Mat_RustyNail"] = MakeMaterial(
+                "Mat_RustyNail", null, null, null, null,
+                0.40f, 0.75f, Hex("#5A4632"));
+
             materials["Mat_Water"] = MakeMaterial(
                 "Mat_Water", null, null, null, null,
                 0f, 0.92f, Hex("#28454E"));
@@ -234,6 +238,16 @@ namespace CordonTools
 
             log.Add("door: " + RemapModel(
                 ModelRoot + "/SM_CabinDoor_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_ForgedSteel" },
+                materials));
+
+            log.Add("fence: " + RemapModel(
+                ModelRoot + "/SM_FenceSegment_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_RustyNail", "Mat_Snow" },
+                materials));
+
+            log.Add("gate: " + RemapModel(
+                ModelRoot + "/SM_Gate_01.fbx",
                 new[] { "Mat_WeatheredWood", "Mat_ForgedSteel" },
                 materials));
 
