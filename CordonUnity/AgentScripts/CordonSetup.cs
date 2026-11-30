@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using static Cordon.Editor.CordonMaterialKit;
 
 namespace CordonTools
@@ -116,6 +117,45 @@ namespace CordonTools
                 0f, 0.90f, Hex("#E9EFFF"),
                 emission: Hex("#D8E6FF"), emissionStrength: 2.4f);
 
+            materials["Mat_OliveMetal_Worn"] = MakeMaterial(
+                "Mat_OliveMetal_Worn", null, null, null, null,
+                0.55f, 0.60f, Hex("#4A5033"));
+
+            materials["Mat_RubberSeal"] = MakeMaterial(
+                "Mat_RubberSeal", null, null, null, null,
+                0f, 0.85f, Hex("#141414"));
+
+            materials["Mat_Flame"] = MakeMaterial(
+                "Mat_Flame", null, null, null, null,
+                0f, 0.90f, Hex("#FFC98A"),
+                emission: Hex("#FF9C3C"), emissionStrength: 1.6f);
+
+            // Lantern glass must not catch the lamp's own light: unlit and clear.
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+            if (unlit != null)
+            {
+                var glassPath = "Assets/_Project/Art/Materials/Mat_LampGlass.mat";
+                var lampGlass = AssetDatabase.LoadAssetAtPath<Material>(glassPath);
+                if (lampGlass == null)
+                {
+                    lampGlass = new Material(unlit);
+                    AssetDatabase.CreateAsset(lampGlass, glassPath);
+                }
+                lampGlass.shader = unlit;
+                lampGlass.SetFloat("_Surface", 1f);
+                lampGlass.SetFloat("_Blend", 0f);
+                lampGlass.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                lampGlass.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                lampGlass.SetFloat("_ZWrite", 0f);
+                lampGlass.SetFloat("_Cull", 0f);
+                lampGlass.SetColor("_BaseColor", new Color(0.80f, 0.90f, 0.96f, 0.16f));
+                lampGlass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                lampGlass.SetOverrideTag("RenderType", "Transparent");
+                lampGlass.renderQueue = (int)RenderQueue.Transparent;
+                EditorUtility.SetDirty(lampGlass);
+                materials["Mat_LampGlass"] = lampGlass;
+            }
+
             materials["Mat_TinCase"] = MakeMaterial(
                 "Mat_TinCase", null, null, null, null,
                 0.85f, 0.60f, Hex("#8F9196"));
@@ -168,6 +208,11 @@ namespace CordonTools
             log.Add("firewood rack: " + RemapModel(
                 ModelRoot + "/SM_FirewoodRack_01.fbx",
                 new[] { "Mat_RoughWood", "Mat_BirchBark", "Mat_ForgedSteel", "Mat_SplitWood" },
+                materials));
+
+            log.Add("canister: " + RemapModel(
+                ModelRoot + "/SM_FuelCanister_01.fbx",
+                new[] { "Mat_OliveMetal_Worn", "Mat_RubberSeal" },
                 materials));
 
             AssetDatabase.SaveAssets();
