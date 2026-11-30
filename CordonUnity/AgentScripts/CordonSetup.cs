@@ -114,7 +114,7 @@ namespace CordonTools
 
             materials["Mat_WeatheredWood"] = MakeMaterial(
                 "Mat_WeatheredWood", null, null, null, null,
-                0f, 0.82f, Hex("#6E5C45"));
+                0f, 0.18f, Hex("#6E5C45"));
 
             materials["Mat_ForgedSteel"] = MakeMaterial(
                 "Mat_ForgedSteel", null, null, null, null,

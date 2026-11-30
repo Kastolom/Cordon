@@ -12,8 +12,8 @@ sys.path.insert(0, _HERE)
 from lib.material_utils import dedupe_preserving_materials, assert_material_slots
 
 ASSET = "SM_CabinDoor_01"
-WIDTH = 0.97
-HEIGHT = 2.02
+WIDTH = 0.99
+HEIGHT = 2.07
 THICK = 0.05
 
 for obj in list(bpy.data.objects):
