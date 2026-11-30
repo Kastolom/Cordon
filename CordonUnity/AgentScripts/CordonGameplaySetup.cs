@@ -400,8 +400,16 @@ namespace CordonTools
                 renderer.receiveShadows = false;
             }
 
+            // URP ignores light culling for point lights, so a camera lamp lit
+            // the room through the hands. A faint self-illumination instead:
+            // readable in the dark, no light on the world.
+            var glow = arms.GetComponent<ViewmodelGlow>();
+            if (glow == null)
+                glow = arms.AddComponent<ViewmodelGlow>();
+            glow.amount = 0.16f;
+
             SetLayerRecursively(arms, 8);
-            EnsureViewmodelLight(cameraTransform);
+            DestroyIfExists("ViewmodelLight");
         }
 
         private static void SetLayerRecursively(GameObject go, int layer)
@@ -409,27 +417,6 @@ namespace CordonTools
             go.layer = layer;
             foreach (Transform child in go.transform)
                 SetLayerRecursively(child.gameObject, layer);
-        }
-
-        private static void EnsureViewmodelLight(Transform cameraTransform)
-        {
-            var lightTransform = cameraTransform.Find("ViewmodelLight");
-            var lightGo = lightTransform != null
-                ? lightTransform.gameObject
-                : new GameObject("ViewmodelLight");
-            if (lightTransform == null)
-                lightGo.transform.SetParent(cameraTransform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 0f, 0.2f);
-
-            var light = lightGo.GetComponent<Light>();
-            if (light == null)
-                light = lightGo.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.range = 1.2f;
-            light.intensity = 0.8f;
-            light.color = Color.white;
-            light.shadows = LightShadows.None;
-            light.cullingMask = 1 << 8;
         }
 
         private static void EnsureSmallProps()
