@@ -37,6 +37,8 @@ namespace CordonTools
             var player = EnsurePlayer(stove, weather, volume);
             EnsureThermalZone(stove);
             EnsureRoom();
+            EnsureDoor();
+            EnsureYard();
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps();
@@ -295,8 +297,8 @@ namespace CordonTools
             if (player == null)
                 player = new GameObject("Player");
             player.tag = "Player";
-            player.transform.position = new Vector3(0f, 0.05f, -2.2f);
-            player.transform.rotation = Quaternion.identity;
+            player.transform.position = new Vector3(0f, 0.05f, 0.60f);
+            player.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
 
             var controller = player.GetComponent<CharacterController>();
             if (controller == null)
@@ -458,11 +460,11 @@ namespace CordonTools
             PlaceOnFloor(saw);
             AddBoundsCollider(saw);
 
-            // Deadfall sits outside, behind the back wall, as the firewood source.
+            // Deadfall lies in the yard as the firewood source.
             var deadfall = InstantiateModel(
                 "SM_Deadfall_01.fbx",
                 "SM_Deadfall_01",
-                new Vector3(0.30f, 0f, 2.85f),
+                new Vector3(4.80f, 0f, -3.60f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(deadfall);
 
@@ -612,9 +614,9 @@ namespace CordonTools
             // Snow drift by the door, until the exterior exists.
             var drift = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             drift.name = "Snowdrift";
-            drift.transform.position = new Vector3(1.40f, 0.0f, -1.90f);
+            drift.transform.position = new Vector3(2.90f, 0.0f, -4.60f);
             drift.transform.rotation = Quaternion.Euler(0f, 24f, 0f);
-            drift.transform.localScale = new Vector3(1.20f, 0.30f, 0.90f);
+            drift.transform.localScale = new Vector3(1.60f, 0.38f, 1.15f);
 
             // Placeholder drift: lumpy sphere so it does not read as a ball.
             var filter = drift.GetComponent<MeshFilter>();
@@ -902,6 +904,7 @@ namespace CordonTools
         private static void EnsureRoom()
         {
             var back = GameObject.Find("BackWall");
+            if (back != null)
             {
                 back.transform.position = new Vector3(0f, 1.5f, 2.2f);
                 back.transform.localScale = new Vector3(4.4f, 3f, 0.12f);
@@ -922,8 +925,185 @@ namespace CordonTools
             }
             right.transform.position = new Vector3(2.2f, 1.5f, 0f);
             right.transform.localScale = new Vector3(0.12f, 3f, 4.4f);
-            right.GetComponent<Renderer>().sharedMaterial =
-                left != null ? left.GetComponent<Renderer>().sharedMaterial : right.GetComponent<Renderer>().sharedMaterial;
+
+            var wallMaterial = back != null
+                ? back.GetComponent<Renderer>().sharedMaterial
+                : left != null
+                    ? left.GetComponent<Renderer>().sharedMaterial
+                    : null;
+
+            // The cabin is a log izba: give walls a warm wood tone.
+            var woodMat = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
+            if (woodMat != null)
+                wallMaterial = woodMat;
+
+            if (back != null && wallMaterial != null)
+                back.GetComponent<Renderer>().sharedMaterial = wallMaterial;
+            if (left != null && wallMaterial != null)
+                left.GetComponent<Renderer>().sharedMaterial = wallMaterial;
+            if (right != null && wallMaterial != null)
+                right.GetComponent<Renderer>().sharedMaterial = wallMaterial;
+
+            BuildFrontWall(wallMaterial);
+            BuildRoof(wallMaterial);
+        }
+
+        /// <summary>Front wall with a doorway (x 0.42..1.42) and a window.</summary>
+        private static void BuildFrontWall(Material material)
+        {
+            // Clear the old segments so repeated runs stay idempotent.
+            foreach (var name in new[]
+                     {
+                         "FrontWall_Left", "FrontWall_Sill", "FrontWall_Head",
+                         "FrontWall_Middle", "FrontWall_DoorHead", "FrontWall_Right",
+                         "FrontWindow_Glass", "FrontWindow_Top", "FrontWindow_Bottom",
+                         "FrontWindow_Left", "FrontWindow_Right",
+                         "FrontDoor_JambL", "FrontDoor_JambR", "FrontDoor_Lintel",
+                     })
+                DestroyIfExists(name);
+
+            const float z = -2.2f;
+            const float depth = 0.12f;
+
+            BuildBox("FrontWall_Left", new Vector3(-1.875f, 1.5f, z),
+                new Vector3(0.65f, 3f, depth), material);
+            BuildBox("FrontWall_Sill", new Vector3(-1.0f, 0.525f, z),
+                new Vector3(1.10f, 1.05f, depth), material);
+            BuildBox("FrontWall_Head", new Vector3(-1.0f, 2.575f, z),
+                new Vector3(1.10f, 0.85f, depth), material);
+            BuildBox("FrontWall_Middle", new Vector3(-0.015f, 1.5f, z),
+                new Vector3(0.87f, 3f, depth), material);
+            BuildBox("FrontWall_DoorHead", new Vector3(0.92f, 2.55f, z),
+                new Vector3(1.00f, 0.90f, depth), material);
+            BuildBox("FrontWall_Right", new Vector3(1.81f, 1.5f, z),
+                new Vector3(0.78f, 3f, depth), material);
+
+            // Window: frame, glass and a light sill.
+            var glass = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_ClearGlass.mat");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
+            BuildBox("FrontWindow_Glass", new Vector3(-1.0f, 1.60f, z),
+                new Vector3(1.06f, 1.06f, 0.03f), glass, false);
+            BuildBox("FrontWindow_Top", new Vector3(-1.0f, 2.145f, z),
+                new Vector3(1.14f, 0.07f, 0.16f), wood);
+            BuildBox("FrontWindow_Bottom", new Vector3(-1.0f, 1.055f, z),
+                new Vector3(1.14f, 0.07f, 0.16f), wood);
+            BuildBox("FrontWindow_Left", new Vector3(-1.57f, 1.60f, z),
+                new Vector3(0.07f, 1.16f, 0.16f), wood);
+            BuildBox("FrontWindow_Right", new Vector3(-0.43f, 1.60f, z),
+                new Vector3(0.07f, 1.16f, 0.16f), wood);
+
+            // Door frame.
+            BuildBox("FrontDoor_JambL", new Vector3(0.39f, 1.05f, z),
+                new Vector3(0.06f, 2.10f, 0.16f), wood);
+            BuildBox("FrontDoor_JambR", new Vector3(1.45f, 1.05f, z),
+                new Vector3(0.06f, 2.10f, 0.16f), wood);
+            BuildBox("FrontDoor_Lintel", new Vector3(0.92f, 2.13f, z),
+                new Vector3(1.12f, 0.08f, 0.16f), wood);
+        }
+
+        private static void BuildRoof(Material material)
+        {
+            DestroyIfExists("CabinRoof");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
+            BuildBox("CabinRoof", new Vector3(0f, 3.08f, 0f),
+                new Vector3(5.0f, 0.16f, 5.0f), wood != null ? wood : material);
+        }
+
+        private static GameObject BuildBox(
+            string name, Vector3 center, Vector3 size, Material material, bool collider = true)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.position = center;
+            go.transform.localScale = size;
+
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer != null && material != null)
+                renderer.sharedMaterial = material;
+            if (!collider)
+            {
+                var box = go.GetComponent<Collider>();
+                if (box != null)
+                    UnityEngine.Object.DestroyImmediate(box);
+            }
+            return go;
+        }
+
+        private static void EnsureDoor()
+        {
+            DestroyIfExists("SM_CabinDoor_01");
+
+            var door = InstantiateModel(
+                "SM_CabinDoor_01.fbx",
+                "SM_CabinDoor_01",
+                new Vector3(0.45f, 0f, -2.19f),
+                Quaternion.identity);
+            AddBoundsCollider(door);
+
+            var cabinDoor = door.AddComponent<CabinDoor>();
+            cabinDoor.openAngle = -95f;
+            cabinDoor.swingSeconds = 0.8f;
+        }
+
+        private static void EnsureYard()
+        {
+            foreach (var name in new[]
+                     {
+                         "YardSnow", "YardPath", "YardPorch", "YardThermometer",
+                         "YardLimit_N", "YardLimit_S", "YardLimit_E", "YardLimit_W",
+                     })
+                DestroyIfExists(name);
+
+            var snowMat = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_Snow.mat");
+            var pathMat = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
+
+            var snow = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            snow.name = "YardSnow";
+            snow.transform.position = new Vector3(0f, -0.01f, 0f);
+            snow.transform.localScale = new Vector3(3f, 1f, 3f);
+            if (snowMat != null)
+                snow.GetComponent<Renderer>().sharedMaterial = snowMat;
+
+            var path = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            path.name = "YardPath";
+            path.transform.position = new Vector3(0.92f, 0.004f, -4.4f);
+            path.transform.localScale = new Vector3(1.3f, 0.012f, 5.2f);
+            if (pathMat != null)
+                path.GetComponent<Renderer>().sharedMaterial = pathMat;
+            var pathCollider = path.GetComponent<Collider>();
+            if (pathCollider != null)
+                UnityEngine.Object.DestroyImmediate(pathCollider);
+
+            BuildBox("YardPorch", new Vector3(0.92f, 0.03f, -2.64f),
+                new Vector3(1.7f, 0.12f, 0.95f), wood);
+
+            var thermometer = InstantiateModel(
+                "SM_WallThermometer_01.fbx",
+                "YardThermometer",
+                new Vector3(1.75f, 1.55f, -2.30f),
+                Quaternion.Euler(0f, 180f, 0f));
+            AddBoundsCollider(thermometer);
+
+            CreateLimit("YardLimit_N", new Vector3(0f, 1.5f, 13.9f), new Vector3(28f, 3f, 0.2f));
+            CreateLimit("YardLimit_S", new Vector3(0f, 1.5f, -13.9f), new Vector3(28f, 3f, 0.2f));
+            CreateLimit("YardLimit_E", new Vector3(13.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 28f));
+            CreateLimit("YardLimit_W", new Vector3(-13.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 28f));
+        }
+
+        private static void CreateLimit(string name, Vector3 center, Vector3 size)
+        {
+            var go = new GameObject(name);
+            go.transform.position = center;
+            var box = go.AddComponent<BoxCollider>();
+            box.size = size;
         }
 
         private static void EnsureInteriorProps()
@@ -1215,13 +1395,13 @@ namespace CordonTools
             if (go == null)
                 go = new GameObject("CabinThermalZone");
 
-            go.transform.position = new Vector3(0f, 1.5f, 0.6f);
+            go.transform.position = new Vector3(0f, 1.5f, 0f);
             var box = go.GetComponent<BoxCollider>();
             if (box == null)
                 box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
             box.center = Vector3.zero;
-            box.size = new Vector3(5.5f, 3f, 5.5f);
+            box.size = new Vector3(4.3f, 3f, 4.3f);
 
             var zone = go.GetComponent<ThermalZone>();
             if (zone == null)

@@ -30,7 +30,7 @@ Assets/
 │       └── Audio/           # SurfaceFootstepSystem, DynamicWindAudio
 ```
 
-> **Статус на 30.11.2026:** работает прототип интерьера кордона — `FirstPersonController`, `InteractionSystem` (E, удержание, R, протяжка мышью), `PlayerHands`, `ThermoregulationSystem`, `ThermalZone`, `TimeAndWeatherSystem` (кривая суток + погодный автомат), `SunCycle`, `StoveController`, `Bucket`, `FirewoodRack`, `ChoppingBlock`, `WoodChunkPickup`, `FireboxInteraction`, `WoodHud`, постобработка (`CordonPostProcess`). Ниже — архитектура и спецификация остальных систем; экстерьер, сейв, риг и LOD ещё не сделаны.
+> **Статус на 30.11.2026:** работает прототип интерьера кордона — `FirstPersonController`, `InteractionSystem` (E, удержание, R, протяжка мышью), `PlayerHands`, `ThermoregulationSystem`, `ThermalZone`, `TimeAndWeatherSystem` (кривая суток + погодный автомат), `SunCycle`, `StoveController`, `Bucket`, `FirewoodRack`, `ChoppingBlock`, `WoodChunkPickup`, `FireboxInteraction`, `KeroseneLamp`, `FieldRadio`, `CabinDoor`, `WoodHud`, постобработка (`CordonPostProcess`). Изба закрыта передней стеной с дверью и окном, крышей, вокруг — двор со снегом, крыльцом и дорожкой. Ниже — архитектура и спецификация остальных систем; внешний вид сруба, сейв, риг и LOD ещё не сделаны.
 
 ---
 
