@@ -12,6 +12,7 @@ namespace Cordon.WorldObjects
         public float openAngle = -95f;
         public float swingSeconds = 0.8f;
         public bool open;
+        public string label = "Дверь";
 
         private Quaternion closedRotation;
         private float progress;
@@ -52,7 +53,7 @@ namespace Cordon.WorldObjects
                 audioSource.pitch = Random.Range(0.92f, 1.05f);
                 audioSource.PlayOneShot(creak, 0.55f);
             }
-            Debug.Log(open ? "Дверь открыта." : "Дверь закрыта.");
+            Debug.Log(label + (open ? " открыта." : " закрыта."));
         }
 
         public void OnHoldComplete(InteractionSystem source)

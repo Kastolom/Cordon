@@ -39,6 +39,7 @@ namespace CordonTools
             EnsureRoom();
             EnsureDoor();
             EnsureYard();
+            EnsureFence();
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps();
@@ -451,7 +452,7 @@ namespace CordonTools
             var deadfall = InstantiateModel(
                 "SM_Deadfall_01.fbx",
                 "SM_Deadfall_01",
-                new Vector3(4.80f, 0f, -3.60f),
+                new Vector3(0.90f, 0f, -6.30f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(deadfall);
 
@@ -601,9 +602,9 @@ namespace CordonTools
             // Snow drift by the door, until the exterior exists.
             var drift = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             drift.name = "Snowdrift";
-            drift.transform.position = new Vector3(2.90f, 0.0f, -4.60f);
+            drift.transform.position = new Vector3(2.00f, 0.0f, -5.60f);
             drift.transform.rotation = Quaternion.Euler(0f, 24f, 0f);
-            drift.transform.localScale = new Vector3(1.60f, 0.38f, 1.15f);
+            drift.transform.localScale = new Vector3(1.20f, 0.34f, 0.90f);
 
             // Placeholder drift: lumpy sphere so it does not read as a ball.
             var filter = drift.GetComponent<MeshFilter>();
@@ -1090,8 +1091,9 @@ namespace CordonTools
 
             var path = GameObject.CreatePrimitive(PrimitiveType.Cube);
             path.name = "YardPath";
-            path.transform.position = new Vector3(0.92f, 0.004f, -4.4f);
-            path.transform.localScale = new Vector3(1.3f, 0.012f, 5.2f);
+            path.transform.position = new Vector3(0.46f, 0.004f, -4.95f);
+            path.transform.localScale = new Vector3(1.3f, 0.012f, 4.7f);
+            path.transform.rotation = Quaternion.Euler(0f, 11.5f, 0f);
             if (pathMat != null)
                 path.GetComponent<Renderer>().sharedMaterial = pathMat;
             var pathCollider = path.GetComponent<Collider>();
@@ -1120,6 +1122,44 @@ namespace CordonTools
             go.transform.position = center;
             var box = go.AddComponent<BoxCollider>();
             box.size = size;
+        }
+
+        private static void EnsureFence()
+        {
+            DestroyAll("SM_FenceSegment_01");
+            DestroyIfExists("SM_Gate_01");
+
+            // Front line at z = -7.2 with the gate in the middle.
+            PlaceFence(new Vector3(-1.85f, 0f, -7.2f), 0f);
+            PlaceFence(new Vector3(1.85f, 0f, -7.2f), 0f);
+
+            // Sides at x = ±3.1, two segments each from the cabin to the front.
+            for (int i = 0; i < 2; i++)
+            {
+                float z = -3.45f - i * 2.5f;
+                PlaceFence(new Vector3(-3.1f, 0f, z), 90f);
+                PlaceFence(new Vector3(3.1f, 0f, z), 90f);
+            }
+
+            var gate = InstantiateModel(
+                "SM_Gate_01.fbx",
+                "SM_Gate_01",
+                new Vector3(-0.6f, 0f, -7.2f),
+                Quaternion.identity);
+            AddBoundsCollider(gate);
+
+            var yardGate = gate.AddComponent<CabinDoor>();
+            yardGate.openAngle = 100f;
+            yardGate.swingSeconds = 0.7f;
+            yardGate.label = "Калитка";
+        }
+
+        private static void PlaceFence(Vector3 position, float yaw)
+        {
+            var fence = InstantiateModel(
+                "SM_FenceSegment_01.fbx", "SM_FenceSegment_01", position,
+                Quaternion.Euler(0f, yaw, 0f));
+            AddBoundsCollider(fence);
         }
 
         private static void EnsureInteriorProps()
