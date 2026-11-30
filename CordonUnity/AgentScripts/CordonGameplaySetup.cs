@@ -448,8 +448,7 @@ namespace CordonTools
             foreach (var spot in spots)
             {
                 var chunk = InstantiateModel(
-                    "SM_BirchLog_01.fbx", "WoodChunk", spot, Quaternion.identity);
-                chunk.transform.localScale = Vector3.one * 0.55f;
+                    "SM_WoodChunk_01.fbx", "WoodChunk", spot, Quaternion.identity);
                 AddBoundsCollider(chunk);
 
                 var highlight = chunk.AddComponent<Highlightable>();
@@ -458,19 +457,39 @@ namespace CordonTools
                 pickup.highlight = highlight;
             }
 
-            // Chopping sits on the firewood rack: its collider covers the stump,
-            // and a separate box inside it would be occluded by the rack collider.
+            // The rack stores dry logs. Its stump is a separate chopping station,
+            // so the rack collider is trimmed to leave the stump free.
+            FirewoodRack store = null;
             var firewood = GameObject.Find("SM_FirewoodRack_01");
             if (firewood != null)
             {
-                var chopping = firewood.GetComponent<ChoppingBlock>();
-                if (chopping == null)
-                    chopping = firewood.AddComponent<ChoppingBlock>();
+                var rackBounds = GetBounds(firewood);
+                rackBounds.max = new Vector3(-0.88f, rackBounds.max.y, rackBounds.max.z);
+                AddBoundsCollider(firewood, rackBounds);
+
+                DestroyIfExists("ChoppingStump");
+                var stump = new GameObject("ChoppingStump");
+                stump.transform.position = new Vector3(-0.72f, 0.125f, 1.88f);
+                var stumpBox = stump.AddComponent<BoxCollider>();
+                stumpBox.size = new Vector3(0.30f, 0.25f, 0.30f);
+                stump.AddComponent<ChoppingBlock>();
+
+                var storeComponent = firewood.GetComponent<FirewoodRack>();
+                if (storeComponent == null)
+                    storeComponent = firewood.AddComponent<FirewoodRack>();
+                store = storeComponent;
+                var stock = new System.Collections.Generic.List<Transform>();
+                foreach (Transform child in firewood.transform)
+                    if (child.name.StartsWith("SM_FirewoodRack_Log"))
+                        stock.Add(child);
+                stock.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                store.Setup(stock);
+
                 var highlight = firewood.GetComponent<Highlightable>();
                 if (highlight == null)
                     highlight = firewood.AddComponent<Highlightable>();
                 highlight.renderers = firewood.GetComponentsInChildren<Renderer>(true);
-                chopping.highlight = highlight;
+                store.highlight = highlight;
             }
 
             // Drying happens on the rack by the stove, same reasoning.
@@ -496,6 +515,7 @@ namespace CordonTools
                 hud = player.AddComponent<WoodHud>();
             hud.hands = hands;
             hud.drying = station;
+            hud.rack = store;
             hud.stove = stove;
             hud.interaction = player.GetComponent<InteractionSystem>();
         }
@@ -708,7 +728,8 @@ namespace CordonTools
                 "SM_FirewoodRack_01",
                 new Vector3(-1.30f, 0f, 1.86f),
                 Quaternion.identity);
-            AddBoundsCollider(rack);
+            // Collider is added in EnsureWoodGameplay: it is trimmed to leave
+            // the chopping stump as a separate station.
 
             var safe = InstantiateModel(
                 "SM_GunSafe_01.fbx",
@@ -734,7 +755,11 @@ namespace CordonTools
 
         private static void AddBoundsCollider(GameObject go)
         {
-            var bounds = GetBounds(go);
+            AddBoundsCollider(go, GetBounds(go));
+        }
+
+        private static void AddBoundsCollider(GameObject go, Bounds bounds)
+        {
             if (bounds.size == Vector3.zero)
                 return;
 
