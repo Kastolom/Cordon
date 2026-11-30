@@ -46,6 +46,7 @@ def mat_pbr(name, rgb, metallic, rough):
 M_WOOD = mat_pbr("Mat_RoughWood", (0.45, 0.36, 0.24), 0.0, 0.85)
 M_BARK = mat_pbr("Mat_BirchBark", (0.70, 0.68, 0.62), 0.0, 0.85)
 M_STEEL = mat_pbr("Mat_ForgedSteel", (0.23, 0.23, 0.24), 0.90, 0.45)
+M_SPLIT = mat_pbr("Mat_SplitWood", (0.78, 0.68, 0.52), 0.0, 0.80)
 
 
 def box(name, center, size, mat, rot_x=0.0):
@@ -135,8 +136,17 @@ bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 root.name = ASSET
 root.data.name = ASSET + "_mesh"
 
+# The stump top is a sawn face, brighter than the bark: split-wood material.
+root.data.materials.append(M_SPLIT)
+split_index = len(root.data.materials) - 1
+for poly in root.data.polygons:
+    if (poly.normal.z > 0.9 and poly.center.z < 0.4
+            and abs(poly.center.x - 0.58) < 0.17
+            and abs(poly.center.y - 0.02) < 0.17):
+        poly.material_index = split_index
+
 dedupe_preserving_materials(root)
-assert_material_slots(root, {"Mat_RoughWood", "Mat_ForgedSteel"})
+assert_material_slots(root, {"Mat_RoughWood", "Mat_ForgedSteel", "Mat_SplitWood"})
 
 
 def finalize(ob):
@@ -167,7 +177,32 @@ log_specs = [
     (-0.340, 0.0, 0.826, 0.058),
 ]
 for i, (x, y, z, r) in enumerate(log_specs):
-    log = cyl("SM_FirewoodRack_Log_%02d" % (i + 1), (x, y, z), r, 0.460, M_BARK, axis="Y", verts=12)
+    # The logs on the rack are split: half-round with a flat split face on top.
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=14, radius=r, depth=0.460, location=(x, y, z))
+    log = ctx.object
+    log.name = "SM_FirewoodRack_Log_%02d" % (i + 1)
+    log.data.name = log.name + "_mesh"
+    log.rotation_euler = (math.radians(90), 0.0, 0.0)
+    bpy.ops.object.select_all(action="DESELECT")
+    log.select_set(True)
+    ctx.view_layer.objects.active = log
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+
+    log.data.materials.append(M_BARK)   # 0: bark on the round side
+    log.data.materials.append(M_SPLIT)  # 1: split face and sawn ends
+
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.bisect(
+        plane_co=(x, y, z), plane_no=(0.0, 0.0, 1.0),
+        clear_outer=True, use_fill=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    for poly in log.data.polygons:
+        wood = poly.normal.z > 0.9 or abs(poly.normal.y) > 0.9
+        poly.material_index = 1 if wood else 0
+
     finalize(log)
     log.parent = root
     log.matrix_parent_inverse = root.matrix_world.inverted()
@@ -175,7 +210,7 @@ for i, (x, y, z, r) in enumerate(log_specs):
 
 for log in logs:
     dedupe_preserving_materials(log)
-    assert_material_slots(log, {"Mat_BirchBark"})
+    assert_material_slots(log, {"Mat_BirchBark", "Mat_SplitWood"})
 
 
 def descendants(ob):

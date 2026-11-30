@@ -160,6 +160,11 @@ namespace CordonTools
                 new[] { "Mat_BirchBark", "Mat_SplitWood" },
                 materials));
 
+            log.Add("firewood rack: " + RemapModel(
+                ModelRoot + "/SM_FirewoodRack_01.fbx",
+                new[] { "Mat_RoughWood", "Mat_BirchBark", "Mat_ForgedSteel", "Mat_SplitWood" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);
