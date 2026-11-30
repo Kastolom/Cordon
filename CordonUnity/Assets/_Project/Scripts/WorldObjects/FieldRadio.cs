@@ -90,20 +90,19 @@ namespace Cordon.WorldObjects
 
         public void Interact(InteractionSystem source)
         {
+            if (storedBattery && (!hasBattery || battery <= 0.001f))
+            {
+                storedBattery = false;
+                hasBattery = true;
+                battery = 1f;
+                on = true;
+                Debug.Log("Рация: батарея заменена, питание есть.");
+                return;
+            }
+
             if (!hasBattery)
             {
-                if (storedBattery)
-                {
-                    storedBattery = false;
-                    hasBattery = true;
-                    battery = 1f;
-                    on = true;
-                    Debug.Log("Рация: батарея вставлена, питание есть.");
-                }
-                else
-                {
-                    Debug.Log("Рация: нет питания, нужна батарея.");
-                }
+                Debug.Log("Рация: нет питания, нужна батарея.");
                 return;
             }
 
@@ -124,7 +123,7 @@ namespace Cordon.WorldObjects
 
         public void StoreBattery()
         {
-            if (storedBattery || hasBattery)
+            if (storedBattery || (hasBattery && battery > 0.05f))
             {
                 Debug.Log("Рация: батарея уже есть.");
                 return;
