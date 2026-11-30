@@ -108,6 +108,18 @@ namespace CordonTools
                 "Mat_Snow", null, null, null, null,
                 0f, 0.60f, Hex("#EDF1F5"));
 
+            materials["Mat_PackedSnow"] = MakeMaterial(
+                "Mat_PackedSnow", null, null, null, null,
+                0f, 0.55f, Hex("#B9C3CB"));
+
+            materials["Mat_WeatheredWood"] = MakeMaterial(
+                "Mat_WeatheredWood", null, null, null, null,
+                0f, 0.82f, Hex("#6E5C45"));
+
+            materials["Mat_ForgedSteel"] = MakeMaterial(
+                "Mat_ForgedSteel", null, null, null, null,
+                0.90f, 0.55f, Hex("#3B3B3D"));
+
             materials["Mat_Water"] = MakeMaterial(
                 "Mat_Water", null, null, null, null,
                 0f, 0.92f, Hex("#28454E"));
@@ -218,6 +230,11 @@ namespace CordonTools
             log.Add("radio: " + RemapModel(
                 ModelRoot + "/SM_RadioKarat_01.fbx",
                 new[] { "Mat_HammeredMetal", "Mat_Bakelite", "Mat_Rubber" },
+                materials));
+
+            log.Add("door: " + RemapModel(
+                ModelRoot + "/SM_CabinDoor_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_ForgedSteel" },
                 materials));
 
             AssetDatabase.SaveAssets();
