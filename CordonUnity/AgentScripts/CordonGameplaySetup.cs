@@ -947,6 +947,16 @@ namespace CordonTools
 
             BuildFrontWall(wallMaterial);
             BuildRoof(wallMaterial);
+
+            // The scene fill light used to leak through the new roof; let the
+            // shadows do their job instead of lighting the interior from above.
+            var fill = GameObject.Find("CoolFill");
+            if (fill != null)
+            {
+                var fillLight = fill.GetComponent<Light>();
+                if (fillLight != null)
+                    fillLight.shadows = LightShadows.Soft;
+            }
         }
 
         /// <summary>Front wall with a doorway (x 0.42..1.42) and a window.</summary>
@@ -1040,13 +1050,32 @@ namespace CordonTools
             var door = InstantiateModel(
                 "SM_CabinDoor_01.fbx",
                 "SM_CabinDoor_01",
-                new Vector3(0.45f, 0f, -2.19f),
+                new Vector3(0.425f, 0f, -2.19f),
                 Quaternion.identity);
             AddBoundsCollider(door);
 
             var cabinDoor = door.AddComponent<CabinDoor>();
             cabinDoor.openAngle = -95f;
             cabinDoor.swingSeconds = 0.8f;
+
+            // Threshold and architrave make the leaf sit in the casing.
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
+            DestroyIfExists("FrontDoor_Threshold");
+            BuildBox("FrontDoor_Threshold", new Vector3(0.92f, 0.02f, -2.20f),
+                new Vector3(1.14f, 0.04f, 0.20f), wood);
+            foreach (var name in new[]
+                     {
+                         "FrontDoor_ArchitraveL", "FrontDoor_ArchitraveR",
+                         "FrontDoor_ArchitraveTop",
+                     })
+                DestroyIfExists(name);
+            BuildBox("FrontDoor_ArchitraveL", new Vector3(0.355f, 1.09f, -2.125f),
+                new Vector3(0.09f, 2.18f, 0.03f), wood);
+            BuildBox("FrontDoor_ArchitraveR", new Vector3(1.485f, 1.09f, -2.125f),
+                new Vector3(0.09f, 2.18f, 0.03f), wood);
+            BuildBox("FrontDoor_ArchitraveTop", new Vector3(0.92f, 2.14f, -2.125f),
+                new Vector3(1.22f, 0.10f, 0.03f), wood);
         }
 
         private static void EnsureYard()
@@ -1089,7 +1118,7 @@ namespace CordonTools
                 "SM_WallThermometer_01.fbx",
                 "YardThermometer",
                 new Vector3(1.75f, 1.55f, -2.30f),
-                Quaternion.Euler(0f, 180f, 0f));
+                Quaternion.identity);
             AddBoundsCollider(thermometer);
 
             CreateLimit("YardLimit_N", new Vector3(0f, 1.5f, 13.9f), new Vector3(28f, 3f, 0.2f));
@@ -1274,7 +1303,6 @@ namespace CordonTools
             readable.highlight = highlight;
 
             EnsureInstructionText(go);
-            EnsurePlateLight(go);
         }
 
         private static void FacePaperToRoom(GameObject plate)

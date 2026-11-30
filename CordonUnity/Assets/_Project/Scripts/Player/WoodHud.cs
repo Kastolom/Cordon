@@ -130,7 +130,7 @@ namespace Cordon.Player
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 240f, 640f, 228f);
+            var rect = new Rect(12f, Screen.height - 262f, 720f, 250f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), clockLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), handLine, label);
@@ -138,8 +138,8 @@ namespace Cordon.Player
             GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), bucketLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), lampLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 22f), radioLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 150f, rect.width - 20f, 44f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 200f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 150f, rect.width - 20f, 66f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 220f, rect.width - 20f, 22f), hintLine, label);
 
             DrawSubtitle();
         }
