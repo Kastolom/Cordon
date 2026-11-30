@@ -215,6 +215,11 @@ namespace CordonTools
                 new[] { "Mat_OliveMetal_Worn", "Mat_RubberSeal" },
                 materials));
 
+            log.Add("radio: " + RemapModel(
+                ModelRoot + "/SM_RadioKarat_01.fbx",
+                new[] { "Mat_HammeredMetal", "Mat_Bakelite", "Mat_Rubber" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);

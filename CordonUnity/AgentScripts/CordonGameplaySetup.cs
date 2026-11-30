@@ -40,6 +40,9 @@ namespace CordonTools
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps();
+            var radio = EnsureRadio();
+            if (radio != null)
+                EnsureRadioBatteries(radio);
             var lamp = EnsureLamp();
             EnsureCanister(lamp);
             EnsureWoodGameplay(stove, lamp);
@@ -569,6 +572,7 @@ namespace CordonTools
             hud.rack = store;
             hud.stove = stove;
             hud.lamp = lamp;
+            hud.radio = GameObject.Find("SM_RadioKarat_01")?.GetComponent<FieldRadio>();
             hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
         }
@@ -730,6 +734,81 @@ namespace CordonTools
                 if (go == null || go.name != name)
                     continue;
                 UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        private static FieldRadio EnsureRadio()
+        {
+            var radioGo = GameObject.Find("SM_RadioKarat_01");
+            if (radioGo == null)
+                return null;
+
+            var radio = radioGo.GetComponent<FieldRadio>();
+            if (radio == null)
+                radio = radioGo.AddComponent<FieldRadio>();
+
+            DestroyIfExists("RadioTuneZone");
+            DestroyIfExists("RadioVolumeZone");
+
+            var bounds = GetBounds(radioGo);
+            var knob1 = radioGo.transform.Find("Radio_Knob_01");
+            var knob2 = radioGo.transform.Find("Radio_Knob_02");
+
+            // Panel normal: the average knob offset cancels their sideways spread.
+            Vector3 front = Vector3.forward;
+            if (knob1 != null && knob2 != null)
+            {
+                front = (knob1.position + knob2.position) * 0.5f - bounds.center;
+                front.y = 0f;
+                if (front.sqrMagnitude < 0.0001f)
+                    front = Vector3.forward;
+                front.Normalize();
+            }
+
+            CreateKnobZone("RadioTuneZone", radio, knob1, front, true);
+            CreateKnobZone("RadioVolumeZone", radio, knob2, front, false);
+            return radio;
+        }
+
+        private static void CreateKnobZone(
+            string name, FieldRadio radio, Transform knob, Vector3 front, bool tuning)
+        {
+            if (knob == null)
+                return;
+
+            var zone = new GameObject(name);
+            zone.transform.position = knob.position + front * 0.045f;
+            var box = zone.AddComponent<BoxCollider>();
+            box.size = Vector3.one * 0.055f;
+
+            var drag = zone.AddComponent<RadioKnob>();
+            drag.radio = radio;
+            drag.knob = knob;
+            drag.isTuning = tuning;
+        }
+
+        private static void EnsureRadioBatteries(FieldRadio radio)
+        {
+            DestroyAll("SM_RadioBattery_01");
+            var spots = new[]
+            {
+                new Vector3(-1.42f, 0.76f, -0.72f),
+                new Vector3(-1.62f, 0.76f, -1.02f),
+            };
+
+            foreach (var spot in spots)
+            {
+                var battery = InstantiateModel(
+                    "SM_RadioBattery_01.fbx", "SM_RadioBattery_01", spot,
+                    Quaternion.identity);
+                AddBoundsCollider(battery);
+
+                var highlight = battery.AddComponent<Highlightable>();
+                highlight.renderers = battery.GetComponentsInChildren<Renderer>(true);
+
+                var pickup = battery.AddComponent<RadioBatteryPickup>();
+                pickup.radio = radio;
+                pickup.highlight = highlight;
             }
         }
 

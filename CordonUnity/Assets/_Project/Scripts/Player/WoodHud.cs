@@ -16,11 +16,15 @@ namespace Cordon.Player
         public StoveController stove;
         public Bucket bucket;
         public KeroseneLamp lamp;
+        public FieldRadio radio;
         public TimeAndWeatherSystem clock;
         public InteractionSystem interaction;
         public bool visible = true;
 
         private GUIStyle label;
+        private GUIStyle subtitleStyle;
+        private string subtitle;
+        private float subtitleUntil;
 
         private void Update()
         {
@@ -98,6 +102,10 @@ namespace Cordon.Player
                 ? "лампа: ?"
                 : lamp.Describe();
 
+            string radioLine = radio == null
+                ? "рация: ?"
+                : radio.Describe();
+
             string hintLine;
             if (interaction != null && interaction.Dragging != null)
             {
@@ -122,15 +130,46 @@ namespace Cordon.Player
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 216f, 640f, 204f);
+            var rect = new Rect(12f, Screen.height - 240f, 640f, 228f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), clockLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), handLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), rackLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), bucketLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), lampLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 44f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 176f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 22f), radioLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 150f, rect.width - 20f, 44f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 200f, rect.width - 20f, 22f), hintLine, label);
+
+            DrawSubtitle();
+        }
+
+        /// <summary>Shows a radio transmission line for a few seconds.</summary>
+        public void ShowSubtitle(string text, float seconds)
+        {
+            subtitle = text;
+            subtitleUntil = Time.time + Mathf.Max(1f, seconds);
+        }
+
+        private void DrawSubtitle()
+        {
+            if (string.IsNullOrEmpty(subtitle) || Time.time >= subtitleUntil)
+                return;
+
+            if (subtitleStyle == null)
+            {
+                subtitleStyle = new GUIStyle(GUI.skin.label);
+                subtitleStyle.fontSize = 15;
+                subtitleStyle.alignment = TextAnchor.MiddleCenter;
+                subtitleStyle.wordWrap = true;
+                subtitleStyle.normal.textColor = new Color(0.92f, 0.95f, 1f);
+            }
+
+            var box = new Rect(Screen.width * 0.5f - 330f, 56f, 660f, 76f);
+            GUI.Box(box, GUIContent.none);
+            GUI.Label(
+                new Rect(box.x + 12f, box.y + 8f, box.width - 24f, box.height - 16f),
+                subtitle, subtitleStyle);
         }
     }
 }
