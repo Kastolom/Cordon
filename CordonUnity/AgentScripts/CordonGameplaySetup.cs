@@ -367,20 +367,14 @@ namespace CordonTools
 
         private static void EnsureWoodCycleProps()
         {
+            // The drying rack is out of the prototype: wet logs dry in the
+            // firewood rack. The FBX stays in the project for clothes later.
             DestroyIfExists("SM_DryingRack_01");
             DestroyIfExists("SM_HandSaw_01");
             DestroyIfExists("SM_Deadfall_01");
             DestroyAll("SM_WoodAxe_01");
 
-            // Drying rack against the back wall, right of the stove.
-            var rack = InstantiateModel(
-                "SM_DryingRack_01.fbx",
-                "SM_DryingRack_01",
-                new Vector3(1.00f, 0f, 1.92f),
-                Quaternion.identity);
-            AddBoundsCollider(rack);
-
-            // Bow saw standing on the floor, leaning on the back wall beside the rack.
+            // Bow saw standing on the floor, leaning on the back wall.
             var saw = InstantiateModel(
                 "SM_HandSaw_01.fbx",
                 "SM_HandSaw_01",
@@ -436,19 +430,20 @@ namespace CordonTools
                 pickup.highlight = highlight;
             }
 
-            // Starting stack of bucks by the stump.
+            // Starting stack of bucks by the stump: three on the floor, one on top.
             DestroyAll("WoodChunk");
             var spots = new[]
             {
-                new Vector3(-0.42f, 0f, 1.28f),
-                new Vector3(-0.42f, 0f, 1.50f),
-                new Vector3(-0.34f, 0f, 1.39f),
-                new Vector3(-0.42f, 0.066f, 1.39f),
+                (pos: new Vector3(-0.62f, 0f, 1.36f), yaw: 0f),
+                (pos: new Vector3(-0.43f, 0f, 1.36f), yaw: 2f),
+                (pos: new Vector3(-0.24f, 0f, 1.36f), yaw: -2f),
+                (pos: new Vector3(-0.525f, 0.151f, 1.355f), yaw: 8f),
             };
             foreach (var spot in spots)
             {
                 var chunk = InstantiateModel(
-                    "SM_WoodChunk_01.fbx", "WoodChunk", spot, Quaternion.identity);
+                    "SM_WoodChunk_01.fbx", "WoodChunk", spot.pos,
+                    Quaternion.Euler(0f, spot.yaw, 0f));
                 AddBoundsCollider(chunk);
 
                 var highlight = chunk.AddComponent<Highlightable>();
@@ -492,21 +487,6 @@ namespace CordonTools
                 store.highlight = highlight;
             }
 
-            // Drying happens on the rack by the stove, same reasoning.
-            DryingStation station = null;
-            var dryingRack = GameObject.Find("SM_DryingRack_01");
-            if (dryingRack != null)
-            {
-                station = dryingRack.GetComponent<DryingStation>();
-                if (station == null)
-                    station = dryingRack.AddComponent<DryingStation>();
-                var highlight = dryingRack.GetComponent<Highlightable>();
-                if (highlight == null)
-                    highlight = dryingRack.AddComponent<Highlightable>();
-                highlight.renderers = dryingRack.GetComponentsInChildren<Renderer>(true);
-                station.highlight = highlight;
-            }
-
             // Fuel is loaded through the fire door; nothing sits on the cook plate.
             DestroyIfExists("StoveFuelPoint");
 
@@ -514,7 +494,6 @@ namespace CordonTools
             if (hud == null)
                 hud = player.AddComponent<WoodHud>();
             hud.hands = hands;
-            hud.drying = station;
             hud.rack = store;
             hud.stove = stove;
             hud.interaction = player.GetComponent<InteractionSystem>();

@@ -5,31 +5,59 @@ using UnityEngine;
 namespace Cordon.WorldObjects
 {
     /// <summary>
-    /// Firewood rack: dry log storage. Every visible log mesh is one log in
-    /// stock, so the shelf empties as the player takes logs and refills when
-    /// dry logs are put back.
+    /// Firewood rack: dry log storage and the only place where wet logs dry.
+    /// Every visible log mesh is one log on the rack, so the shelf empties as
+    /// the player takes logs, fills up as dry logs go back, and shows the wet
+    /// batch while it dries.
     /// </summary>
     public class FirewoodRack : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
-        [Tooltip("Log meshes, one per stored log. Filled by CordonGameplaySetup.")]
+        [Tooltip("Log meshes, one per rack slot. Filled by CordonGameplaySetup.")]
         public List<Transform> logs = new List<Transform>();
 
-        [Tooltip("How many logs are in the rack right now.")]
+        [Tooltip("Dry logs ready to take.")]
         public int stored;
 
+        [Tooltip("Wet logs drying on the rack right now.")]
+        public int drying;
+
+        [Tooltip("One in-game day at the default 600 s day length.")]
+        public float drySeconds = 600f;
+
         public Highlightable highlight;
+
+        private float dryReadyAt = -1f;
 
         public bool CanInteract => true;
         public bool IsHold => false;
         public float HoldDuration => 0f;
 
         public int Capacity => logs.Count;
+        public int Total => stored + drying;
         public bool IsEmpty => stored <= 0;
-        public bool CanSecondary => stored < Capacity;
+        public bool CanSecondary => Total < Capacity;
+        public float DryingSecondsLeft =>
+            drying > 0 ? Mathf.Max(0f, dryReadyAt - Time.time) : 0f;
 
         private void Start()
         {
             Sync();
+        }
+
+        private void Update()
+        {
+            if (drying <= 0)
+                return;
+
+            if (Time.time < dryReadyAt)
+                return;
+
+            // The wet batch dried: it becomes part of the ready stock.
+            stored += drying;
+            drying = 0;
+            dryReadyAt = -1f;
+            Sync();
+            Debug.Log("Поленница: сырые поленья досохли (" + stored + "/" + Capacity + ").");
         }
 
         /// <summary>Called by the scene builder once the log meshes are found.</summary>
@@ -37,6 +65,8 @@ namespace Cordon.WorldObjects
         {
             logs = stock ?? new List<Transform>();
             stored = logs.Count;
+            drying = 0;
+            dryReadyAt = -1f;
             Sync();
         }
 
@@ -58,7 +88,9 @@ namespace Cordon.WorldObjects
 
             if (IsEmpty)
             {
-                Debug.Log("Дровница пуста.");
+                Debug.Log(drying > 0
+                    ? "Поленница: сухих нет, сырые ещё сохнут."
+                    : "Поленница пуста.");
                 return;
             }
 
@@ -71,30 +103,51 @@ namespace Cordon.WorldObjects
             stored--;
             Sync();
             hands.Add(WoodKind.DryLog, 1);
-            Debug.Log("Дровница: взял сухое полено (" + stored + "/" + Capacity + ").");
+            Debug.Log("Поленница: взял сухое полено (" + stored + "/" + Capacity + ").");
         }
 
         public void SecondaryInteract(InteractionSystem source)
         {
             var hands = source != null ? source.GetComponent<PlayerHands>() : null;
-            if (hands == null || hands.held != WoodKind.DryLog || hands.count <= 0)
+            if (hands == null || hands.held == WoodKind.None || hands.count <= 0)
             {
-                Debug.Log("В дровницу кладут сухие поленья.");
+                Debug.Log("В поленницу кладут поленья.");
                 return;
             }
 
-            int free = Capacity - stored;
+            if (hands.held != WoodKind.DryLog && hands.held != WoodKind.WetLog)
+            {
+                Debug.Log("В поленницу кладут сухие или сырые поленья.");
+                return;
+            }
+
+            int free = Capacity - Total;
             if (free <= 0)
             {
-                Debug.Log("Дровница полна.");
+                Debug.Log("Поленница полна.");
                 return;
             }
 
             int moved = Mathf.Min(free, hands.count);
-            hands.Take(WoodKind.DryLog, moved);
-            stored += moved;
+            bool wet = hands.held == WoodKind.WetLog;
+            hands.Take(hands.held, moved);
+
+            if (wet)
+            {
+                drying += moved;
+                if (dryReadyAt < 0f)
+                    dryReadyAt = Time.time + drySeconds;
+                Debug.Log("Поленница: положил " + moved + " сырых на сушку (" +
+                          drying + " сохнет).");
+            }
+            else
+            {
+                stored += moved;
+                Debug.Log("Поленница: положил " + moved + " сухих (" +
+                          stored + "/" + Capacity + ").");
+            }
+
             Sync();
-            Debug.Log("Дровница: положил " + moved + " сухих (" + stored + "/" + Capacity + ").");
         }
 
         public void OnHoldComplete(InteractionSystem source)
@@ -102,19 +155,20 @@ namespace Cordon.WorldObjects
             // Tap-only.
         }
 
-        /// <summary>Shows exactly <see cref="stored"/> log meshes.</summary>
+        /// <summary>Shows one log mesh per occupied slot.</summary>
         public void Sync()
         {
             if (logs == null)
                 return;
 
+            int occupied = Mathf.Clamp(Total, 0, logs.Count);
             for (int i = 0; i < logs.Count; i++)
             {
                 var log = logs[i];
                 if (log == null)
                     continue;
 
-                bool visible = i < stored;
+                bool visible = i < occupied;
                 if (log.gameObject.activeSelf != visible)
                     log.gameObject.SetActive(visible);
             }

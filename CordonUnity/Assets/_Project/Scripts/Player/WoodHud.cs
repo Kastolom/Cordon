@@ -11,7 +11,6 @@ namespace Cordon.Player
     public class WoodHud : MonoBehaviour
     {
         public PlayerHands hands;
-        public DryingStation drying;
         public FirewoodRack rack;
         public StoveController stove;
         public Bucket bucket;
@@ -46,14 +45,11 @@ namespace Cordon.Player
                       ? ""
                       : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count);
 
-            string dryLine = drying == null
-                ? "сушка: ?"
-                : drying.DryingCount == 0
-                    ? "сушка: пусто"
-                    : drying.IsReady
-                        ? "сушка: " + drying.DryingCount + " готовы"
-                        : "сушка: " + drying.DryingCount + " ещё " +
-                          Mathf.CeilToInt(drying.SecondsLeft) + " с";
+            string rackLine = rack == null
+                ? "дровница: ?"
+                : "дровница: " + rack.stored + "/" + rack.Capacity +
+                  (rack.drying > 0 ? " · сохнет " + rack.drying : "") +
+                  (rack.IsEmpty && rack.drying == 0 ? " (пусто)" : "");
 
             string burnLine = "";
             if (stove != null && stove.isLit && stove.fuelLogs > 0)
@@ -80,11 +76,6 @@ namespace Cordon.Player
                 ? "ведро: ?"
                 : bucket.Describe();
 
-            string rackLine = rack == null
-                ? "дровница: ?"
-                : "дровница: " + rack.stored + "/" + rack.Capacity +
-                  (rack.IsEmpty ? " (пусто)" : "");
-
             string hintLine;
             if (interaction != null && interaction.Dragging != null)
             {
@@ -109,14 +100,13 @@ namespace Cordon.Player
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 192f, 640f, 180f);
+            var rect = new Rect(12f, Screen.height - 168f, 640f, 156f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), handLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), dryLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), rackLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), bucketLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 44f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 152f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), rackLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), bucketLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 44f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 128f, rect.width - 20f, 22f), hintLine, label);
         }
     }
 }
