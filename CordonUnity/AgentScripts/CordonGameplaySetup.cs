@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Cordon.Core;
 using Cordon.Player;
+using Cordon.World;
 using Cordon.WorldObjects;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -31,6 +32,7 @@ namespace CordonTools
             var profile = EnsurePostProcessProfile();
             var volume = EnsureVolume(profile);
             var weather = EnsureGameManager();
+            EnsureSunCycle();
             var stove = EnsureStove();
             var player = EnsurePlayer(stove, weather, volume);
             EnsureThermalZone(stove);
@@ -123,10 +125,35 @@ namespace CordonTools
                 weather = go.AddComponent<TimeAndWeatherSystem>();
 
             weather.currentHour = 9f;
-            weather.ambientTemperature = -15f;
-            weather.windSpeed = 2.5f;
+            weather.dayLengthSeconds = 600f;
+            weather.timeRunning = true;
+            weather.dayPeakTemperature = -12f;
+            weather.nightLowTemperature = -22f;
+            weather.peakHour = 15f;
+            weather.weather = WeatherState.Clear;
+            weather.ambientTemperature = weather.TemperatureAt(weather.currentHour);
+            weather.windSpeed = 1.5f;
             weather.snowfallIntensity = 0f;
+
+            // Stray primitive from an early snow-drift build.
+            DestroyIfExists("Sphere(Clone)");
             return weather;
+        }
+
+        private static void EnsureSunCycle()
+        {
+            var sunGo = GameObject.Find("Sun");
+            if (sunGo == null)
+                return;
+
+            var light = sunGo.GetComponent<Light>();
+            if (light == null)
+                light = sunGo.AddComponent<Light>();
+
+            var cycle = sunGo.GetComponent<SunCycle>();
+            if (cycle == null)
+                cycle = sunGo.AddComponent<SunCycle>();
+            cycle.sun = light;
         }
 
         private static StoveController EnsureStove()
@@ -277,6 +304,10 @@ namespace CordonTools
             thermo.movement = fpc;
             thermo.indoorStove = stove;
             thermo.postProcessVolume = volume;
+            thermo.coolingPerDegree = 0.06f;
+            thermo.windCooling = 0.06f;
+            thermo.spiralTemperature = 35f;
+            thermo.spiralGain = 0.6f;
             interaction.thermoregulation = thermo;
 
             if (player.GetComponent<PlayerIgnition>() == null)
@@ -496,6 +527,7 @@ namespace CordonTools
             hud.hands = hands;
             hud.rack = store;
             hud.stove = stove;
+            hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
         }
 

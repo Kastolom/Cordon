@@ -30,7 +30,7 @@ Assets/
 │       └── Audio/           # SurfaceFootstepSystem, DynamicWindAudio
 ```
 
-> **Статус на 26.11.2026:** в проекте созданы только Editor-скрипты валидации (`CordonModelPostprocessor`, `CordonAssetValidator`). Игровые системы ниже — спецификация; C#-файлы ещё не созданы. Персонаж `CH_*` — прототип без рига; `FirstPersonController` появится на этапе тестовой сцены.
+> **Статус на 30.11.2026:** работает прототип интерьера кордона — `FirstPersonController`, `InteractionSystem` (E, удержание, R, протяжка мышью), `PlayerHands`, `ThermoregulationSystem`, `ThermalZone`, `TimeAndWeatherSystem` (кривая суток + погодный автомат), `SunCycle`, `StoveController`, `Bucket`, `FirewoodRack`, `ChoppingBlock`, `WoodChunkPickup`, `FireboxInteraction`, `WoodHud`, постобработка (`CordonPostProcess`). Ниже — архитектура и спецификация остальных систем; экстерьер, сейв, риг и LOD ещё не сделаны.
 
 ---
 
