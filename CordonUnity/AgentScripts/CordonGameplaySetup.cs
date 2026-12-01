@@ -44,6 +44,7 @@ namespace CordonTools
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps(stove);
+            EnsureFood();
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
@@ -359,6 +360,12 @@ namespace CordonTools
             thermo.spiralGain = 0.6f;
             interaction.thermoregulation = thermo;
 
+            var survival = player.GetComponent<SurvivalSystem>();
+            if (survival == null)
+                survival = player.AddComponent<SurvivalSystem>();
+            survival.respawnPosition = new Vector3(1.0f, 0.05f, -0.6f);
+            thermo.survival = survival;
+
             if (player.GetComponent<PlayerIgnition>() == null)
                 player.AddComponent<PlayerIgnition>();
 
@@ -612,6 +619,7 @@ namespace CordonTools
             hud.radio = GameObject.Find("SM_RadioKarat_01")?.GetComponent<FieldRadio>();
             hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
+            hud.survival = player.GetComponent<SurvivalSystem>();
         }
 
         private static void EnsureWaterProps(StoveController stove)
@@ -1687,6 +1695,42 @@ namespace CordonTools
                 go.AddComponent<SaveSystem>();
             if (go.GetComponent<SleepFade>() == null)
                 go.AddComponent<SleepFade>();
+        }
+
+        private static void EnsureFood()
+        {
+            DestroyAll("SM_CanOfStew_01");
+            DestroyIfExists("SM_GrainBag_01");
+
+            // Three cans on the table, one on top of the gun safe.
+            var cans = new[]
+            {
+                new Vector3(-1.62f, 0.760f, -1.12f),
+                new Vector3(-0.62f, 0.760f, -1.16f),
+                new Vector3(-1.60f, 0.760f, -0.60f),
+                new Vector3(1.95f, 1.350f, 0.75f),
+            };
+
+            var rng = new System.Random(17);
+            foreach (var position in cans)
+            {
+                var can = InstantiateModel(
+                    "SM_CanOfStew_01.fbx", "SM_CanOfStew_01", position,
+                    Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
+                AddBoundsCollider(can);
+
+                var highlight = can.AddComponent<Highlightable>();
+                highlight.renderers = can.GetComponentsInChildren<Renderer>(true);
+                var food = can.AddComponent<FoodItem>();
+                food.highlight = highlight;
+                food.label = "Банка тушёнки";
+            }
+
+            // Sack of grain by the back wall: the base for hot meals later.
+            var bag = InstantiateModel(
+                "SM_GrainBag_01.fbx", "SM_GrainBag_01",
+                new Vector3(0.30f, 0f, 1.95f), Quaternion.Euler(0f, 24f, 0f));
+            AddBoundsCollider(bag);
         }
 
         private static void EnsureThermalZone(StoveController stove)
