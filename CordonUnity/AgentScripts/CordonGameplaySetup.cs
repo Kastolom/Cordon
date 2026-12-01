@@ -1264,19 +1264,19 @@ namespace CordonTools
             var bench = InstantiateModel(
                 "SM_Workbench_01.fbx", "SM_Workbench_01",
                 new Vector3(6.02f, 0.04f, -4.20f),
-                Quaternion.Euler(0f, -90f, 0f));
+                Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(bench);
 
             var vise = InstantiateModel(
                 "SM_Vise_01.fbx", "SM_Vise_01",
                 new Vector3(5.95f, 0.94f, -4.90f),
-                Quaternion.Euler(0f, -90f, 0f));
+                Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(vise);
 
             var wheel = InstantiateModel(
                 "SM_GrindingWheel_01.fbx", "SM_GrindingWheel_01",
                 new Vector3(5.95f, 0.94f, -3.65f),
-                Quaternion.Euler(0f, -90f, 0f));
+                Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(wheel);
 
             // Packed path from the porch to the shed doorway.
