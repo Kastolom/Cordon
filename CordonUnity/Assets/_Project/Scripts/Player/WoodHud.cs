@@ -140,6 +140,11 @@ namespace Cordon.Player
             {
                 hintLine = "Ведро в руках: E у сугроба — набрать снег, E у плиты — поставить";
             }
+            else if (interaction != null && interaction.Current is Bucket focusedBucket &&
+                     focusedBucket.onPlate && focusedBucket.HasWater)
+            {
+                hintLine = "Ведро на плите: E — выпить · R — взять в руки";
+            }
             else if (interaction != null && interaction.Current is DeadfallStation deadfall)
             {
                 hintLine = deadfall.Describe();

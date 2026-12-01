@@ -9,7 +9,7 @@ namespace Cordon.WorldObjects
     /// let the heat melt it, then drink. On a hot plate the water boils away.
     /// The player carries it invisibly (prototype, no rig yet).
     /// </summary>
-    public class Bucket : MonoBehaviour, IInteractable
+    public class Bucket : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         [Header("References")]
         public StoveController stove;
@@ -42,6 +42,9 @@ namespace Cordon.WorldObjects
         public bool CanInteract => !held;
         public bool IsHold => false;
         public float HoldDuration => 0f;
+
+        /// <summary>The bucket can be picked up with R when it is not in hand.</summary>
+        public bool CanSecondary => !held;
 
         public bool HasWater => water > 0.001f;
         public bool HasSnow => snow > 0.001f;
@@ -97,6 +100,18 @@ namespace Cordon.WorldObjects
         public void OnHoldComplete(InteractionSystem source)
         {
             // Tap-only.
+        }
+
+        /// <summary>
+        /// R takes the bucket even when it stands on the plate with water, so it
+        /// can be carried to the pot; E keeps drinking from the plate.
+        /// </summary>
+        public void SecondaryInteract(InteractionSystem source)
+        {
+            if (held)
+                return;
+
+            PickUp();
         }
 
         public void PickUp()
