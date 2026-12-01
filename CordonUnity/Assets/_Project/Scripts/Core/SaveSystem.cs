@@ -238,7 +238,7 @@ namespace Cordon.Core
                 data.radio.volume = radio.volume;
             }
 
-            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsSortMode.None))
+            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsInactive.Exclude))
             {
                 if (door.gameObject.name.IndexOf("Gate", StringComparison.Ordinal) >= 0)
                     data.doors.gate = door.open;
@@ -247,7 +247,7 @@ namespace Cordon.Core
             }
 
             var chunks = new List<SaveData.GroundChunk>();
-            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsSortMode.None))
+            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsInactive.Exclude))
             {
                 if (!pickup.gameObject.activeSelf || pickup.gameObject.name != ChunkName)
                     continue;
@@ -330,7 +330,7 @@ namespace Cordon.Core
             if (deadfall != null)
                 deadfall.Restore(data.deadfall.chunksLeft);
 
-            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsSortMode.None))
+            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsInactive.Exclude))
             {
                 bool open = door.gameObject.name.IndexOf("Gate", StringComparison.Ordinal) >= 0
                     ? data.doors.gate
@@ -345,7 +345,7 @@ namespace Cordon.Core
         /// <summary>Recreate the chunks that were lying on the snow.</summary>
         private void RestoreChunks(SaveData data, DeadfallStation deadfall)
         {
-            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsSortMode.None))
+            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsInactive.Exclude))
             {
                 if (pickup.gameObject.name == ChunkName)
                     Destroy(pickup.gameObject);
