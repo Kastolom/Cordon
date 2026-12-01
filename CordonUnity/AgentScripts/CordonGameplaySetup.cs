@@ -385,6 +385,16 @@ namespace CordonTools
                 footsteps = player.AddComponent<Footsteps>();
             footsteps.movement = fpc;
 
+            var tracks = player.GetComponent<SnowTracks>();
+            if (tracks == null)
+                tracks = player.AddComponent<SnowTracks>();
+            tracks.footsteps = footsteps;
+
+            var breath = player.GetComponent<BreathVapor>();
+            if (breath == null)
+                breath = player.AddComponent<BreathVapor>();
+            breath.weather = weather;
+
             var crosshair = player.GetComponent<Crosshair>();
             if (crosshair == null)
                 crosshair = player.AddComponent<Crosshair>();
