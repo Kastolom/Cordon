@@ -177,9 +177,11 @@ namespace Cordon.Core
                 {
                     data.player.hasAxe = hands.hasAxe;
                     data.player.hasSaw = hands.hasSaw;
+                    data.player.hasKnife = hands.hasKnife;
                     data.player.held = (int)hands.held;
                     data.player.count = hands.count;
                     data.player.grain = hands.grain;
+                    data.player.meat = hands.meat;
                 }
 
                 var ignition = player.GetComponent<PlayerIgnition>();
@@ -287,7 +289,25 @@ namespace Cordon.Core
                 data.pot.grain = pot.grain;
                 data.pot.porridge = pot.porridge;
                 data.pot.progress = pot.cookProgress;
+                data.pot.meat = pot.meat;
+                data.pot.meatCooked = pot.meatCooked;
+                data.pot.meatProgress = pot.meatProgress;
             }
+
+            var snares = FindObjectsByType<SnareTrap>(FindObjectsInactive.Exclude);
+            System.Array.Sort(snares, (a, b) =>
+                string.CompareOrdinal(a.gameObject.name, b.gameObject.name));
+            var snareStates = new System.Collections.Generic.List<SaveData.SnareState>();
+            foreach (var snare in snares)
+            {
+                snareStates.Add(new SaveData.SnareState
+                {
+                    armed = snare.armed,
+                    secondsLeft = snare.SecondsLeft,
+                    caught = snare.HasCatch,
+                });
+            }
+            data.snares = snareStates.ToArray();
 
             return data;
         }
@@ -361,7 +381,22 @@ namespace Cordon.Core
                     data.pot.water,
                     data.pot.grain,
                     data.pot.porridge,
-                    data.pot.progress);
+                    data.pot.progress,
+                    data.pot.meat,
+                    data.pot.meatCooked,
+                    data.pot.meatProgress);
+            }
+
+            if (data.snares != null)
+            {
+                var snares = FindObjectsByType<SnareTrap>(FindObjectsInactive.Exclude);
+                System.Array.Sort(snares, (a, b) =>
+                    string.CompareOrdinal(a.gameObject.name, b.gameObject.name));
+                for (int i = 0; i < snares.Length && i < data.snares.Length; i++)
+                {
+                    var state = data.snares[i];
+                    snares[i].Restore(state.armed, state.secondsLeft, state.caught);
+                }
             }
 
             foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsInactive.Exclude))
@@ -412,7 +447,9 @@ namespace Cordon.Core
                     data.player.count,
                     data.player.hasAxe,
                     data.player.hasSaw,
-                    data.player.grain);
+                    data.player.grain,
+                    data.player.hasKnife,
+                    data.player.meat);
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)

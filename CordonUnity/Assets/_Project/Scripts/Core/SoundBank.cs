@@ -78,6 +78,10 @@ namespace Cordon.Core
 
         public static AudioClip Grind => Get("grind", BuildGrind);
 
+        public static AudioClip Slice => Get("slice", BuildSlice);
+
+        public static AudioClip SnareSnap => Get("snare", BuildSnareSnap);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -534,6 +538,51 @@ namespace Cordon.Core
             }
 
             return Make("Grind", data);
+        }
+
+        private static AudioClip BuildSlice()
+        {
+            const float seconds = 0.35f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2001);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                // A quick cut: bright noise burst with a wet low thump.
+                float env = Mathf.Clamp01(norm / 0.05f) * Mathf.Exp(-norm * 7f);
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.35f;
+                float thump = Mathf.Sin(2f * Mathf.PI * 90f * t) * Mathf.Exp(-norm * 8f);
+                data[i] = (lp * 0.8f + thump * 0.4f) * env;
+            }
+
+            return Make("Slice", data);
+        }
+
+        private static AudioClip BuildSnareSnap()
+        {
+            const float seconds = 0.18f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2101);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.6f;
+                float crack = lp * Mathf.Exp(-norm * 24f);
+                float tick = Mathf.Sin(2f * Mathf.PI * 900f * t) * Mathf.Exp(-norm * 16f) * 0.35f;
+                data[i] = (crack + tick) * 0.8f;
+            }
+
+            return Make("SnareSnap", data);
         }
     }
 }
