@@ -196,6 +196,13 @@ namespace Cordon.Core
                     data.player.satiety = survival.satiety;
                     data.player.thirst = survival.thirst;
                 }
+
+                var wear = player.GetComponent<ToolWear>();
+                if (wear != null)
+                {
+                    data.player.axeSharpness = wear.axeSharpness;
+                    data.player.sawSharpness = wear.sawSharpness;
+                }
             }
 
             var stove = FindAnyObjectByType<StoveController>();
@@ -418,6 +425,10 @@ namespace Cordon.Core
             var survival = player.GetComponent<SurvivalSystem>();
             if (survival != null)
                 survival.Restore(data.player.satiety, data.player.thirst);
+
+            var wear = player.GetComponent<ToolWear>();
+            if (wear != null)
+                wear.Restore(data.player.axeSharpness, data.player.sawSharpness);
 
             var controller = player.GetComponent<FirstPersonController>();
             if (controller != null)

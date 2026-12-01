@@ -20,6 +20,7 @@ namespace Cordon.Player
         public TimeAndWeatherSystem clock;
         public InteractionSystem interaction;
         public SurvivalSystem survival;
+        public ToolWear toolWear;
         public bool visible = true;
 
         private GUIStyle label;
@@ -85,6 +86,12 @@ namespace Cordon.Player
                 : "сытость " + Mathf.RoundToInt(survival.satiety * 100f) + "%" +
                   " · жажда " + Mathf.RoundToInt(survival.thirst * 100f) + "%" +
                   (survival.IsStarving ? " · истощение" : "");
+
+            if (toolWear != null)
+            {
+                survivalLine += " · колун " + Mathf.RoundToInt(toolWear.axeSharpness * 100f) +
+                                "% · пила " + Mathf.RoundToInt(toolWear.sawSharpness * 100f) + "%";
+            }
 
             string rackLine = rack == null
                 ? "дровница: ?"

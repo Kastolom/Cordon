@@ -26,7 +26,8 @@ namespace Cordon.WorldObjects
 
         public bool CanInteract => true;
         public bool IsHold => true;
-        public float HoldDuration => sawSeconds;
+        public float HoldDuration =>
+            sawSeconds * (ToolWear.Instance != null ? ToolWear.Instance.SawTimeFactor : 1f);
 
         private void Start()
         {
@@ -104,8 +105,20 @@ namespace Cordon.WorldObjects
                 return;
             }
 
+            var wear = ToolWear.Instance;
+            if (wear != null && !wear.SawUsable)
+            {
+                Debug.Log("Пила не берёт — затупилась, нужна заточка на точиле.");
+                return;
+            }
+
             if (audioSource != null && rasp != null)
+            {
+                audioSource.pitch = wear != null
+                    ? Mathf.Lerp(0.85f, 1.05f, wear.sawSharpness)
+                    : 1f;
                 audioSource.PlayOneShot(rasp, 0.8f);
+            }
 
             if (chunksLeft > 2)
             {
@@ -123,6 +136,7 @@ namespace Cordon.WorldObjects
                 Debug.Log("Ствол распилен: последние 2 чурбака на снегу.");
             }
 
+            wear?.WearSaw();
             Sync();
         }
 

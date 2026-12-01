@@ -54,11 +54,29 @@ namespace Cordon.WorldObjects
                 return;
             }
 
+            var wear = ToolWear.Instance;
+            if (wear != null && !wear.AxeUsable)
+            {
+                Debug.Log("Колун совсем затупился — наточите на точиле в сарае.");
+                return;
+            }
+
+            int logs = wear != null ? wear.ChopYield : logsPerChunk;
             hands.Take(WoodKind.Chunk, 1);
-            hands.Add(WoodKind.WetLog, logsPerChunk);
+            hands.Add(WoodKind.WetLog, logs);
+
             if (audioSource != null && knock != null)
+            {
+                audioSource.pitch = wear != null
+                    ? Mathf.Lerp(0.80f, 1.05f, wear.axeSharpness)
+                    : 1f;
                 audioSource.PlayOneShot(knock, 0.9f);
-            Debug.Log("Чурбак расколот на " + logsPerChunk + " полена.");
+            }
+
+            wear?.WearAxe();
+            Debug.Log(logs < logsPerChunk
+                ? "Колун тупой: чурбак дал одно полено."
+                : "Чурбак расколот на " + logs + " полена.");
         }
 
         public void OnHoldComplete(InteractionSystem source)

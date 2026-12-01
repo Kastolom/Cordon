@@ -39,6 +39,8 @@ namespace Cordon.Core
             public float satiety = 1f;
             public float thirst = 1f;
             public int grain;
+            public float axeSharpness = 1f;
+            public float sawSharpness = 1f;
         }
 
         [Serializable]
