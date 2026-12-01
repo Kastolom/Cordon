@@ -76,6 +76,8 @@ namespace Cordon.Core
 
         public static AudioClip GrainRustle => Get("rustle", BuildRustle);
 
+        public static AudioClip Grind => Get("grind", BuildGrind);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -506,6 +508,32 @@ namespace Cordon.Core
             }
 
             return Make("GrainRustle", data);
+        }
+
+        private static AudioClip BuildGrind()
+        {
+            const float seconds = 1.2f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1901);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm));
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.45f;
+                float wobble = 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Mathf.PI * 11f * t));
+                float ring = Mathf.Sin(2f * Mathf.PI * 1850f * t) *
+                             Mathf.Exp(-norm * 2f) * 0.06f;
+
+                data[i] = (lp * wobble * 0.60f + ring) * env;
+            }
+
+            return Make("Grind", data);
         }
     }
 }
