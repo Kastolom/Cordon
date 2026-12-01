@@ -1,17 +1,22 @@
 using Cordon.Core;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Cordon.World
 {
     /// <summary>
     /// Drives the sun and the moon from the clock. The sun follows a continuous
     /// arc (it never teleports at sunrise or sunset), twilight is a smooth
-    /// blend, and the moon comes up after dusk with soft blue light.
+    /// blend, and the moon comes up after dusk with soft blue light. Weather
+    /// owns the sky tint, fog colour and ambient scale; the sun disc only shows
+    /// through clear skies.
     /// </summary>
     public class SunCycle : MonoBehaviour
     {
         [Header("Sun")]
         public Light sun;
+        public Transform sunDisc;
+        public float sunDistance = 64f;
         public float sunriseHour = 9f;
         public float sunsetHour = 15f;
         public float maxIntensity = 1.35f;
@@ -31,18 +36,12 @@ namespace Cordon.World
         public Color nightAmbient = new Color(0.07f, 0.08f, 0.12f);
 
         [Header("Sky")]
-        public Color daySkyTint = new Color(0.50f, 0.60f, 0.78f);
         public Color nightSkyTint = new Color(0.05f, 0.07f, 0.14f);
-        [Tooltip("Sky is pulled toward this flat grey while the weather blocks the sun.")]
-        public Color weatherSkyColor = new Color(0.52f, 0.55f, 0.60f);
         public float dayExposure = 1.2f;
         public float nightExposure = 0.12f;
 
         [Header("Fog")]
-        public Color dayFogColor = new Color(0.24f, 0.29f, 0.36f);
         public Color nightFogColor = new Color(0.03f, 0.04f, 0.06f);
-        [Tooltip("Fog is pulled toward this pale grey while the weather blocks the sun.")]
-        public Color weatherFogColor = new Color(0.60f, 0.64f, 0.70f);
 
         private Material runtimeSky;
 
@@ -54,6 +53,9 @@ namespace Cordon.World
                 runtimeSky = new Material(RenderSettings.skybox);
                 RenderSettings.skybox = runtimeSky;
             }
+
+            if (sunDisc == null && sun != null)
+                sunDisc = CreateSunDisc();
         }
 
         private void Update()
@@ -80,6 +82,8 @@ namespace Cordon.World
                 sun.intensity = maxIntensity * daylight * clock.SunFactor;
                 sun.color = Color.Lerp(duskColor, dayColor, Mathf.Clamp01(daylight * 1.6f));
             }
+
+            UpdateSunDisc(clock, daylight);
 
             // Night factor: 1 outside the day, 0 during the day, smooth twilight
             // of about an hour of game time on each side.
@@ -130,22 +134,16 @@ namespace Cordon.World
             }
 
             RenderSettings.ambientLight = Color.Lerp(dayAmbient, nightAmbient, night);
-            RenderSettings.ambientIntensity = Mathf.Lerp(0.90f, 0.55f, night);
+            RenderSettings.ambientIntensity =
+                Mathf.Lerp(0.90f, 0.55f, night) * clock.AmbientScale;
 
-            // Dense weather fogs the air and washes the colour toward a pale grey;
-            // at night the haze stays dark so the forest does not glow.
+            // Weather owns the fog thickness and colour; night darkens it.
             RenderSettings.fogDensity = clock.FogDensity;
-            float haze = Mathf.Clamp01(1f - clock.SunFactor);
-            Color fog = Color.Lerp(dayFogColor, nightFogColor, night);
-            fog = Color.Lerp(fog, weatherFogColor,
-                haze * 0.55f * Mathf.Lerp(1f, 0.20f, night));
-            RenderSettings.fogColor = fog;
+            RenderSettings.fogColor = Color.Lerp(clock.FogColor, nightFogColor, night);
 
             if (runtimeSky != null)
             {
-                Color skyTint = Color.Lerp(daySkyTint, nightSkyTint, night);
-                skyTint = Color.Lerp(skyTint, weatherSkyColor,
-                    haze * 0.50f * Mathf.Lerp(1f, 0.15f, night));
+                Color skyTint = Color.Lerp(clock.SkyTint, nightSkyTint, night * 0.85f);
 
                 if (runtimeSky.HasProperty("_SkyTint"))
                     runtimeSky.SetColor("_SkyTint", skyTint);
@@ -155,8 +153,57 @@ namespace Cordon.World
                 if (runtimeSky.HasProperty("_Exposure"))
                     runtimeSky.SetFloat("_Exposure",
                         Mathf.Lerp(dayExposure, nightExposure, night) *
-                        Mathf.Lerp(1f, 0.75f, haze));
+                        Mathf.Lerp(0.70f, 1f, clock.SunFactor));
             }
+        }
+
+        private void UpdateSunDisc(TimeAndWeatherSystem clock, float daylight)
+        {
+            if (sunDisc == null || sun == null)
+                return;
+
+            // The disc appears only when the sun actually punches through.
+            bool show = clock.SunFactor > 0.65f && daylight > 0.08f;
+            if (sunDisc.gameObject.activeSelf != show)
+                sunDisc.gameObject.SetActive(show);
+            if (!show)
+                return;
+
+            sunDisc.position = -sun.transform.forward * sunDistance;
+            float scale = Mathf.Lerp(2.2f, 2.8f, clock.SunFactor);
+            sunDisc.localScale = Vector3.one * scale;
+        }
+
+        private static Transform CreateSunDisc()
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "SunDisc";
+
+            var collider = go.GetComponent<Collider>();
+            if (collider != null)
+                Destroy(collider);
+
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (shader == null)
+                    shader = Shader.Find("Sprites/Default");
+
+                var material = new Material(shader);
+                material.name = "Mat_SunDisc";
+                var glow = new Color(1.6f, 1.5f, 1.25f);
+                if (material.HasProperty("_BaseColor"))
+                    material.SetColor("_BaseColor", glow);
+                material.color = glow;
+
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+
+            go.transform.localScale = Vector3.one * 2.6f;
+            return go.transform;
         }
     }
 }

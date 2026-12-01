@@ -46,7 +46,7 @@ namespace Cordon.Player
             if (timer > 0f)
                 return;
 
-            float storm = weather != null ? weather.SnowfallIntensity : 0f;
+            float storm = weather != null ? weather.Harshness : 0f;
             timer = Mathf.Lerp(maxInterval, minInterval, storm) * Random.Range(0.9f, 1.1f);
             puff.Emit(6 + Mathf.RoundToInt(6f * storm));
         }

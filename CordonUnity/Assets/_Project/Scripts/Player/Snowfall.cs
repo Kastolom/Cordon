@@ -4,89 +4,349 @@ using UnityEngine;
 namespace Cordon.Player
 {
     /// <summary>
-    /// Snowfall around the player, driven by the weather system. The particles
-    /// live in world space inside a box that follows the player, so walking does
-    /// not drag the flakes along. Indoors the emission stops.
+    /// Layered snowfall around the player, driven by the weather system.
+    /// Four particle layers make the states read differently: slow thick flakes,
+    /// a close camera veil, low fast spindrift and sleet. The particles live in
+    /// world space inside boxes that follow the player, so walking does not drag
+    /// the flakes along. Indoors every layer stops and clears.
     /// </summary>
     public class Snowfall : MonoBehaviour
     {
         public TimeAndWeatherSystem weather;
-        public float baseRate = 30f;
-        public float stormRate = 900f;
-        [Tooltip("Height the emitter box keeps above the player.")]
-        public float boxHeight = 7f;
-        public Vector3 boxSize = new Vector3(24f, 12f, 24f);
+        [Tooltip("Height of the eye above the player origin, used by the close veil.")]
+        public float eyeHeight = 1.65f;
 
-        private ParticleSystem particles;
-        private ParticleSystem.EmissionModule emission;
-        private ParticleSystem.VelocityOverLifetimeModule velocity;
+        private sealed class Layer
+        {
+            public ParticleSystem system;
+            public ParticleSystem.MainModule main;
+            public ParticleSystem.EmissionModule emission;
+            public ParticleSystem.VelocityOverLifetimeModule velocity;
+            public ParticleSystem.ShapeModule shape;
+            public ParticleSystemRenderer renderer;
+            public Transform transform;
+        }
+
+        private struct StateLook
+        {
+            public float skyRate;
+            public float skySizeMin;
+            public float skySizeMax;
+            public float skyLifeMin;
+            public float skyLifeMax;
+            public float fall;
+            public float drift;
+            public Vector3 box;
+            public float veilRate;
+            public float spindriftRate;
+            public float sleetRate;
+            public float fogRate;
+        }
+
+        private Layer sky;
+        private Layer veil;
+        private Layer spindrift;
+        private Layer sleet;
+        private Layer fogBanks;
         private ThermoregulationSystem thermo;
+        private WeatherState lastState = (WeatherState)(-1);
+        private bool lastInside;
+        private StateLook look;
 
         private void Awake()
         {
             thermo = GetComponent<ThermoregulationSystem>();
 
-            var go = new GameObject("SnowfallParticles");
-            go.transform.SetParent(transform, false);
+            sky = CreateLayer(
+                "SnowSky", new Vector3(18f, 12f, 18f), 5000,
+                ParticleSystemRenderMode.Billboard,
+                new Color(0.95f, 0.97f, 1f, 0.90f), 0.40f,
+                0.02f, 0.05f, 8f, 12f, 1f);
 
-            particles = go.AddComponent<ParticleSystem>();
-            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            veil = CreateLayer(
+                "SnowVeil", new Vector3(6f, 6f, 6f), 900,
+                ParticleSystemRenderMode.Billboard,
+                new Color(0.95f, 0.97f, 1f, 0.55f), 0.50f,
+                0.05f, 0.14f, 1.8f, 3f, 1f);
 
-            var main = particles.main;
-            main.loop = true;
-            main.playOnAwake = true;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.maxParticles = 4000;
-            main.startSpeed = 0f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 10f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.038f);
-            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.gravityModifier = 0.02f;
+            spindrift = CreateLayer(
+                "SnowSpindrift", new Vector3(22f, 1.6f, 22f), 3000,
+                ParticleSystemRenderMode.Stretch,
+                new Color(0.86f, 0.90f, 0.96f, 0.45f), 0.30f,
+                0.03f, 0.07f, 2.5f, 4f, 3f);
 
-            var shape = particles.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = boxSize;
+            sleet = CreateLayer(
+                "SnowSleet", new Vector3(18f, 12f, 18f), 1200,
+                ParticleSystemRenderMode.Stretch,
+                new Color(0.80f, 0.86f, 0.94f, 0.40f), 0.18f,
+                0.012f, 0.024f, 1f, 1.8f, 4f);
 
-            emission = particles.emission;
-            emission.rateOverTime = 0f;
+            fogBanks = CreateLayer(
+                "SnowFogBanks", new Vector3(20f, 3f, 20f), 14,
+                ParticleSystemRenderMode.Billboard,
+                new Color(0.74f, 0.78f, 0.84f, 0.045f), 14f,
+                5f, 10f, 30f, 50f, 1f);
+        }
 
-            velocity = particles.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(0.6f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-1.1f);
-            velocity.z = new ParticleSystem.MinMaxCurve(0f);
-
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.minParticleSize = 0.005f;
-            renderer.maxParticleSize = 0.12f;
-            renderer.material = ParticleKit.UnlitMaterial("Mat_Snowfall", new Color(0.94f, 0.96f, 1f, 0.85f));
-
-            particles.Play();
+        private void Start()
+        {
+            if (weather == null)
+                weather = TimeAndWeatherSystem.Instance;
         }
 
         private void Update()
         {
-            if (particles == null)
+            if (weather == null)
+                weather = TimeAndWeatherSystem.Instance;
+            if (weather == null || sky == null)
                 return;
 
-            particles.transform.position = transform.position + Vector3.up * boxHeight;
+            if (weather.State != lastState)
+            {
+                lastState = weather.State;
+                look = Look(lastState);
+                ApplySkyLook();
+
+                // Fog banks live long; do not let them follow a clear sky.
+                if (lastState != WeatherState.Fog)
+                    fogBanks.system.Clear();
+            }
 
             bool inside = thermo != null && thermo.indoorStove != null;
-            float intensity = weather != null ? weather.SnowfallIntensity : 0f;
-            float rate = inside ? 0f : Mathf.Lerp(baseRate, stormRate, intensity);
-            emission.rateOverTime = rate;
+            if (inside != lastInside)
+            {
+                lastInside = inside;
+                if (inside)
+                    ClearAll();
+            }
 
-            float wind = weather != null ? weather.windSpeed : 0f;
-            float direction = weather != null ? weather.WindDirection : 0f;
-            float drift = wind * 0.32f;
-            float radians = direction * Mathf.Deg2Rad;
+            float gust = weather.WindGust;
+            float gustScale = 0.7f + 0.6f * gust;
+            float emissionScale = inside ? 0f : 1f;
+
+            Vector3 origin = transform.position;
+            sky.transform.position = origin + Vector3.up * 7f;
+            veil.transform.position = origin + Vector3.up * eyeHeight;
+            spindrift.transform.position = origin + Vector3.up * 0.8f;
+            sleet.transform.position = origin + Vector3.up * 7f;
+            fogBanks.transform.position = origin + Vector3.up * 2.5f;
+
+            SetRate(sky, look.skyRate * gustScale * emissionScale);
+            SetRate(veil, look.veilRate * gustScale * emissionScale);
+            SetRate(spindrift, look.spindriftRate * gustScale * emissionScale);
+            SetRate(sleet, look.sleetRate * emissionScale);
+            SetRate(fogBanks, look.fogRate * (0.8f + 0.4f * gust) * emissionScale);
+
+            float radians = weather.WindDirection * Mathf.Deg2Rad;
+            var horizontal = new Vector3(Mathf.Cos(radians), 0f, Mathf.Sin(radians));
+            float wind = weather.WindSpeed;
+
+            SetVelocity(
+                sky,
+                horizontal * (wind * look.drift * gustScale),
+                -look.fall);
+            SetVelocity(
+                veil,
+                horizontal * (wind * 1.35f * gustScale),
+                -0.85f);
+            SetVelocity(
+                spindrift,
+                horizontal * (wind * 1.05f * gustScale),
+                -0.18f);
+            SetVelocity(
+                sleet,
+                horizontal * (wind * 0.18f),
+                -6.0f);
+            SetVelocity(fogBanks, horizontal * 0.15f, 0f);
+        }
+
+        private static StateLook Look(WeatherState state)
+        {
+            switch (state)
+            {
+                case WeatherState.Overcast:
+                    return new StateLook
+                    {
+                        skyRate = 90f,
+                        skySizeMin = 0.015f,
+                        skySizeMax = 0.035f,
+                        skyLifeMin = 8f,
+                        skyLifeMax = 12f,
+                        fall = 0.9f,
+                        drift = 0.30f,
+                        box = new Vector3(20f, 12f, 20f),
+                    };
+                case WeatherState.Snowfall:
+                    return new StateLook
+                    {
+                        skyRate = 550f,
+                        skySizeMin = 0.025f,
+                        skySizeMax = 0.070f,
+                        skyLifeMin = 9f,
+                        skyLifeMax = 13f,
+                        fall = 0.8f,
+                        drift = 0.25f,
+                        box = new Vector3(18f, 12f, 18f),
+                        veilRate = 140f,
+                        spindriftRate = 80f,
+                    };
+                case WeatherState.BlowingSnow:
+                    return new StateLook
+                    {
+                        skyRate = 220f,
+                        skySizeMin = 0.015f,
+                        skySizeMax = 0.035f,
+                        skyLifeMin = 6f,
+                        skyLifeMax = 9f,
+                        fall = 1.1f,
+                        drift = 0.45f,
+                        box = new Vector3(16f, 10f, 16f),
+                        veilRate = 280f,
+                        spindriftRate = 700f,
+                    };
+                case WeatherState.Snowstorm:
+                    return new StateLook
+                    {
+                        skyRate = 700f,
+                        skySizeMin = 0.020f,
+                        skySizeMax = 0.055f,
+                        skyLifeMin = 5f,
+                        skyLifeMax = 8f,
+                        fall = 1.6f,
+                        drift = 0.60f,
+                        box = new Vector3(12f, 9f, 12f),
+                        veilRate = 380f,
+                        spindriftRate = 850f,
+                    };
+                case WeatherState.Fog:
+                    return new StateLook
+                    {
+                        box = new Vector3(18f, 12f, 18f),
+                        fogRate = 0.35f,
+                    };
+                case WeatherState.Thaw:
+                    return new StateLook
+                    {
+                        skyRate = 260f,
+                        skySizeMin = 0.015f,
+                        skySizeMax = 0.040f,
+                        skyLifeMin = 4f,
+                        skyLifeMax = 6f,
+                        fall = 2.5f,
+                        drift = 0.15f,
+                        box = new Vector3(18f, 12f, 18f),
+                        spindriftRate = 150f,
+                        sleetRate = 420f,
+                    };
+                default:
+                    return new StateLook
+                    {
+                        box = new Vector3(18f, 12f, 18f),
+                    };
+            }
+        }
+
+        private void ApplySkyLook()
+        {
+            sky.shape.scale = look.box;
+            sky.main.startSize = new ParticleSystem.MinMaxCurve(
+                look.skySizeMin, look.skySizeMax);
+            sky.main.startLifetime = new ParticleSystem.MinMaxCurve(
+                look.skyLifeMin, look.skyLifeMax);
+        }
+
+        private static void SetRate(Layer layer, float rate)
+        {
+            layer.emission.rateOverTime = rate;
+        }
+
+        private static void SetVelocity(Layer layer, Vector3 horizontal, float fall)
+        {
             // All three axes must share one curve mode, otherwise Unity spams
             // "Particle Velocity curves must all be in the same mode".
-            velocity.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(radians) * drift);
-            velocity.y = new ParticleSystem.MinMaxCurve(-1.10f);
-            velocity.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(radians) * drift);
+            var velocity = layer.velocity;
+            velocity.x = new ParticleSystem.MinMaxCurve(horizontal.x);
+            velocity.y = new ParticleSystem.MinMaxCurve(fall);
+            velocity.z = new ParticleSystem.MinMaxCurve(horizontal.z);
+        }
+
+        private void ClearAll()
+        {
+            sky.system.Clear();
+            veil.system.Clear();
+            spindrift.system.Clear();
+            sleet.system.Clear();
+            fogBanks.system.Clear();
+        }
+
+        private Layer CreateLayer(
+            string name,
+            Vector3 box,
+            int maxParticles,
+            ParticleSystemRenderMode mode,
+            Color color,
+            float maxParticleSize,
+            float sizeMin,
+            float sizeMax,
+            float lifeMin,
+            float lifeMax,
+            float lengthScale)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = system.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = maxParticles;
+            main.startSpeed = 0f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lifeMin, lifeMax);
+            main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.gravityModifier = 0f;
+
+            var shape = system.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = box;
+
+            var emission = system.emission;
+            emission.rateOverTime = 0f;
+
+            var velocity = system.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(0f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = mode;
+            renderer.minParticleSize = 0.004f;
+            renderer.maxParticleSize = maxParticleSize;
+            renderer.material = ParticleKit.UnlitMaterial("Mat_" + name, color);
+            if (mode == ParticleSystemRenderMode.Stretch)
+            {
+                renderer.lengthScale = lengthScale;
+                renderer.velocityScale = 0.06f;
+                renderer.cameraVelocityScale = 0.02f;
+            }
+
+            system.Play();
+
+            return new Layer
+            {
+                system = system,
+                main = main,
+                emission = emission,
+                velocity = velocity,
+                shape = shape,
+                renderer = renderer,
+                transform = go.transform,
+            };
         }
     }
 }

@@ -60,16 +60,22 @@ namespace Cordon.Player
                 weather = TimeAndWeatherSystem.Instance;
 
             float wind = weather != null ? weather.windSpeed : 0f;
-            float intensity = Mathf.InverseLerp(0.5f, 8f, wind);
+            float gust = weather != null ? weather.WindGust : 0f;
+            float intensity = Mathf.InverseLerp(0.5f, 14f, wind);
             bool inside = thermo != null && thermo.indoorStove != null;
 
-            float target = Mathf.Lerp(minVolume, maxVolume, intensity);
+            // The bed rises with the wind and swells on every gust; the storm
+            // is allowed to push well past the old 0.5 ceiling.
+            float target = Mathf.Lerp(minVolume, maxVolume * 1.7f, intensity);
+            target *= 0.80f + 0.35f * gust;
+            target = Mathf.Clamp01(target);
             if (inside)
                 target *= 0.35f;
 
             baseSource.volume = Mathf.MoveTowards(
-                baseSource.volume, target, Time.deltaTime * 0.25f);
-            baseSource.pitch = Mathf.Lerp(0.85f, 1.20f, intensity);
+                baseSource.volume, target, Time.deltaTime * 0.30f);
+            baseSource.pitch = Mathf.Lerp(0.80f, 1.35f, intensity) *
+                               (0.96f + 0.08f * gust);
 
             filter.enabled = inside;
             filter.cutoffFrequency = inside ? 480f : 22000f;
@@ -78,12 +84,20 @@ namespace Cordon.Player
             if (gustTimer > 0f)
                 return;
 
-            gustTimer = Random.Range(gustIntervalMin, gustIntervalMax);
+            float calmMin = Mathf.Min(gustIntervalMin, gustIntervalMax);
+            float calmMax = Mathf.Max(gustIntervalMin, gustIntervalMax);
+            gustTimer = Random.Range(
+                Mathf.Lerp(calmMin, 1.5f, intensity),
+                Mathf.Lerp(calmMax, 4f, intensity));
             if (inside)
                 return;
 
-            gustSource.pitch = Random.Range(0.88f, 1.06f);
-            gustSource.PlayOneShot(SoundBank.Wind, Mathf.Lerp(0.08f, 0.30f, intensity));
+            gustSource.pitch = Random.Range(
+                0.82f * (0.95f + 0.10f * gust),
+                1.10f);
+            gustSource.PlayOneShot(
+                SoundBank.Wind,
+                Mathf.Lerp(0.08f, 0.42f, intensity) * (0.85f + 0.30f * gust));
         }
     }
 }
