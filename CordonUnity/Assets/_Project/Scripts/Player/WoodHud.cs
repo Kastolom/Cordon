@@ -77,7 +77,8 @@ namespace Cordon.Player
                 : "руки: " + tools +
                   (hands.held == WoodKind.None
                       ? ""
-                      : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count);
+                      : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count) +
+                  (hands.grain > 0 ? " · крупа ×" + hands.grain : "");
 
             string survivalLine = survival == null
                 ? "сытость: ? · жажда: ?"
@@ -142,6 +143,14 @@ namespace Cordon.Player
             else if (interaction != null && interaction.Current is DeadfallStation deadfall)
             {
                 hintLine = deadfall.Describe();
+            }
+            else if (interaction != null && interaction.Current is Pot pot)
+            {
+                hintLine = pot.Describe();
+            }
+            else if (interaction != null && interaction.Current is GrainBag bag)
+            {
+                hintLine = bag.Describe();
             }
             else if (stove != null && stove.ashLevel > 0.7f)
             {

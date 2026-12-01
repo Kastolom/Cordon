@@ -22,6 +22,9 @@ namespace Cordon.Player
         public WoodKind held = WoodKind.None;
         public int count;
 
+        [Tooltip("Handfuls of grain carried for the pot.")]
+        [Range(0, 3)] public int grain;
+
         public event Action Changed;
 
         public bool Has(WoodKind kind, int amount = 1)
@@ -63,12 +66,32 @@ namespace Cordon.Player
         }
 
         /// <summary>Put the saved hands back and refresh the HUD.</summary>
-        public void Restore(WoodKind kind, int amount, bool axe, bool saw)
+        public void Restore(WoodKind kind, int amount, bool axe, bool saw, int grainCount)
         {
             held = amount > 0 ? kind : WoodKind.None;
             count = held == WoodKind.None ? 0 : Mathf.Max(1, amount);
             hasAxe = axe;
             hasSaw = saw;
+            grain = Mathf.Clamp(grainCount, 0, 3);
+            Changed?.Invoke();
+        }
+
+        public bool TakeGrain(int amount = 1)
+        {
+            if (grain < amount)
+                return false;
+
+            grain -= amount;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public void AddGrain(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            grain = Mathf.Clamp(grain + amount, 0, 3);
             Changed?.Invoke();
         }
 

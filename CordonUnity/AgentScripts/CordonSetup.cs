@@ -325,6 +325,11 @@ namespace CordonTools
                 new[] { "Mat_Burlap", "Mat_Rope" },
                 materials));
 
+            log.Add("pot: " + RemapModel(
+                ModelRoot + "/SM_Pot_01.fbx",
+                new[] { "Mat_CastIron", "Mat_Steel_Handle" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);

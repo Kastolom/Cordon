@@ -72,6 +72,10 @@ namespace Cordon.Core
 
         public static AudioClip Eat => Get("eat", BuildEat);
 
+        public static AudioClip Cooking => Get("cooking", BuildCooking);
+
+        public static AudioClip GrainRustle => Get("rustle", BuildRustle);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -442,6 +446,66 @@ namespace Cordon.Core
             }
 
             return Make("Eat", data);
+        }
+
+        private static AudioClip BuildCooking()
+        {
+            const float seconds = 3f;
+            const int fade = Rate / 4;
+            int count = Mathf.CeilToInt(seconds * Rate) + fade;
+            var data = new float[count];
+            var rng = new System.Random(1701);
+
+            // Quiet simmering bed.
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.04f;
+                data[i] = lp * 0.55f;
+            }
+
+            // Bubbles breaking on the surface.
+            for (int b = 0; b < 44; b++)
+            {
+                int start = rng.Next(0, count - Rate / 8);
+                float hz = 80f + (float)rng.NextDouble() * 130f;
+                float amp = 0.08f + (float)rng.NextDouble() * 0.22f;
+                int length = Rate / 28;
+                for (int j = 0; j < length; j++)
+                {
+                    float norm = (float)j / length;
+                    data[start + j] += Mathf.Sin(2f * Mathf.PI * hz * j / Rate) *
+                                       amp * Mathf.Exp(-norm * 4f);
+                }
+            }
+
+            return Make("Cooking", Loopify(data, fade));
+        }
+
+        private static AudioClip BuildRustle()
+        {
+            const float seconds = 0.55f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1801);
+
+            float hp = 0f;
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm));
+                float wobble = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * 9f * t);
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.55f;
+                hp = lp - hp * 0.2f;
+                data[i] = hp * wobble * env * 0.55f;
+            }
+
+            return Make("GrainRustle", data);
         }
     }
 }

@@ -76,6 +76,7 @@ namespace Cordon.WorldObjects
             var activeStove = stove != null ? stove : FindAnyObjectByType<StoveController>();
             var rack = FindAnyObjectByType<FirewoodRack>();
             var bucket = FindAnyObjectByType<Bucket>();
+            var pot = FindAnyObjectByType<Pot>();
             var lamp = FindAnyObjectByType<KeroseneLamp>();
             var radio = FindAnyObjectByType<FieldRadio>();
             var thermo = FindAnyObjectByType<ThermoregulationSystem>();
@@ -89,6 +90,7 @@ namespace Cordon.WorldObjects
                 activeStove?.Simulate(step);
                 rack?.Simulate(step);
                 bucket?.Simulate(step);
+                pot?.Simulate(step);
                 lamp?.Simulate(step);
                 radio?.Simulate(step);
                 survival?.Simulate(step);

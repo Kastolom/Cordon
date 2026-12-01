@@ -21,6 +21,7 @@ namespace Cordon.Core
         public LampState lamp = new LampState();
         public RadioState radio = new RadioState();
         public DeadfallState deadfall = new DeadfallState();
+        public PotState pot = new PotState();
         public DoorState doors = new DoorState();
         public GroundChunk[] chunks = new GroundChunk[0];
 
@@ -37,6 +38,7 @@ namespace Cordon.Core
             public int matches;
             public float satiety = 1f;
             public float thirst = 1f;
+            public int grain;
         }
 
         [Serializable]
@@ -106,6 +108,15 @@ namespace Cordon.Core
         public class DeadfallState
         {
             public int chunksLeft = 6;
+        }
+
+        [Serializable]
+        public class PotState
+        {
+            public float water;
+            public float grain;
+            public bool porridge;
+            public float progress;
         }
 
         [Serializable]

@@ -179,6 +179,7 @@ namespace Cordon.Core
                     data.player.hasSaw = hands.hasSaw;
                     data.player.held = (int)hands.held;
                     data.player.count = hands.count;
+                    data.player.grain = hands.grain;
                 }
 
                 var ignition = player.GetComponent<PlayerIgnition>();
@@ -272,6 +273,15 @@ namespace Cordon.Core
             if (deadfall != null)
                 data.deadfall.chunksLeft = deadfall.chunksLeft;
 
+            var pot = FindAnyObjectByType<Pot>();
+            if (pot != null)
+            {
+                data.pot.water = pot.water;
+                data.pot.grain = pot.grain;
+                data.pot.porridge = pot.porridge;
+                data.pot.progress = pot.cookProgress;
+            }
+
             return data;
         }
 
@@ -337,6 +347,16 @@ namespace Cordon.Core
             if (deadfall != null)
                 deadfall.Restore(data.deadfall.chunksLeft);
 
+            var pot = FindAnyObjectByType<Pot>();
+            if (pot != null)
+            {
+                pot.Restore(
+                    data.pot.water,
+                    data.pot.grain,
+                    data.pot.porridge,
+                    data.pot.progress);
+            }
+
             foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsInactive.Exclude))
             {
                 bool open = door.gameObject.name.IndexOf("Gate", StringComparison.Ordinal) >= 0
@@ -384,7 +404,8 @@ namespace Cordon.Core
                     (WoodKind)data.player.held,
                     data.player.count,
                     data.player.hasAxe,
-                    data.player.hasSaw);
+                    data.player.hasSaw,
+                    data.player.grain);
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)
