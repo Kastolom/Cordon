@@ -60,9 +60,20 @@ namespace Cordon.Player
                             " · " + clock.WeatherLabel;
             }
 
+            string tools = "";
+            if (hands != null)
+            {
+                if (hands.hasAxe)
+                    tools = "колун";
+                if (hands.hasSaw)
+                    tools = tools.Length > 0 ? tools + " + пила" : "пила";
+            }
+            if (tools.Length == 0)
+                tools = "—";
+
             string handLine = hands == null
                 ? "руки: ?"
-                : "руки: " + (hands.hasAxe ? "колун" : "—") +
+                : "руки: " + tools +
                   (hands.held == WoodKind.None
                       ? ""
                       : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count);
@@ -120,6 +131,10 @@ namespace Cordon.Player
             else if (bucket != null && bucket.held)
             {
                 hintLine = "Ведро в руках: E у сугроба — набрать снег, E у плиты — поставить";
+            }
+            else if (interaction != null && interaction.Current is DeadfallStation deadfall)
+            {
+                hintLine = deadfall.Describe();
             }
             else if (stove != null && stove.ashLevel > 0.7f)
             {

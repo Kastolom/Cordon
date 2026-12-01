@@ -439,14 +439,19 @@ namespace CordonTools
             DestroyIfExists("SM_Deadfall_01");
             DestroyAll("SM_WoodAxe_01");
 
-            // Bow saw standing on the floor, leaning on the back wall.
+            // Bow saw leans against the deadfall in the yard.
             var saw = InstantiateModel(
                 "SM_HandSaw_01.fbx",
                 "SM_HandSaw_01",
-                new Vector3(0.24f, 0f, 1.96f),
-                Quaternion.Euler(80f, 0f, 0f));
+                new Vector3(1.78f, 0f, -5.72f),
+                Quaternion.Euler(78f, 35f, 0f));
             PlaceOnFloor(saw);
             AddBoundsCollider(saw);
+
+            var sawHighlight = saw.AddComponent<Highlightable>();
+            sawHighlight.renderers = saw.GetComponentsInChildren<Renderer>(true);
+            var sawPickup = saw.AddComponent<HandSawPickup>();
+            sawPickup.highlight = sawHighlight;
 
             // Deadfall lies in the yard as the firewood source.
             var deadfall = InstantiateModel(
@@ -455,6 +460,11 @@ namespace CordonTools
                 new Vector3(0.90f, 0f, -6.30f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(deadfall);
+
+            var deadfallStation = deadfall.AddComponent<DeadfallStation>();
+            var deadfallHighlight = deadfall.AddComponent<Highlightable>();
+            deadfallHighlight.renderers = deadfall.GetComponentsInChildren<Renderer>(true);
+            deadfallStation.highlight = deadfallHighlight;
 
             // Axe resting on the chopping stump: handle on the floor, head on top.
             // The head centre sits half a head above the stump so the blade rests
@@ -495,14 +505,13 @@ namespace CordonTools
                 pickup.highlight = highlight;
             }
 
-            // Starting stack of bucks by the stump: three on the floor, one on top.
+            // Starting stack of bucks by the stump: two for the first fire,
+            // the rest are sawn off the deadfall in the yard.
             DestroyAll("WoodChunk");
             var spots = new[]
             {
                 (pos: new Vector3(-0.62f, 0f, 1.36f), yaw: 0f),
                 (pos: new Vector3(-0.43f, 0f, 1.36f), yaw: 2f),
-                (pos: new Vector3(-0.24f, 0f, 1.36f), yaw: -2f),
-                (pos: new Vector3(-0.525f, 0.151f, 1.355f), yaw: 8f),
             };
             foreach (var spot in spots)
             {

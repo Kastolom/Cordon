@@ -18,6 +18,7 @@ namespace Cordon.Player
     public class PlayerHands : MonoBehaviour
     {
         public bool hasAxe;
+        public bool hasSaw;
         public WoodKind held = WoodKind.None;
         public int count;
 
@@ -34,6 +35,15 @@ namespace Cordon.Player
                 return;
 
             hasAxe = true;
+            Changed?.Invoke();
+        }
+
+        public void PickSaw()
+        {
+            if (hasSaw)
+                return;
+
+            hasSaw = true;
             Changed?.Invoke();
         }
 
