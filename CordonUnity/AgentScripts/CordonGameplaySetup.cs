@@ -625,6 +625,7 @@ namespace CordonTools
         private static void EnsureWaterProps(StoveController stove)
         {
             DestroyIfExists("SM_Bucket_01");
+            DestroyIfExists("SM_Pot_01");
             DestroyIfExists("Snowdrift");
             DestroyIfExists("StovePlateAnchor");
 
@@ -653,6 +654,21 @@ namespace CordonTools
             var plate = plateGo.AddComponent<StovePlate>();
             plate.stove = stove;
             plate.bucket = bucket;
+
+            // Cast-iron pot on the right burner, next to the bucket.
+            var potGo = InstantiateModel(
+                "SM_Pot_01.fbx", "SM_Pot_01",
+                new Vector3(0.152f, 0.958f, -0.095f),
+                Quaternion.identity);
+            AddBoundsCollider(potGo);
+            var potHighlight = potGo.AddComponent<Highlightable>();
+            potHighlight.renderers = potGo.GetComponentsInChildren<Renderer>(true);
+            var pot = potGo.AddComponent<Pot>();
+            pot.stove = stove;
+            pot.bucket = bucket;
+            pot.highlight = potHighlight;
+            pot.lidOpenAngle = 65f;
+            pot.lid = potGo.transform.Find("Pot_Lid");
 
             // Snow drift by the door, until the exterior exists.
             var drift = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -1731,6 +1747,11 @@ namespace CordonTools
                 "SM_GrainBag_01.fbx", "SM_GrainBag_01",
                 new Vector3(0.30f, 0f, 1.95f), Quaternion.Euler(0f, 24f, 0f));
             AddBoundsCollider(bag);
+            var bagHighlight = bag.AddComponent<Highlightable>();
+            bagHighlight.renderers = bag.GetComponentsInChildren<Renderer>(true);
+            var grainBag = bag.AddComponent<GrainBag>();
+            grainBag.highlight = bagHighlight;
+            grainBag.portions = 4;
         }
 
         private static void EnsureThermalZone(StoveController stove)
