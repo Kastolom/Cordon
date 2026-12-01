@@ -58,22 +58,22 @@ namespace Cordon.Player
             thermo = GetComponent<ThermoregulationSystem>();
 
             sky = CreateLayer(
-                "SnowSky", new Vector3(18f, 12f, 18f), 5000,
+                "SnowSky", new Vector3(18f, 12f, 18f), 7000,
                 ParticleSystemRenderMode.Billboard,
-                new Color(0.95f, 0.97f, 1f, 0.90f), 0.40f,
+                new Color(0.95f, 0.97f, 1f, 0.90f), 0.50f,
                 0.02f, 0.05f, 8f, 12f, 1f);
 
             veil = CreateLayer(
-                "SnowVeil", new Vector3(6f, 6f, 6f), 900,
+                "SnowVeil", new Vector3(6f, 6f, 6f), 1200,
                 ParticleSystemRenderMode.Billboard,
                 new Color(0.95f, 0.97f, 1f, 0.55f), 0.50f,
-                0.05f, 0.14f, 1.8f, 3f, 1f);
+                0.06f, 0.16f, 1.8f, 3f, 1f);
 
             spindrift = CreateLayer(
-                "SnowSpindrift", new Vector3(22f, 1.6f, 22f), 3000,
+                "SnowSpindrift", new Vector3(22f, 1.6f, 22f), 4000,
                 ParticleSystemRenderMode.Stretch,
-                new Color(0.86f, 0.90f, 0.96f, 0.45f), 0.30f,
-                0.03f, 0.07f, 2.5f, 4f, 3f);
+                new Color(0.86f, 0.90f, 0.96f, 0.55f), 0.35f,
+                0.04f, 0.09f, 2.5f, 4f, 4f);
 
             sleet = CreateLayer(
                 "SnowSleet", new Vector3(18f, 12f, 18f), 1200,
@@ -167,9 +167,9 @@ namespace Cordon.Player
                 case WeatherState.Overcast:
                     return new StateLook
                     {
-                        skyRate = 90f,
-                        skySizeMin = 0.015f,
-                        skySizeMax = 0.035f,
+                        skyRate = 120f,
+                        skySizeMin = 0.020f,
+                        skySizeMax = 0.045f,
                         skyLifeMin = 8f,
                         skyLifeMax = 12f,
                         fall = 0.9f,
@@ -179,44 +179,44 @@ namespace Cordon.Player
                 case WeatherState.Snowfall:
                     return new StateLook
                     {
-                        skyRate = 550f,
-                        skySizeMin = 0.025f,
-                        skySizeMax = 0.070f,
-                        skyLifeMin = 9f,
-                        skyLifeMax = 13f,
+                        skyRate = 850f,
+                        skySizeMin = 0.030f,
+                        skySizeMax = 0.100f,
+                        skyLifeMin = 11f,
+                        skyLifeMax = 15f,
                         fall = 0.8f,
                         drift = 0.25f,
                         box = new Vector3(18f, 12f, 18f),
-                        veilRate = 140f,
-                        spindriftRate = 80f,
+                        veilRate = 180f,
+                        spindriftRate = 120f,
                     };
                 case WeatherState.BlowingSnow:
                     return new StateLook
                     {
-                        skyRate = 220f,
-                        skySizeMin = 0.015f,
-                        skySizeMax = 0.035f,
+                        skyRate = 300f,
+                        skySizeMin = 0.020f,
+                        skySizeMax = 0.045f,
                         skyLifeMin = 6f,
                         skyLifeMax = 9f,
                         fall = 1.1f,
                         drift = 0.45f,
                         box = new Vector3(16f, 10f, 16f),
-                        veilRate = 280f,
-                        spindriftRate = 700f,
+                        veilRate = 350f,
+                        spindriftRate = 1200f,
                     };
                 case WeatherState.Snowstorm:
                     return new StateLook
                     {
-                        skyRate = 700f,
-                        skySizeMin = 0.020f,
-                        skySizeMax = 0.055f,
+                        skyRate = 1000f,
+                        skySizeMin = 0.025f,
+                        skySizeMax = 0.080f,
                         skyLifeMin = 5f,
                         skyLifeMax = 8f,
                         fall = 1.6f,
                         drift = 0.60f,
-                        box = new Vector3(12f, 9f, 12f),
-                        veilRate = 380f,
-                        spindriftRate = 850f,
+                        box = new Vector3(11f, 9f, 11f),
+                        veilRate = 500f,
+                        spindriftRate = 1100f,
                     };
                 case WeatherState.Fog:
                     return new StateLook
