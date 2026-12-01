@@ -367,6 +367,9 @@ namespace CordonTools
             survival.respawnPosition = new Vector3(1.0f, 0.05f, -0.6f);
             thermo.survival = survival;
 
+            if (player.GetComponent<ToolWear>() == null)
+                player.AddComponent<ToolWear>();
+
             if (player.GetComponent<PlayerIgnition>() == null)
                 player.AddComponent<PlayerIgnition>();
 
@@ -631,6 +634,7 @@ namespace CordonTools
             hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
             hud.survival = player.GetComponent<SurvivalSystem>();
+            hud.toolWear = player.GetComponent<ToolWear>();
         }
 
         private static void EnsureWaterProps(StoveController stove)
@@ -1288,6 +1292,10 @@ namespace CordonTools
                 new Vector3(5.95f, 0.94f, -3.65f),
                 Quaternion.Euler(0f, 90f, 0f));
             AddBoundsCollider(wheel);
+            var wheelHighlight = wheel.AddComponent<Highlightable>();
+            wheelHighlight.renderers = wheel.GetComponentsInChildren<Renderer>(true);
+            var grinder = wheel.AddComponent<GrindingWheel>();
+            grinder.highlight = wheelHighlight;
 
             // Packed path from the porch to the shed doorway.
             BuildPackedPath("ShedPath",
