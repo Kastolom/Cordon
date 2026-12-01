@@ -1,0 +1,116 @@
+using System;
+using UnityEngine;
+
+namespace Cordon.Core
+{
+    /// <summary>
+    /// One save slot. Everything is a plain serializable field so
+    /// <see cref="JsonUtility"/> can round-trip it without custom converters.
+    /// </summary>
+    [Serializable]
+    public class SaveData
+    {
+        public const int CurrentVersion = 1;
+
+        public int version = CurrentVersion;
+        public PlayerState player = new PlayerState();
+        public WorldState world = new WorldState();
+        public StoveState stove = new StoveState();
+        public RackState rack = new RackState();
+        public BucketState bucket = new BucketState();
+        public LampState lamp = new LampState();
+        public RadioState radio = new RadioState();
+        public DeadfallState deadfall = new DeadfallState();
+        public DoorState doors = new DoorState();
+        public GroundChunk[] chunks = new GroundChunk[0];
+
+        [Serializable]
+        public class PlayerState
+        {
+            public Vector3 position;
+            public float yaw;
+            public float bodyTemperature = 36.6f;
+            public bool hasAxe;
+            public bool hasSaw;
+            public int held;
+            public int count;
+            public int matches;
+        }
+
+        [Serializable]
+        public class WorldState
+        {
+            public float hour = 9f;
+            public int weather;
+            public float weatherSecondsLeft;
+        }
+
+        [Serializable]
+        public class StoveState
+        {
+            public bool isLit;
+            public int fuelLogs;
+            public float burnProgress;
+            public float fuelQuality = 1f;
+            public float ashLevel;
+            public float damperOpen = 1f;
+            public float ashpitOpen = 0.2f;
+            public float roomTemperature = -12f;
+        }
+
+        [Serializable]
+        public class RackState
+        {
+            public int stored;
+            public int drying;
+            public float drySecondsLeft;
+        }
+
+        [Serializable]
+        public class BucketState
+        {
+            public float snow;
+            public float water;
+            public float waterTemp = 18f;
+            public bool onPlate;
+        }
+
+        [Serializable]
+        public class LampState
+        {
+            public bool lit;
+            public float fuel = 1f;
+        }
+
+        [Serializable]
+        public class RadioState
+        {
+            public bool on;
+            public bool hasBattery;
+            public bool storedBattery;
+            public float battery;
+            public float tuning = 0.25f;
+            public float volume = 0.55f;
+        }
+
+        [Serializable]
+        public class DoorState
+        {
+            public bool cabin;
+            public bool gate;
+        }
+
+        [Serializable]
+        public class DeadfallState
+        {
+            public int chunksLeft = 6;
+        }
+
+        [Serializable]
+        public class GroundChunk
+        {
+            public Vector3 position;
+            public float yaw;
+        }
+    }
+}

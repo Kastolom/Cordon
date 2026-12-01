@@ -141,35 +141,59 @@ namespace Cordon.WorldObjects
 
         private void Update()
         {
-            if (onPlate && stove != null)
-            {
-                float heat = Mathf.Clamp01(stove.HeatOutput);
-                if (stove.IsLit && heat > 0.01f)
-                {
-                    if (HasSnow)
-                    {
-                        float melted = Mathf.Min(snow, heat * Time.deltaTime / meltSeconds);
-                        snow -= melted;
-                        water = Mathf.Min(1f, water + melted);
-                    }
-                    else if (HasWater && waterTemp >= 90f)
-                    {
-                        // Full melt on a hot plate: the water boils away.
-                        water = Mathf.Max(0f, water - heat * Time.deltaTime / boilSeconds);
-                    }
+            Simulate(Time.deltaTime);
+            UpdateContents();
+        }
 
-                    if (HasWater)
-                    {
-                        waterTemp = Mathf.MoveTowards(
-                            waterTemp, 96f, Time.deltaTime * 4f * heat);
-                    }
-                }
-                else
+        /// <summary>Melt, boil and cool step, shared by Update and sleeping.</summary>
+        public void Simulate(float seconds)
+        {
+            if (!onPlate || stove == null || seconds <= 0f)
+                return;
+
+            float heat = Mathf.Clamp01(stove.HeatOutput);
+            if (stove.IsLit && heat > 0.01f)
+            {
+                if (HasSnow)
                 {
-                    waterTemp = Mathf.MoveTowards(waterTemp, 18f, Time.deltaTime * 0.15f);
+                    float melted = Mathf.Min(snow, heat * seconds / meltSeconds);
+                    snow -= melted;
+                    water = Mathf.Min(1f, water + melted);
+                }
+                else if (HasWater && waterTemp >= 90f)
+                {
+                    // Full melt on a hot plate: the water boils away.
+                    water = Mathf.Max(0f, water - heat * seconds / boilSeconds);
+                }
+
+                if (HasWater)
+                {
+                    waterTemp = Mathf.MoveTowards(
+                        waterTemp, 96f, seconds * 4f * heat);
                 }
             }
+            else
+            {
+                waterTemp = Mathf.MoveTowards(waterTemp, 18f, seconds * 0.15f);
+            }
+        }
 
+        /// <summary>Put the saved bucket back: contents, temperature and place.</summary>
+        public void Restore(float snowAmount, float waterAmount, float temperature, bool onPlateNow)
+        {
+            snow = Mathf.Clamp01(snowAmount);
+            water = Mathf.Clamp01(waterAmount);
+            waterTemp = temperature;
+            held = false;
+
+            if (onPlateNow && plateAnchor != null)
+            {
+                PlaceOnPlate();
+                return;
+            }
+
+            onPlate = false;
+            SetVisible(true);
             UpdateContents();
         }
 

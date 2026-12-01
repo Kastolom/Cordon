@@ -193,6 +193,10 @@ namespace CordonTools
                 "Mat_RedAlcohol", null, null, null, null,
                 0f, 0.90f, Hex("#6B0405"));
 
+            // Furniture and cloth reuse the existing project materials.
+            materials["Mat_AgedWood"] = LoadMaterial("Mat_AgedWood");
+            materials["Mat_Burlap"] = LoadMaterial("Mat_Burlap");
+
             AssetDatabase.SaveAssets();
             log.Add("materials: " + string.Join(", ", materials.Keys));
 
@@ -254,6 +258,11 @@ namespace CordonTools
             log.Add("deadfall: " + RemapModel(
                 ModelRoot + "/SM_Deadfall_01.fbx",
                 new[] { "Mat_WeatheredWood", "Mat_BirchBark", "Mat_Snow", "Mat_SplitWood" },
+                materials));
+
+            log.Add("bunk: " + RemapModel(
+                ModelRoot + "/SM_Bunk_01.fbx",
+                new[] { "Mat_AgedWood", "Mat_Burlap" },
                 materials));
 
             AssetDatabase.SaveAssets();

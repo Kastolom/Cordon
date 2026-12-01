@@ -71,14 +71,26 @@ namespace Cordon.Core
 
         private void Update()
         {
-            if (!timeRunning || dayLengthSeconds <= 0f)
+            if (!timeRunning)
                 return;
 
-            currentHour += 24f / dayLengthSeconds * Time.deltaTime;
-            if (currentHour >= 24f)
+            Simulate(Time.deltaTime);
+        }
+
+        /// <summary>
+        /// Advance the clock, the weather timer and the blend by a given amount
+        /// of real seconds. Sleeping calls this in steps instead of jumping.
+        /// </summary>
+        public void Simulate(float seconds)
+        {
+            if (seconds <= 0f || dayLengthSeconds <= 0f)
+                return;
+
+            currentHour += 24f / dayLengthSeconds * seconds;
+            while (currentHour >= 24f)
                 currentHour -= 24f;
 
-            stateSecondsLeft -= Time.deltaTime;
+            stateSecondsLeft -= seconds;
             if (stateSecondsLeft <= 0f)
             {
                 var next = NextWeather(weather);
@@ -86,11 +98,21 @@ namespace Cordon.Core
                 stateSecondsLeft = Random.Range(minWeatherSeconds, maxWeatherSeconds);
             }
 
-            BlendWeather();
+            BlendWeather(seconds);
             ambientTemperature = TemperatureAt(currentHour) + weatherOffset;
-            windSpeed = Mathf.MoveTowards(windSpeed, targetWind, 2f * Time.deltaTime);
+            windSpeed = Mathf.MoveTowards(windSpeed, targetWind, 2f * seconds);
             snowfallIntensity = Mathf.MoveTowards(
-                snowfallIntensity, targetSnow, 0.5f * Time.deltaTime);
+                snowfallIntensity, targetSnow, 0.5f * seconds);
+        }
+
+        /// <summary>Put the clock and the weather into a saved state.</summary>
+        public void Restore(float hour, WeatherState state, float secondsLeft)
+        {
+            currentHour = Mathf.Repeat(hour, 24f);
+            ApplyWeather(state, instant: true);
+            stateSecondsLeft = Mathf.Clamp(
+                secondsLeft, 0f, Mathf.Max(minWeatherSeconds, maxWeatherSeconds));
+            ambientTemperature = TemperatureAt(currentHour) + weatherOffset;
         }
 
         /// <summary>Temperature of the daily curve, without the weather offset.</summary>
@@ -141,12 +163,12 @@ namespace Cordon.Core
             }
         }
 
-        private void BlendWeather()
+        private void BlendWeather(float seconds)
         {
             float step = weatherBlendSeconds > 0f
-                ? Time.deltaTime / weatherBlendSeconds
+                ? seconds / weatherBlendSeconds
                 : 1f;
-            weatherOffset = Mathf.Lerp(weatherOffset, targetOffset, step);
+            weatherOffset = Mathf.Lerp(weatherOffset, targetOffset, Mathf.Clamp01(step));
         }
 
         private static WeatherState NextWeather(WeatherState current)

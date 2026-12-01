@@ -62,6 +62,16 @@ namespace Cordon.Player
             Changed?.Invoke();
         }
 
+        /// <summary>Put the saved hands back and refresh the HUD.</summary>
+        public void Restore(WoodKind kind, int amount, bool axe, bool saw)
+        {
+            held = amount > 0 ? kind : WoodKind.None;
+            count = held == WoodKind.None ? 0 : Mathf.Max(1, amount);
+            hasAxe = axe;
+            hasSaw = saw;
+            Changed?.Invoke();
+        }
+
         public bool Take(WoodKind kind, int amount)
         {
             if (!Has(kind, amount))

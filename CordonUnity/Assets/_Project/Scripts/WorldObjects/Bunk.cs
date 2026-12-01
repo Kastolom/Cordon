@@ -1,0 +1,146 @@
+using System.Collections;
+using Cordon.Core;
+using Cordon.Player;
+using UnityEngine;
+
+namespace Cordon.WorldObjects
+{
+    /// <summary>
+    /// Bunk in the cabin: E sleeps until the morning. The night is not skipped
+    /// instantly — every system is stepped forward in real-time seconds, so the
+    /// stove burns down, the room cools, wet logs finish drying and the lamp
+    /// runs dry. Waking up in a cold cabin is the point of the wood supply.
+    /// </summary>
+    public class Bunk : MonoBehaviour, IInteractable
+    {
+        [Tooltip("Hour the player wakes up.")]
+        public float wakeHour = 7f;
+
+        [Header("Fade")]
+        public float fadeSeconds = 0.7f;
+        [Tooltip("Simulation step; smaller steps make the night smoother.")]
+        public float stepSeconds = 1f;
+
+        [Header("References")]
+        public StoveController stove;
+        public Highlightable highlight;
+
+        private bool sleeping;
+
+        public bool CanInteract => !sleeping;
+        public bool IsHold => false;
+        public float HoldDuration => 0f;
+
+        public void OnFocusEnter()
+        {
+            highlight?.SetHighlight(true);
+        }
+
+        public void OnFocusExit()
+        {
+            highlight?.SetHighlight(false);
+        }
+
+        public void Interact(InteractionSystem source)
+        {
+            if (sleeping)
+                return;
+
+            StartCoroutine(Sleep());
+        }
+
+        public void OnHoldComplete(InteractionSystem source)
+        {
+            // Tap-only.
+        }
+
+        public string Describe()
+        {
+            return "Топчан: E — спать до " + wakeHour.ToString("00") + ":00";
+        }
+
+        private IEnumerator Sleep()
+        {
+            sleeping = true;
+
+            var fade = SleepFade.Instance;
+            if (fade != null)
+                yield return fade.FadeTo(1f, fadeSeconds);
+
+            var clock = TimeAndWeatherSystem.Instance;
+            float hours = NightLength(clock);
+            float totalSeconds = clock != null && clock.dayLengthSeconds > 0f
+                ? hours * clock.dayLengthSeconds / 24f
+                : hours * 25f;
+
+            var activeStove = stove != null ? stove : FindAnyObjectByType<StoveController>();
+            var rack = FindAnyObjectByType<FirewoodRack>();
+            var bucket = FindAnyObjectByType<Bucket>();
+            var lamp = FindAnyObjectByType<KeroseneLamp>();
+            var radio = FindAnyObjectByType<FieldRadio>();
+            var thermo = FindAnyObjectByType<ThermoregulationSystem>();
+
+            float remaining = Mathf.Max(0f, totalSeconds);
+            while (remaining > 0f)
+            {
+                float step = Mathf.Min(Mathf.Max(0.05f, stepSeconds), remaining);
+                clock?.Simulate(step);
+                activeStove?.Simulate(step);
+                rack?.Simulate(step);
+                bucket?.Simulate(step);
+                lamp?.Simulate(step);
+                radio?.Simulate(step);
+                remaining -= step;
+            }
+
+            if (thermo != null)
+            {
+                float room = activeStove != null
+                    ? activeStove.RoomTemperature
+                    : clock != null ? clock.AmbientTemperature + 3f : -12f;
+
+                if (room >= 15f)
+                {
+                    // A warm sleep: the body recovers.
+                    thermo.bodyTemperature = Mathf.Max(thermo.bodyTemperature, 36.4f);
+                }
+                else
+                {
+                    // A cold night drains the body; the stove must outlast it.
+                    thermo.bodyTemperature = Mathf.Clamp(
+                        thermo.bodyTemperature - (15f - room) * 0.05f, 32f, 37f);
+                }
+            }
+
+            SaveSystem.Instance?.Save();
+
+            if (fade != null)
+            {
+                yield return new WaitForSeconds(0.2f);
+                yield return fade.FadeTo(0f, fadeSeconds);
+            }
+
+            var hud = FindAnyObjectByType<WoodHud>();
+            if (hud != null)
+            {
+                string report = "Проснулись в " + wakeHour.ToString("00") + ":00";
+                if (activeStove != null)
+                    report += " · в избе " + Mathf.RoundToInt(activeStove.RoomTemperature) + " °C";
+                if (thermo != null)
+                    report += " · тело " + Mathf.RoundToInt(thermo.bodyTemperature) + " °C";
+                hud.ShowSubtitle(report, 7f);
+            }
+
+            sleeping = false;
+        }
+
+        private float NightLength(TimeAndWeatherSystem clock)
+        {
+            if (clock == null)
+                return 10f;
+
+            float hour = Mathf.Repeat(clock.CurrentHour, 24f);
+            return hour < wakeHour ? wakeHour - hour : 24f - hour + wakeHour;
+        }
+    }
+}

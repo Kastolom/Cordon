@@ -135,19 +135,42 @@ namespace Cordon.WorldObjects
 
         private void Update()
         {
-            if (on && hasBattery)
-            {
-                battery -= Time.deltaTime / Mathf.Max(1f, batterySeconds);
-                if (battery <= 0f)
-                {
-                    battery = 0f;
-                    on = false;
-                    Debug.Log("Рация: батарея разрядилась.");
-                }
-            }
-
+            Simulate(Time.deltaTime);
             ApplyVolume();
             UpdateMessage();
+        }
+
+        /// <summary>Battery drain step, shared by Update and the sleep simulation.</summary>
+        public void Simulate(float seconds)
+        {
+            if (!on || !hasBattery || seconds <= 0f)
+                return;
+
+            battery -= seconds / Mathf.Max(1f, batterySeconds);
+            if (battery <= 0f)
+            {
+                battery = 0f;
+                on = false;
+                Debug.Log("Рация: батарея разрядилась.");
+            }
+        }
+
+        /// <summary>Put the saved radio back: power, battery and tuning.</summary>
+        public void Restore(
+            bool powered, bool batteryIn, bool batteryStored,
+            float charge, float knob, float level)
+        {
+            on = powered;
+            hasBattery = batteryIn;
+            storedBattery = batteryStored;
+            battery = Mathf.Clamp01(charge);
+            tuning = Mathf.Clamp01(knob);
+            volume = Mathf.Clamp01(level);
+
+            if (!hasBattery || battery <= 0.001f)
+                on = false;
+
+            ApplyVolume();
         }
 
         private void ApplyVolume()

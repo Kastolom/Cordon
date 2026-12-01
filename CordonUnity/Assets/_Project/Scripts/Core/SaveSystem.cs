@@ -1,0 +1,395 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Cordon.Player;
+using Cordon.WorldObjects;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Cordon.Core
+{
+    /// <summary>
+    /// Prototype save slot: JSON in <c>persistentDataPath/saves</c>, atomically
+    /// written through a temp file with a <c>.bak</c> copy of the previous slot.
+    /// Loads on scene start after every other system has run, saves on sleep and
+    /// (in a build only) on quit. F5 / F9 are debug shortcuts.
+    /// </summary>
+    [DefaultExecutionOrder(1000)]
+    public class SaveSystem : MonoBehaviour
+    {
+        public static SaveSystem Instance { get; private set; }
+
+        [Tooltip("Load the slot once the scene has started.")]
+        public bool loadOnStart = true;
+
+        [Tooltip("F5 saves, F9 loads.")]
+        public bool allowDebugKeys = true;
+
+        private const string SlotFile = "slot1.json";
+        private const string ChunkName = "WoodChunk";
+
+        public string SavePath =>
+            Path.Combine(Application.persistentDataPath, "saves", SlotFile);
+
+        public bool HasSave => File.Exists(SavePath);
+        public string LastMessage { get; private set; } = "";
+
+        private void Awake()
+        {
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            if (loadOnStart && HasSave)
+                Load();
+        }
+
+        private void Update()
+        {
+            if (!allowDebugKeys)
+                return;
+
+            var keyboard = Keyboard.current;
+            if (keyboard == null)
+                return;
+            if (keyboard.f5Key.wasPressedThisFrame)
+                Save();
+            else if (keyboard.f9Key.wasPressedThisFrame)
+                Load();
+        }
+
+        private void OnApplicationQuit()
+        {
+#if !UNITY_EDITOR
+            Save();
+#endif
+        }
+
+        public bool Save()
+        {
+            try
+            {
+                var data = Capture();
+                var directory = Path.GetDirectoryName(SavePath);
+                if (!string.IsNullOrEmpty(directory))
+                    Directory.CreateDirectory(directory);
+
+                string json = JsonUtility.ToJson(data, true);
+                string temp = SavePath + ".tmp";
+                File.WriteAllText(temp, json, Encoding.UTF8);
+
+                if (File.Exists(SavePath))
+                    File.Copy(SavePath, SavePath + ".bak", true);
+                File.Copy(temp, SavePath, true);
+                File.Delete(temp);
+
+                Toast("Игра сохранена");
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("Сейв: не удалось записать слот — " + e.Message);
+                Toast("Не удалось сохранить");
+                return false;
+            }
+        }
+
+        public bool Load()
+        {
+            if (!File.Exists(SavePath))
+            {
+                Toast("Сохранений нет");
+                return false;
+            }
+
+            if (TryApplyFile(SavePath))
+            {
+                Toast("Игра загружена");
+                return true;
+            }
+
+            string backup = SavePath + ".bak";
+            if (File.Exists(backup) && TryApplyFile(backup))
+            {
+                Toast("Слот был повреждён — загружена резервная копия");
+                return true;
+            }
+
+            Toast("Слот повреждён");
+            return false;
+        }
+
+        private bool TryApplyFile(string path)
+        {
+            try
+            {
+                string json = File.ReadAllText(path, Encoding.UTF8);
+                var data = JsonUtility.FromJson<SaveData>(json);
+                if (data == null || data.version != SaveData.CurrentVersion)
+                {
+                    Debug.LogWarning("Сейв: несовпадение версии или пустой файл " + path);
+                    return false;
+                }
+
+                Apply(data);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("Сейв: не удалось прочитать " + path + " — " + e.Message);
+                return false;
+            }
+        }
+
+        private SaveData Capture()
+        {
+            var data = new SaveData();
+
+            var clock = TimeAndWeatherSystem.Instance;
+            if (clock != null)
+            {
+                data.world.hour = clock.CurrentHour;
+                data.world.weather = (int)clock.weather;
+                data.world.weatherSecondsLeft = clock.WeatherSecondsLeft;
+            }
+
+            var player = GameObject.Find("Player");
+            if (player != null)
+            {
+                data.player.position = player.transform.position;
+                data.player.yaw = player.transform.eulerAngles.y;
+
+                var hands = player.GetComponent<PlayerHands>();
+                if (hands != null)
+                {
+                    data.player.hasAxe = hands.hasAxe;
+                    data.player.hasSaw = hands.hasSaw;
+                    data.player.held = (int)hands.held;
+                    data.player.count = hands.count;
+                }
+
+                var ignition = player.GetComponent<PlayerIgnition>();
+                if (ignition != null)
+                    data.player.matches = ignition.matches;
+
+                var thermo = player.GetComponent<ThermoregulationSystem>();
+                if (thermo != null)
+                    data.player.bodyTemperature = thermo.bodyTemperature;
+            }
+
+            var stove = FindAnyObjectByType<StoveController>();
+            if (stove != null)
+            {
+                data.stove.isLit = stove.isLit;
+                data.stove.fuelLogs = stove.fuelLogs;
+                data.stove.burnProgress = stove.burnProgress;
+                data.stove.fuelQuality = stove.fuelQuality;
+                data.stove.ashLevel = stove.ashLevel;
+                data.stove.damperOpen = stove.damperOpen;
+                data.stove.ashpitOpen = stove.ashpitOpen;
+                data.stove.roomTemperature = stove.roomTemperature;
+            }
+
+            var rack = FindAnyObjectByType<FirewoodRack>();
+            if (rack != null)
+            {
+                data.rack.stored = rack.stored;
+                data.rack.drying = rack.drying;
+                data.rack.drySecondsLeft = rack.DryingSecondsLeft;
+            }
+
+            var bucket = FindAnyObjectByType<Bucket>();
+            if (bucket != null)
+            {
+                data.bucket.snow = bucket.snow;
+                data.bucket.water = bucket.water;
+                data.bucket.waterTemp = bucket.waterTemp;
+                data.bucket.onPlate = bucket.onPlate;
+            }
+
+            var lamp = FindAnyObjectByType<KeroseneLamp>();
+            if (lamp != null)
+            {
+                data.lamp.lit = lamp.lit;
+                data.lamp.fuel = lamp.fuel;
+            }
+
+            var radio = FindAnyObjectByType<FieldRadio>();
+            if (radio != null)
+            {
+                data.radio.on = radio.on;
+                data.radio.hasBattery = radio.hasBattery;
+                data.radio.storedBattery = radio.storedBattery;
+                data.radio.battery = radio.battery;
+                data.radio.tuning = radio.tuning;
+                data.radio.volume = radio.volume;
+            }
+
+            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsSortMode.None))
+            {
+                if (door.gameObject.name.IndexOf("Gate", StringComparison.Ordinal) >= 0)
+                    data.doors.gate = door.open;
+                else
+                    data.doors.cabin = door.open;
+            }
+
+            var chunks = new List<SaveData.GroundChunk>();
+            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsSortMode.None))
+            {
+                if (!pickup.gameObject.activeSelf || pickup.gameObject.name != ChunkName)
+                    continue;
+
+                var position = pickup.transform.position;
+                chunks.Add(new SaveData.GroundChunk
+                {
+                    position = new Vector3(position.x, 0f, position.z),
+                    yaw = pickup.transform.eulerAngles.y,
+                });
+            }
+            data.chunks = chunks.ToArray();
+
+            var deadfall = FindAnyObjectByType<DeadfallStation>();
+            if (deadfall != null)
+                data.deadfall.chunksLeft = deadfall.chunksLeft;
+
+            return data;
+        }
+
+        private void Apply(SaveData data)
+        {
+            var clock = TimeAndWeatherSystem.Instance;
+            if (clock != null)
+                clock.Restore(
+                    data.world.hour,
+                    (WeatherState)data.world.weather,
+                    data.world.weatherSecondsLeft);
+
+            var stove = FindAnyObjectByType<StoveController>();
+            if (stove != null)
+            {
+                stove.Restore(
+                    data.stove.isLit,
+                    data.stove.fuelLogs,
+                    data.stove.burnProgress,
+                    data.stove.fuelQuality,
+                    data.stove.ashLevel,
+                    data.stove.damperOpen,
+                    data.stove.ashpitOpen,
+                    data.stove.roomTemperature);
+            }
+
+            var rack = FindAnyObjectByType<FirewoodRack>();
+            if (rack != null)
+            {
+                rack.Restore(
+                    data.rack.stored,
+                    data.rack.drying,
+                    data.rack.drySecondsLeft);
+            }
+
+            var bucket = FindAnyObjectByType<Bucket>();
+            if (bucket != null)
+            {
+                bucket.Restore(
+                    data.bucket.snow,
+                    data.bucket.water,
+                    data.bucket.waterTemp,
+                    data.bucket.onPlate);
+            }
+
+            var lamp = FindAnyObjectByType<KeroseneLamp>();
+            if (lamp != null)
+                lamp.Restore(data.lamp.lit, data.lamp.fuel);
+
+            var radio = FindAnyObjectByType<FieldRadio>();
+            if (radio != null)
+            {
+                radio.Restore(
+                    data.radio.on,
+                    data.radio.hasBattery,
+                    data.radio.storedBattery,
+                    data.radio.battery,
+                    data.radio.tuning,
+                    data.radio.volume);
+            }
+
+            var deadfall = FindAnyObjectByType<DeadfallStation>();
+            if (deadfall != null)
+                deadfall.Restore(data.deadfall.chunksLeft);
+
+            foreach (var door in FindObjectsByType<CabinDoor>(FindObjectsSortMode.None))
+            {
+                bool open = door.gameObject.name.IndexOf("Gate", StringComparison.Ordinal) >= 0
+                    ? data.doors.gate
+                    : data.doors.cabin;
+                door.Restore(open);
+            }
+
+            RestoreChunks(data, deadfall);
+            RestorePlayer(data);
+        }
+
+        /// <summary>Recreate the chunks that were lying on the snow.</summary>
+        private void RestoreChunks(SaveData data, DeadfallStation deadfall)
+        {
+            foreach (var pickup in FindObjectsByType<WoodChunkPickup>(FindObjectsSortMode.None))
+            {
+                if (pickup.gameObject.name == ChunkName)
+                    Destroy(pickup.gameObject);
+            }
+
+            if (deadfall == null || deadfall.chunkTemplate == null || data.chunks == null)
+                return;
+
+            foreach (var chunk in data.chunks)
+            {
+                var spawned = Instantiate(
+                    deadfall.chunkTemplate,
+                    chunk.position,
+                    Quaternion.Euler(0f, chunk.yaw, 0f));
+                spawned.name = ChunkName;
+                spawned.SetActive(true);
+            }
+        }
+
+        private void RestorePlayer(SaveData data)
+        {
+            var player = GameObject.Find("Player");
+            if (player == null)
+                return;
+
+            var hands = player.GetComponent<PlayerHands>();
+            if (hands != null)
+                hands.Restore(
+                    (WoodKind)data.player.held,
+                    data.player.count,
+                    data.player.hasAxe,
+                    data.player.hasSaw);
+
+            var ignition = player.GetComponent<PlayerIgnition>();
+            if (ignition != null)
+                ignition.matches = Mathf.Max(0, data.player.matches);
+
+            var thermo = player.GetComponent<ThermoregulationSystem>();
+            if (thermo != null)
+                thermo.bodyTemperature = Mathf.Clamp(data.player.bodyTemperature, 20f, 42f);
+
+            var controller = player.GetComponent<FirstPersonController>();
+            if (controller != null)
+                controller.Teleport(data.player.position, data.player.yaw);
+            else
+                player.transform.position = data.player.position;
+        }
+
+        private void Toast(string text)
+        {
+            LastMessage = text;
+            Debug.Log("Сейв: " + text);
+            var hud = FindAnyObjectByType<WoodHud>();
+            if (hud != null)
+                hud.ShowSubtitle(text, 3f);
+        }
+    }
+}

@@ -42,7 +42,7 @@ namespace CordonTools
             EnsureFence();
             EnsureSmallProps();
             EnsureWoodCycleProps();
-            EnsureInteriorProps();
+            EnsureInteriorProps(stove);
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
@@ -52,6 +52,7 @@ namespace CordonTools
             EnsureStoveFirebox(stove);
             EnsureAshpitCoals(stove);
             EnsureWaterProps(stove);
+            EnsureSaveAndSleep();
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -1192,13 +1193,14 @@ namespace CordonTools
             AddBoundsCollider(fence);
         }
 
-        private static void EnsureInteriorProps()
+        private static void EnsureInteriorProps(StoveController stove)
         {
             DestroyIfExists("SM_WoodenTable_01");
             DestroyIfExists("SM_FirewoodRack_01");
             DestroyIfExists("SM_KeroseneLamp_01");
             DestroyIfExists("SM_GunSafe_01");
             DestroyIfExists("SM_RadioKarat_01");
+            DestroyIfExists("SM_Bunk_01");
 
             var table = InstantiateModel(
                 "SM_WoodenTable_01.fbx",
@@ -1235,6 +1237,19 @@ namespace CordonTools
                 new Vector3(-0.95f, 0.76f, -0.75f),
                 Quaternion.identity);
             AddBoundsCollider(radio);
+
+            // Bunk against the right wall, head towards the back wall.
+            var bunk = InstantiateModel(
+                "SM_Bunk_01.fbx",
+                "SM_Bunk_01",
+                new Vector3(1.69f, 0f, -0.60f),
+                Quaternion.Euler(0f, -90f, 0f));
+            AddBoundsCollider(bunk);
+            var bunkHighlight = bunk.AddComponent<Highlightable>();
+            bunkHighlight.renderers = bunk.GetComponentsInChildren<Renderer>(true);
+            var bunkStation = bunk.AddComponent<Bunk>();
+            bunkStation.stove = stove;
+            bunkStation.highlight = bunkHighlight;
         }
 
         private static void AddBoundsCollider(GameObject go)
@@ -1472,6 +1487,18 @@ namespace CordonTools
                 "3. Подожги спичкой\n" +
                 "4. Приоткрой поддувало\n" +
                 "5. На ночь прикрой поддувало";
+        }
+
+        private static void EnsureSaveAndSleep()
+        {
+            var go = GameObject.Find("SaveSystem");
+            if (go == null)
+                go = new GameObject("SaveSystem");
+
+            if (go.GetComponent<SaveSystem>() == null)
+                go.AddComponent<SaveSystem>();
+            if (go.GetComponent<SleepFade>() == null)
+                go.AddComponent<SleepFade>();
         }
 
         private static void EnsureThermalZone(StoveController stove)

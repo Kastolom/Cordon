@@ -71,6 +71,24 @@ namespace Cordon.Player
             LockCursor(false);
         }
 
+        /// <summary>Move the player to a saved spot and point the view along yaw.</summary>
+        public void Teleport(Vector3 position, float yawDegrees)
+        {
+            if (controller != null)
+                controller.enabled = false;
+
+            transform.position = position;
+            yaw = yawDegrees;
+            transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            verticalVelocity = 0f;
+
+            if (cameraPivot != null)
+                cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+            if (controller != null)
+                controller.enabled = true;
+        }
+
         private void Update()
         {
             var keyboard = Keyboard.current;

@@ -50,6 +50,14 @@ namespace Cordon.WorldObjects
             }
         }
 
+        /// <summary>Put the saved log back: how many chunks are still inside.</summary>
+        public void Restore(int left)
+        {
+            int max = sections != null && sections.Length > 0 ? sections.Length : 6;
+            chunksLeft = Mathf.Clamp(left, 0, max);
+            Sync();
+        }
+
         private void Awake()
         {
             audioSource = GetComponent<AudioSource>();

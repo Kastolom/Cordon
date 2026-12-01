@@ -100,15 +100,9 @@ namespace Cordon.WorldObjects
             if (!lit)
                 return;
 
-            fuel -= Time.deltaTime / Mathf.Max(1f, burnSeconds);
-            if (fuel <= 0f)
-            {
-                fuel = 0f;
-                lit = false;
-                ApplyState();
-                Debug.Log("Лампа: топливо кончилось.");
+            Simulate(Time.deltaTime);
+            if (!lit)
                 return;
-            }
 
             if (flameLight != null)
             {
@@ -122,6 +116,30 @@ namespace Cordon.WorldObjects
                 float pulse = 0.9f + 0.2f * Mathf.PerlinNoise(seed, Time.time * 7f);
                 flame.localScale = flameBase * pulse;
             }
+        }
+
+        /// <summary>Fuel step, shared by Update and the sleep simulation.</summary>
+        public void Simulate(float seconds)
+        {
+            if (!lit || seconds <= 0f)
+                return;
+
+            fuel -= seconds / Mathf.Max(1f, burnSeconds);
+            if (fuel <= 0f)
+            {
+                fuel = 0f;
+                lit = false;
+                ApplyState();
+                Debug.Log("Лампа: топливо кончилось.");
+            }
+        }
+
+        /// <summary>Put the saved lamp back: burning state and fuel level.</summary>
+        public void Restore(bool burning, float amount)
+        {
+            fuel = Mathf.Clamp01(amount);
+            lit = burning && fuel > 0.01f;
+            ApplyState();
         }
 
         private void ApplyState()

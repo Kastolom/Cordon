@@ -120,6 +120,18 @@ namespace Cordon.WorldObjects
 
         private void Update()
         {
+            Simulate(Time.deltaTime);
+        }
+
+        /// <summary>
+        /// One step of the burn. Update feeds it real time; sleeping feeds it
+        /// whole seconds at a time so the stove actually burns down overnight.
+        /// </summary>
+        public void Simulate(float seconds)
+        {
+            if (seconds <= 0f)
+                return;
+
             if (weather == null)
             {
                 weather = TimeAndWeatherSystem.Instance;
@@ -134,7 +146,7 @@ namespace Cordon.WorldObjects
                 float airflow = Mathf.Lerp(0.35f, 1f, ashpitOpen) *
                                 Mathf.Lerp(0.45f, 1f, damperOpen) *
                                 Mathf.Lerp(1f, 0.3f, ashLevel);
-                float burnDelta = Time.deltaTime / Mathf.Max(10f, logBurnSeconds) * airflow;
+                float burnDelta = seconds / Mathf.Max(10f, logBurnSeconds) * airflow;
                 burnProgress += burnDelta;
 
                 // Ash builds up smoothly with the burn, 25% per log, so the
@@ -162,25 +174,45 @@ namespace Cordon.WorldObjects
                   Mathf.Lerp(1f, 0.5f, ashLevel)
                 : 0f;
 
-            heatOutput = Mathf.MoveTowards(heatOutput, targetHeat, Time.deltaTime * 0.5f);
+            heatOutput = Mathf.MoveTowards(heatOutput, targetHeat, seconds * 0.5f);
 
             float targetRoom = Mathf.Lerp(ambient, comfortTarget, heatOutput);
             float rate = targetRoom > roomTemperature ? warmRate : coolRate;
             roomTemperature = Mathf.MoveTowards(
-                roomTemperature, targetRoom, Time.deltaTime * rate);
+                roomTemperature, targetRoom, seconds * rate);
 
             if (isLit && fuelLogs > 0 && damperOpen < 0.3f)
-                smokeLevel += (0.3f - damperOpen) * 0.9f * Time.deltaTime;
+                smokeLevel += (0.3f - damperOpen) * 0.9f * seconds;
             else
-                smokeLevel -= 0.25f * Time.deltaTime;
+                smokeLevel -= 0.25f * seconds;
 
             if (isLit && fuelLogs > 0)
-                smokeLevel += (1f - fuelQuality) * 0.25f * Time.deltaTime;
+                smokeLevel += (1f - fuelQuality) * 0.25f * seconds;
 
             if (isLit && fuelLogs > 0)
-                smokeLevel += ashLevel * 0.4f * Time.deltaTime;
+                smokeLevel += ashLevel * 0.4f * seconds;
 
             smokeLevel = Mathf.Clamp01(smokeLevel);
+            UpdateVisuals();
+        }
+
+        /// <summary>Put a saved stove back into its state.</summary>
+        public void Restore(
+            bool lit, int logs, float progress, float quality, float ash,
+            float damper, float ashpit, float room)
+        {
+            isLit = lit;
+            fuelLogs = Mathf.Clamp(logs, 0, maxLogs);
+            burnProgress = Mathf.Clamp01(progress);
+            fuelQuality = Mathf.Clamp(quality, 0.4f, 1f);
+            ashLevel = Mathf.Clamp01(ash);
+            damperOpen = Mathf.Clamp01(damper);
+            ashpitOpen = Mathf.Clamp01(ashpit);
+            roomTemperature = room;
+
+            if (fuelLogs <= 0)
+                isLit = false;
+
             UpdateVisuals();
         }
 

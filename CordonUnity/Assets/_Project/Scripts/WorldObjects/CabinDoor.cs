@@ -70,6 +70,15 @@ namespace Cordon.WorldObjects
             transform.rotation = Quaternion.Euler(0f, openAngle * eased, 0f) * closedRotation;
         }
 
+        /// <summary>Put the saved door back into its state without swinging.</summary>
+        public void Restore(bool wantOpen)
+        {
+            open = wantOpen;
+            progress = open ? 1f : 0f;
+            float eased = Mathf.SmoothStep(0f, 1f, progress);
+            transform.rotation = Quaternion.Euler(0f, openAngle * eased, 0f) * closedRotation;
+        }
+
         private static AudioClip CreateCreak()
         {
             const int rate = 22050;

@@ -46,10 +46,17 @@ namespace Cordon.WorldObjects
 
         private void Update()
         {
-            if (drying <= 0)
+            Simulate(Time.deltaTime);
+        }
+
+        /// <summary>Drying timer step, shared by Update and the sleep simulation.</summary>
+        public void Simulate(float seconds)
+        {
+            if (drying <= 0 || seconds <= 0f)
                 return;
 
-            if (Time.time < dryReadyAt)
+            dryReadyAt -= seconds;
+            if (dryReadyAt > Time.time)
                 return;
 
             // The wet batch dried: it becomes part of the ready stock.
@@ -58,6 +65,15 @@ namespace Cordon.WorldObjects
             dryReadyAt = -1f;
             Sync();
             Debug.Log("Поленница: сырые поленья досохли (" + stored + "/" + Capacity + ").");
+        }
+
+        /// <summary>Put the saved rack back: stock, drying batch and time left.</summary>
+        public void Restore(int storedLogs, int dryingLogs, float secondsLeft)
+        {
+            stored = Mathf.Clamp(storedLogs, 0, Capacity);
+            drying = Mathf.Clamp(dryingLogs, 0, Capacity - stored);
+            dryReadyAt = drying > 0 ? Time.time + Mathf.Max(0f, secondsLeft) : -1f;
+            Sync();
         }
 
         /// <summary>Called by the scene builder once the log meshes are found.</summary>
