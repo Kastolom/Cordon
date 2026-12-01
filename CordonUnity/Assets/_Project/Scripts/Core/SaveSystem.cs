@@ -188,6 +188,13 @@ namespace Cordon.Core
                 var thermo = player.GetComponent<ThermoregulationSystem>();
                 if (thermo != null)
                     data.player.bodyTemperature = thermo.bodyTemperature;
+
+                var survival = player.GetComponent<SurvivalSystem>();
+                if (survival != null)
+                {
+                    data.player.satiety = survival.satiety;
+                    data.player.thirst = survival.thirst;
+                }
             }
 
             var stove = FindAnyObjectByType<StoveController>();
@@ -386,6 +393,10 @@ namespace Cordon.Core
             var thermo = player.GetComponent<ThermoregulationSystem>();
             if (thermo != null)
                 thermo.bodyTemperature = Mathf.Clamp(data.player.bodyTemperature, 20f, 42f);
+
+            var survival = player.GetComponent<SurvivalSystem>();
+            if (survival != null)
+                survival.Restore(data.player.satiety, data.player.thirst);
 
             var controller = player.GetComponent<FirstPersonController>();
             if (controller != null)

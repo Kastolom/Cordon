@@ -62,6 +62,16 @@ namespace Cordon.Core
 
         public static AudioClip Latch => Get("latch", BuildLatch);
 
+        // ------------------------------------------------------------- survival
+
+        public static AudioClip StomachGrowl => Get("growl", BuildGrowl);
+
+        public static AudioClip DryCough => Get("cough", BuildCough);
+
+        public static AudioClip CanOpen => Get("can_open", BuildCanOpen);
+
+        public static AudioClip Eat => Get("eat", BuildEat);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -335,6 +345,103 @@ namespace Cordon.Core
             }
 
             return Make("Latch", data);
+        }
+
+        private static AudioClip BuildGrowl()
+        {
+            const float seconds = 0.9f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1301);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm));
+                float wobble = 1f + 0.18f * Mathf.Sin(2f * Mathf.PI * 6.5f * t);
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.06f;
+                float body = Mathf.Sin(2f * Mathf.PI * (58f + 9f * wobble) * t);
+                data[i] = (body * 0.5f + lp * 1.6f) * env * 0.55f;
+            }
+
+            return Make("StomachGrowl", data);
+        }
+
+        private static AudioClip BuildCough()
+        {
+            const float seconds = 0.45f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1401);
+
+            // Two dry hacks with a short gap.
+            for (int hit = 0; hit < 2; hit++)
+            {
+                int start = hit * Rate / 6;
+                int length = Rate / 10;
+                float lp = 0f;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float norm = (float)j / length;
+                    float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm)) * (1f - 0.4f * norm);
+                    float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    lp += (white - lp) * 0.35f;
+                    data[start + j] += lp * env * (hit == 0 ? 0.7f : 0.5f);
+                }
+            }
+
+            return Make("DryCough", data);
+        }
+
+        private static AudioClip BuildCanOpen()
+        {
+            const float seconds = 0.35f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1501);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float bend = Mathf.Sin(2f * Mathf.PI * (520f - 260f * norm) * t) *
+                             Mathf.Exp(-norm * 6f);
+                float click = (float)(rng.NextDouble() * 2.0 - 1.0) *
+                              Mathf.Exp(-norm * 26f);
+                data[i] = (bend * 0.45f + click * 0.4f) * 0.7f;
+            }
+
+            return Make("CanOpen", data);
+        }
+
+        private static AudioClip BuildEat()
+        {
+            const float seconds = 0.55f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1601);
+
+            // Three crunches.
+            for (int bite = 0; bite < 3; bite++)
+            {
+                int start = bite * Rate / 7 + (int)(rng.NextDouble() * 400);
+                int length = Rate / 16;
+                float lp = 0f;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float norm = (float)j / length;
+                    float env = Mathf.Exp(-norm * 3f);
+                    float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    lp += (white - lp) * 0.22f;
+                    data[start + j] += lp * env * 0.8f;
+                }
+            }
+
+            return Make("Eat", data);
         }
     }
 }

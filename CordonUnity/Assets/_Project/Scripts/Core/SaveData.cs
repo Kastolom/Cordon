@@ -35,6 +35,8 @@ namespace Cordon.Core
             public int held;
             public int count;
             public int matches;
+            public float satiety = 1f;
+            public float thirst = 1f;
         }
 
         [Serializable]

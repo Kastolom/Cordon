@@ -25,6 +25,7 @@ namespace Cordon.Player
         public TimeAndWeatherSystem weather;
         public FirstPersonController movement;
         public StoveController indoorStove;
+        public SurvivalSystem survival;
         public Volume postProcessVolume;
 
         [Header("Tuning")]
@@ -105,6 +106,10 @@ namespace Cordon.Player
                            wind * windCooling -
                            sweatLevel * 1.5f;
 
+            // Hunger and thirst make the same air feel colder.
+            if (survival != null)
+                target -= survival.ColdPenalty;
+
             // Once the core is low the body cannot hold heat: the spiral makes
             // a cold night without a fire genuinely dangerous.
             if (bodyTemperature < spiralTemperature)
@@ -145,7 +150,8 @@ namespace Cordon.Player
 
             if (movement != null)
             {
-                movement.speedMultiplier = Mathf.Lerp(1f, 0.55f, coldness);
+                float penalty = survival != null ? survival.MovementPenalty : 0f;
+                movement.speedMultiplier = Mathf.Lerp(1f, 0.55f, coldness) * (1f - penalty);
                 movement.shiver = coldness;
             }
 

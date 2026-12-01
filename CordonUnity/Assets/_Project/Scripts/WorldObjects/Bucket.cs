@@ -148,6 +148,9 @@ namespace Cordon.WorldObjects
                 thermo.handNumbness = Mathf.Clamp01(thermo.handNumbness - 0.2f);
             }
 
+            var survival = source != null ? source.GetComponent<SurvivalSystem>() : null;
+            survival?.Drink(portion);
+
             Debug.Log(IsHot
                 ? "Ведро: выпил горячей воды, тепло по телу."
                 : "Ведро: выпил воды.");

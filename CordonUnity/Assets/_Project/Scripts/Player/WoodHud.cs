@@ -19,6 +19,7 @@ namespace Cordon.Player
         public FieldRadio radio;
         public TimeAndWeatherSystem clock;
         public InteractionSystem interaction;
+        public SurvivalSystem survival;
         public bool visible = true;
 
         private GUIStyle label;
@@ -77,6 +78,12 @@ namespace Cordon.Player
                   (hands.held == WoodKind.None
                       ? ""
                       : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count);
+
+            string survivalLine = survival == null
+                ? "сытость: ? · жажда: ?"
+                : "сытость " + Mathf.RoundToInt(survival.satiety * 100f) + "%" +
+                  " · жажда " + Mathf.RoundToInt(survival.thirst * 100f) + "%" +
+                  (survival.IsStarving ? " · истощение" : "");
 
             string rackLine = rack == null
                 ? "дровница: ?"
@@ -140,21 +147,30 @@ namespace Cordon.Player
             {
                 hintLine = "Поддувало забито — E выдвинуть зольник, R вычистить";
             }
+            else if (survival != null && survival.satiety < 0.35f)
+            {
+                hintLine = "Живот урчит — поесть бы";
+            }
+            else if (survival != null && survival.thirst < 0.35f)
+            {
+                hintLine = "Во рту пересохло — воды бы";
+            }
             else
             {
                 hintLine = "E по дверце: открыть/закрыть · вьюшка и зольник тянутся мышью";
             }
 
-            var rect = new Rect(12f, Screen.height - 262f, 720f, 250f);
+            var rect = new Rect(12f, Screen.height - 286f, 720f, 274f);
             GUI.Box(rect, GUIContent.none);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 6f, rect.width - 20f, 22f), clockLine, label);
             GUI.Label(new Rect(rect.x + 10f, rect.y + 30f, rect.width - 20f, 22f), handLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), rackLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), bucketLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), lampLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 22f), radioLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 150f, rect.width - 20f, 66f), stoveLine, label);
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 220f, rect.width - 20f, 22f), hintLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 54f, rect.width - 20f, 22f), survivalLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 78f, rect.width - 20f, 22f), rackLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 102f, rect.width - 20f, 22f), bucketLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 126f, rect.width - 20f, 22f), lampLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 150f, rect.width - 20f, 22f), radioLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 174f, rect.width - 20f, 66f), stoveLine, label);
+            GUI.Label(new Rect(rect.x + 10f, rect.y + 244f, rect.width - 20f, 22f), hintLine, label);
 
             DrawSubtitle();
         }

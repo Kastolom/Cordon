@@ -79,6 +79,7 @@ namespace Cordon.WorldObjects
             var lamp = FindAnyObjectByType<KeroseneLamp>();
             var radio = FindAnyObjectByType<FieldRadio>();
             var thermo = FindAnyObjectByType<ThermoregulationSystem>();
+            var survival = FindAnyObjectByType<SurvivalSystem>();
 
             float remaining = Mathf.Max(0f, totalSeconds);
             while (remaining > 0f)
@@ -90,6 +91,7 @@ namespace Cordon.WorldObjects
                 bucket?.Simulate(step);
                 lamp?.Simulate(step);
                 radio?.Simulate(step);
+                survival?.Simulate(step);
                 remaining -= step;
             }
 
@@ -128,6 +130,9 @@ namespace Cordon.WorldObjects
                     report += " · в избе " + Mathf.RoundToInt(activeStove.RoomTemperature) + " °C";
                 if (thermo != null)
                     report += " · тело " + Mathf.RoundToInt(thermo.bodyTemperature) + " °C";
+                if (survival != null)
+                    report += " · сытость " + Mathf.RoundToInt(survival.satiety * 100f) +
+                              "% · жажда " + Mathf.RoundToInt(survival.thirst * 100f) + "%";
                 hud.ShowSubtitle(report, 7f);
             }
 
