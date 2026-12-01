@@ -41,6 +41,7 @@ namespace CordonTools
             EnsureYard();
             EnsureFence();
             EnsureForest();
+            EnsureSnares();
             EnsureShed();
             EnsureSmallProps();
             EnsureWoodCycleProps();
@@ -1250,6 +1251,72 @@ namespace CordonTools
             yardGate.label = "Калитка";
         }
 
+        private static void EnsureSnares()
+        {
+            DestroyAll("SM_SnareLoop_01");
+            DestroyAll("SnareMarker");
+            DestroyIfExists("HareCarcassTemplate");
+
+            var wood = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_RoughWood.mat");
+
+            // Hidden template: a successful snare clones it onto the trail.
+            var template = InstantiateModel(
+                "SM_HareCarcass_01.fbx", "HareCarcassTemplate",
+                new Vector3(0f, -5f, 0f), Quaternion.identity);
+            AddBoundsCollider(template);
+            var templateHighlight = template.AddComponent<Highlightable>();
+            templateHighlight.renderers = template.GetComponentsInChildren<Renderer>(true);
+            var templateCarcass = template.AddComponent<HareCarcass>();
+            templateCarcass.highlight = templateHighlight;
+            template.SetActive(false);
+
+            var spots = new[]
+            {
+                new Vector3(-5.60f, 0f, -10.60f),
+                new Vector3(3.60f, 0f, -17.60f),
+                new Vector3(-3.20f, 0f, -15.40f),
+            };
+
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var spot = spots[i];
+                var snareGo = InstantiateModel(
+                    "SM_SnareLoop_01.fbx", "SM_SnareLoop_01",
+                    spot, Quaternion.Euler(0f, 20f + i * 55f, 0f));
+                AddBoundsCollider(snareGo);
+
+                var highlight = snareGo.AddComponent<Highlightable>();
+                highlight.renderers = snareGo.GetComponentsInChildren<Renderer>(true);
+
+                var catchPoint = new GameObject("SnareCatchPoint_" + (i + 1));
+                catchPoint.transform.position = spot + new Vector3(0f, 0.06f, 0f);
+
+                var snare = snareGo.AddComponent<SnareTrap>();
+                snare.highlight = highlight;
+                snare.carcassTemplate = template;
+                snare.catchPoint = catchPoint.transform;
+
+                // Two crossed twigs mark the trail at a distance.
+                for (int t = 0; t < 2; t++)
+                {
+                    var twig = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    twig.name = "SnareMarker";
+                    twig.transform.position = spot + new Vector3(
+                        t == 0 ? -0.18f : 0.18f, 0.23f, -0.15f);
+                    twig.transform.localScale = new Vector3(0.020f, 0.46f, 0.020f);
+                    twig.transform.rotation = Quaternion.Euler(
+                        t == 0 ? 12f : -10f, 0f, t == 0 ? 16f : -18f);
+                    var twigRenderer = twig.GetComponent<Renderer>();
+                    if (wood != null)
+                        twigRenderer.sharedMaterial = wood;
+                    var twigCollider = twig.GetComponent<Collider>();
+                    if (twigCollider != null)
+                        UnityEngine.Object.DestroyImmediate(twigCollider);
+                }
+            }
+        }
+
         private static void EnsureShed()
         {
             DestroyIfExists("SM_Shed_01");
@@ -1830,6 +1897,18 @@ namespace CordonTools
             var grainBag = bag.AddComponent<GrainBag>();
             grainBag.highlight = bagHighlight;
             grainBag.portions = 4;
+
+            // Hunting knife on the left end of the table.
+            DestroyIfExists("SM_FieldKnife_01");
+            var knife = InstantiateModel(
+                "SM_FieldKnife_01.fbx", "SM_FieldKnife_01",
+                new Vector3(-1.78f, 0.760f, -0.95f),
+                Quaternion.Euler(0f, 20f, 0f));
+            AddBoundsCollider(knife);
+            var knifeHighlight = knife.AddComponent<Highlightable>();
+            knifeHighlight.renderers = knife.GetComponentsInChildren<Renderer>(true);
+            var knifePickup = knife.AddComponent<KnifePickup>();
+            knifePickup.highlight = knifeHighlight;
         }
 
         private static void EnsureThermalZone(StoveController stove)
