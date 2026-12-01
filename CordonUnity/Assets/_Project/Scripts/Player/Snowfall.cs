@@ -55,9 +55,9 @@ namespace Cordon.Player
             velocity = particles.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(0.4f, 1.2f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-1.2f, -0.6f);
-            velocity.z = 0f;
+            velocity.x = new ParticleSystem.MinMaxCurve(0.6f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-1.1f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f);
 
             var renderer = go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
@@ -81,8 +81,11 @@ namespace Cordon.Player
             emission.rateOverTime = rate;
 
             float wind = weather != null ? weather.windSpeed : 0f;
-            velocity.x = new ParticleSystem.MinMaxCurve(wind * 0.25f, wind * 0.45f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-1.6f, -0.8f);
+            // All three axes must share one curve mode, otherwise Unity spams
+            // "Particle Velocity curves must all be in the same mode".
+            velocity.x = new ParticleSystem.MinMaxCurve(wind * 0.30f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-1.10f);
+            velocity.z = new ParticleSystem.MinMaxCurve(0f);
         }
 
         private Material CreateMaterial()
