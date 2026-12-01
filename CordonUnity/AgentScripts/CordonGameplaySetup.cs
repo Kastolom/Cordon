@@ -474,6 +474,19 @@ namespace CordonTools
             deadfallStation.sections = sectionList.ToArray();
             deadfallStation.chunksLeft = sectionList.Count;
 
+            // Hidden template: the station clones it for every sawn chunk.
+            DestroyIfExists("WoodChunkTemplate");
+            var template = InstantiateModel(
+                "SM_WoodChunk_01.fbx", "WoodChunkTemplate",
+                new Vector3(0f, -5f, 0f), Quaternion.identity);
+            AddBoundsCollider(template);
+            var templateHighlight = template.AddComponent<Highlightable>();
+            templateHighlight.renderers = template.GetComponentsInChildren<Renderer>(true);
+            var templatePickup = template.AddComponent<WoodChunkPickup>();
+            templatePickup.highlight = templateHighlight;
+            template.SetActive(false);
+            deadfallStation.chunkTemplate = template;
+
             // Axe resting on the chopping stump: handle on the floor, head on top.
             // The head centre sits half a head above the stump so the blade rests
             // on the surface instead of sinking into it.

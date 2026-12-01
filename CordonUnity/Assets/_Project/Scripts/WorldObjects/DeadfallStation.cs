@@ -4,16 +4,22 @@ using UnityEngine;
 namespace Cordon.WorldObjects
 {
     /// <summary>
-    /// Deadfall in the yard: with the bow saw, holding E cuts one chunk off
-    /// the trunk. The supply is limited; the trunk stays as scenery.
+    /// Deadfall in the yard: with the bow saw, holding E cuts the log. The trunk
+    /// is made of sections; each cut takes one section off and drops a chunk on
+    /// the snow, the last cut leaves two (the piece and the remaining stub).
     /// </summary>
     public class DeadfallStation : MonoBehaviour, IInteractable
     {
+        [Tooltip("Chunks still inside the log; also the number of visible sections.")]
         public int chunksLeft = 6;
         public float sawSeconds = 2.0f;
         public Highlightable highlight;
-        [Tooltip("Trunk sections, far end first. Hidden one by one as chunks are cut.")]
+
+        [Tooltip("Trunk sections, near end first. Hidden as the log gets shorter.")]
         public Transform[] sections;
+
+        [Tooltip("Configured chunk prop cloned on every cut.")]
+        public GameObject chunkTemplate;
 
         private AudioSource audioSource;
         private AudioClip rasp;
@@ -90,25 +96,47 @@ namespace Cordon.WorldObjects
                 return;
             }
 
-            if (hands.held != WoodKind.None && hands.held != WoodKind.Chunk)
-            {
-                Debug.Log("Валежник: руки заняты — освободите их под чурбак.");
-                return;
-            }
-
-            chunksLeft--;
-            hands.Add(WoodKind.Chunk, 1);
-            Sync();
             if (audioSource != null && rasp != null)
                 audioSource.PlayOneShot(rasp, 0.8f);
-            Debug.Log("Спилен чурбак (" + chunksLeft + " осталось).");
+
+            if (chunksLeft > 2)
+            {
+                // A regular cut: one piece drops off.
+                SpawnChunk(sections[chunksLeft - 1]);
+                chunksLeft--;
+                Debug.Log("Спилен чурбак (" + chunksLeft + " в стволе).");
+            }
+            else
+            {
+                // Two pieces left: the cut-off piece and the stub both drop.
+                SpawnChunk(sections[1]);
+                SpawnChunk(sections[0]);
+                chunksLeft = 0;
+                Debug.Log("Ствол распилен: последние 2 чурбака на снегу.");
+            }
+
+            Sync();
+        }
+
+        private void SpawnChunk(Transform section)
+        {
+            if (chunkTemplate == null || section == null)
+                return;
+
+            Vector3 position = section.position + new Vector3(0f, 0f, -0.55f);
+            position.y = 0f;
+            var chunk = Instantiate(
+                chunkTemplate, position,
+                Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            chunk.name = "WoodChunk";
+            chunk.SetActive(true);
         }
 
         public string Describe()
         {
             if (chunksLeft <= 0)
-                return "Валежник: больше нечего пилить.";
-            return "Валежник: удерживай E, чтобы спилить чурбак (осталось " +
+                return "Валежник: распилен, чурбаки на снегу.";
+            return "Валежник: удерживай E — спилить чурбак (в стволе " +
                    chunksLeft + ").";
         }
 
