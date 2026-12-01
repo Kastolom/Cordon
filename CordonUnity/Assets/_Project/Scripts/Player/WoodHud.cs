@@ -79,7 +79,8 @@ namespace Cordon.Player
                   (hands.held == WoodKind.None
                       ? ""
                       : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count) +
-                  (hands.grain > 0 ? " · крупа ×" + hands.grain : "");
+                  (hands.grain > 0 ? " · крупа ×" + hands.grain : "") +
+                  (hands.meat > 0 ? " · мясо ×" + hands.meat : "");
 
             string survivalLine = survival == null
                 ? "сытость: ? · жажда: ?"

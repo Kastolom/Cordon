@@ -9,7 +9,7 @@ namespace Cordon.WorldObjects
     /// bucket, grain comes from the sack, and a hot stove turns the two into
     /// porridge in ninety seconds. The lid opens when the food is ready.
     /// </summary>
-    public class Pot : MonoBehaviour, IInteractable
+    public class Pot : MonoBehaviour, IInteractable, ISecondaryInteractable
     {
         [Header("References")]
         public StoveController stove;
@@ -22,6 +22,15 @@ namespace Cordon.WorldObjects
         [Range(0f, 1f)] public float grain;
         public bool porridge;
         [Range(0f, 1f)] public float cookProgress;
+
+        [Header("Meat")]
+        [Range(0f, 1f)] public float meat;
+        public bool meatCooked;
+        [Range(0f, 1f)] public float meatProgress;
+        public float meatCookSeconds = 60f;
+        public float meatSatiety = 0.85f;
+        public float meatThirst = 0.10f;
+        public float meatWarmth = 0.20f;
 
         [Header("Tuning")]
         public float cookSeconds = 90f;
@@ -38,6 +47,9 @@ namespace Cordon.WorldObjects
         public bool CanInteract => true;
         public bool IsHold => false;
         public float HoldDuration => 0f;
+
+        /// <summary>Meat goes in with R so E stays for water and grain.</summary>
+        public bool CanSecondary => meat <= 0.01f && !meatCooked;
 
         public bool IsHot =>
             stove != null && stove.IsLit && stove.HeatOutput > 0.15f;
@@ -72,12 +84,12 @@ namespace Cordon.WorldObjects
         {
             Simulate(Time.deltaTime);
 
-            float target = IsCooking ? 0.30f : 0f;
+            float target = IsCooking || (meat > 0.01f && !meatCooked) ? 0.30f : 0f;
             if (boilSource != null)
                 boilSource.volume = Mathf.MoveTowards(
                     boilSource.volume, target, Time.deltaTime * 0.6f);
 
-            float lidTarget = porridge ? 1f : 0f;
+            float lidTarget = porridge || meatCooked ? 1f : 0f;
             lidAmount = Mathf.MoveTowards(lidAmount, lidTarget, Time.deltaTime * 2.5f);
             ApplyLid();
         }
@@ -85,10 +97,22 @@ namespace Cordon.WorldObjects
         /// <summary>Cooking step, shared by Update and the sleep simulation.</summary>
         public void Simulate(float seconds)
         {
-            if (seconds <= 0f || porridge)
+            if (seconds <= 0f)
                 return;
 
-            if (!IsCooking)
+            if (meat > 0.01f && !meatCooked && IsHot)
+            {
+                meatProgress = Mathf.Clamp01(
+                    meatProgress + seconds / Mathf.Max(1f, meatCookSeconds));
+                if (meatProgress >= 1f)
+                {
+                    meatProgress = 1f;
+                    meatCooked = true;
+                    Debug.Log("Котелок: мясо готово.");
+                }
+            }
+
+            if (porridge || !IsCooking)
                 return;
 
             cookProgress = Mathf.Clamp01(cookProgress + seconds / Mathf.Max(1f, cookSeconds));
@@ -114,6 +138,21 @@ namespace Cordon.WorldObjects
         {
             if (source == null)
                 return;
+
+            if (meatCooked)
+            {
+                EatMeat(source);
+                return;
+            }
+
+            if (meat > 0.01f)
+            {
+                Debug.Log(IsHot
+                    ? "Котелок: мясо жарится, ещё " +
+                      Mathf.CeilToInt((1f - meatProgress) * meatCookSeconds) + " с."
+                    : "Котелок: печь не растоплена — мясо не жарится.");
+                return;
+            }
 
             if (porridge)
             {
@@ -150,13 +189,47 @@ namespace Cordon.WorldObjects
             // Tap-only.
         }
 
+        /// <summary>R puts a piece of raw meat into the empty pot.</summary>
+        public void SecondaryInteract(InteractionSystem source)
+        {
+            if (!CanSecondary)
+                return;
+
+            var hands = source != null ? source.GetComponent<PlayerHands>() : null;
+            if (hands == null || !hands.TakeMeat(1))
+            {
+                Debug.Log("Котелок: нет мяса в руках — разделайте тушку ножом.");
+                return;
+            }
+
+            meat = 1f;
+            meatProgress = 0f;
+            meatCooked = false;
+
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.Slice, 0.35f);
+
+            Debug.Log("Котелок: положил мясо — нужна горячая печь.");
+        }
+
         public string Describe()
         {
+            if (meatCooked)
+                return "Котелок: жаркое готово — E съесть";
+
+            if (meat > 0.01f)
+            {
+                return IsHot
+                    ? "Котелок: мясо жарится, ещё " +
+                      Mathf.CeilToInt((1f - meatProgress) * meatCookSeconds) + " с"
+                    : "Котелок: мясо — растопите печь";
+            }
+
             if (porridge)
                 return "Котелок: каша готова — E съесть";
 
             if (water <= 0.01f)
-                return "Котелок: пуст — нужна вода из ведра";
+                return "Котелок: пуст — E вода из ведра · R мясо";
 
             if (grain <= 0.01f)
                 return "Котелок: вода — нужна горсть крупы";
@@ -169,13 +242,18 @@ namespace Cordon.WorldObjects
         }
 
         /// <summary>Put the saved pot back.</summary>
-        public void Restore(float storedWater, float storedGrain, bool ready, float progress)
+        public void Restore(
+            float storedWater, float storedGrain, bool ready, float progress,
+            float storedMeat, bool meatReady, float meatCookProgress)
         {
             water = Mathf.Clamp01(storedWater);
             grain = Mathf.Clamp01(storedGrain);
             porridge = ready;
             cookProgress = Mathf.Clamp01(progress);
-            lidAmount = porridge ? 1f : 0f;
+            meat = Mathf.Clamp01(storedMeat);
+            meatCooked = meatReady;
+            meatProgress = Mathf.Clamp01(meatCookProgress);
+            lidAmount = porridge || meatCooked ? 1f : 0f;
             ApplyLid();
         }
 
@@ -183,7 +261,7 @@ namespace Cordon.WorldObjects
         {
             if (bucket == null || !bucket.held || bucket.water < 0.2f)
             {
-                Debug.Log("Котелок: нужна вода — наберите в ведро и возьмите его в руки.");
+                Debug.Log("Котелок: нужна вода — наберите в ведро и возьмите его в руки. Мясо кладут по R.");
                 return;
             }
 
@@ -213,9 +291,32 @@ namespace Cordon.WorldObjects
             Debug.Log("Котелок: засыпал горсть крупы.");
         }
 
-        private void Eat(InteractionSystem source)
+        private void EatMeat(InteractionSystem source)
         {
             var survival = source.GetComponent<SurvivalSystem>();
+            survival?.Eat(meatSatiety, meatThirst);
+
+            var thermo = source.GetComponent<ThermoregulationSystem>();
+            if (thermo != null)
+                thermo.bodyTemperature = Mathf.Clamp(
+                    thermo.bodyTemperature + meatWarmth, 0f, 42f);
+
+            if (audioSource != null)
+            {
+                audioSource.PlayOneShot(SoundBank.WaterDrink, 0.35f);
+                audioSource.PlayOneShot(SoundBank.Eat, 0.55f);
+            }
+
+            Debug.Log("Котелок: съел жаркое, сытость +" +
+                      Mathf.RoundToInt(meatSatiety * 100f) + "%.");
+
+            meat = 0f;
+            meatCooked = false;
+            meatProgress = 0f;
+        }
+
+        private void Eat(InteractionSystem source)
+        {            var survival = source.GetComponent<SurvivalSystem>();
             survival?.Eat(satietyGain, thirstGain);
 
             var thermo = source.GetComponent<ThermoregulationSystem>();

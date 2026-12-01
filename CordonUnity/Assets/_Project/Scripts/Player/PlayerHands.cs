@@ -19,11 +19,15 @@ namespace Cordon.Player
     {
         public bool hasAxe;
         public bool hasSaw;
+        public bool hasKnife;
         public WoodKind held = WoodKind.None;
         public int count;
 
         [Tooltip("Handfuls of grain carried for the pot.")]
         [Range(0, 3)] public int grain;
+
+        [Tooltip("Raw meat carried for the pot.")]
+        [Range(0, 4)] public int meat;
 
         public event Action Changed;
 
@@ -50,6 +54,15 @@ namespace Cordon.Player
             Changed?.Invoke();
         }
 
+        public void PickKnife()
+        {
+            if (hasKnife)
+                return;
+
+            hasKnife = true;
+            Changed?.Invoke();
+        }
+
         public void Add(WoodKind kind, int amount)
         {
             if (kind == WoodKind.None || amount <= 0)
@@ -66,13 +79,17 @@ namespace Cordon.Player
         }
 
         /// <summary>Put the saved hands back and refresh the HUD.</summary>
-        public void Restore(WoodKind kind, int amount, bool axe, bool saw, int grainCount)
+        public void Restore(
+            WoodKind kind, int amount, bool axe, bool saw,
+            int grainCount, bool knife, int meatCount)
         {
             held = amount > 0 ? kind : WoodKind.None;
             count = held == WoodKind.None ? 0 : Mathf.Max(1, amount);
             hasAxe = axe;
             hasSaw = saw;
+            hasKnife = knife;
             grain = Mathf.Clamp(grainCount, 0, 3);
+            meat = Mathf.Clamp(meatCount, 0, 4);
             Changed?.Invoke();
         }
 
@@ -92,6 +109,25 @@ namespace Cordon.Player
                 return;
 
             grain = Mathf.Clamp(grain + amount, 0, 3);
+            Changed?.Invoke();
+        }
+
+        public bool TakeMeat(int amount = 1)
+        {
+            if (meat < amount)
+                return false;
+
+            meat -= amount;
+            Changed?.Invoke();
+            return true;
+        }
+
+        public void AddMeat(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            meat = Mathf.Clamp(meat + amount, 0, 4);
             Changed?.Invoke();
         }
 

@@ -201,6 +201,16 @@ namespace CordonTools
             materials["Mat_PaintedTin"] = LoadMaterial("Mat_PaintedTin");
             materials["Mat_Paper"] = LoadMaterial("Mat_Paper");
             materials["Mat_DarkMetal"] = LoadMaterial("Mat_DarkMetal");
+            materials["Mat_BluedSteel"] = LoadMaterial("Mat_BluedSteel");
+            materials["Mat_BirchHandle"] = LoadMaterial("Mat_BirchHandle");
+            materials["Mat_WornLeather"] = LoadMaterial("Mat_WornLeather");
+            materials["Mat_Fur"] = LoadMaterial("Mat_Fur");
+            materials["Mat_Skin"] = LoadMaterial("Mat_Skin");
+
+            // Raw meat for the pot.
+            materials["Mat_RawMeat"] = MakeMaterial(
+                "Mat_RawMeat", null, null, null, null,
+                0f, 0.45f, Hex("#7A1B1B"));
 
             // Shed roof: galvanised corrugated steel.
             materials["Mat_CorrugatedMetal"] = MakeMaterial(
@@ -354,6 +364,21 @@ namespace CordonTools
             log.Add("grinding wheel: " + RemapModel(
                 ModelRoot + "/SM_GrindingWheel_01.fbx",
                 new[] { "Mat_DarkMetal", "Mat_RiverStone", "Mat_RustyNail" },
+                materials));
+
+            log.Add("knife: " + RemapModel(
+                ModelRoot + "/SM_FieldKnife_01.fbx",
+                new[] { "Mat_BluedSteel", "Mat_BirchHandle", "Mat_WornLeather" },
+                materials));
+
+            log.Add("hare carcass: " + RemapModel(
+                ModelRoot + "/SM_HareCarcass_01.fbx",
+                new[] { "Mat_Fur", "Mat_Skin", "Mat_Snow" },
+                materials));
+
+            log.Add("raw meat: " + RemapModel(
+                ModelRoot + "/SM_RawMeat_01.fbx",
+                new[] { "Mat_RawMeat", "Mat_Skin" },
                 materials));
 
             AssetDatabase.SaveAssets();
