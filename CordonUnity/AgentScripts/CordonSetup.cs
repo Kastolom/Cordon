@@ -197,6 +197,9 @@ namespace CordonTools
             materials["Mat_AgedWood"] = LoadMaterial("Mat_AgedWood");
             materials["Mat_Burlap"] = LoadMaterial("Mat_Burlap");
             materials["Mat_RoughWood"] = LoadMaterial("Mat_RoughWood");
+            materials["Mat_Rope"] = LoadMaterial("Mat_Rope");
+            materials["Mat_PaintedTin"] = LoadMaterial("Mat_PaintedTin");
+            materials["Mat_Paper"] = LoadMaterial("Mat_Paper");
 
             // Forest vegetation: flat dark needles, everything else reused.
             materials["Mat_SpruceNeedles"] = MakeMaterial(
@@ -310,6 +313,16 @@ namespace CordonTools
             log.Add("bonfire: " + RemapModel(
                 ModelRoot + "/SM_Bonfire_01.fbx",
                 new[] { "Mat_RiverStone", "Mat_CharredWood", "Mat_Ash" },
+                materials));
+
+            log.Add("stew can: " + RemapModel(
+                ModelRoot + "/SM_CanOfStew_01.fbx",
+                new[] { "Mat_PaintedTin", "Mat_Paper", "Mat_ScaleInk" },
+                materials));
+
+            log.Add("grain bag: " + RemapModel(
+                ModelRoot + "/SM_GrainBag_01.fbx",
+                new[] { "Mat_Burlap", "Mat_Rope" },
                 materials));
 
             AssetDatabase.SaveAssets();
