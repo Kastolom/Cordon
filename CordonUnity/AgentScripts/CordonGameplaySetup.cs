@@ -466,6 +466,14 @@ namespace CordonTools
             deadfallHighlight.renderers = deadfall.GetComponentsInChildren<Renderer>(true);
             deadfallStation.highlight = deadfallHighlight;
 
+            var sectionList = new System.Collections.Generic.List<Transform>();
+            foreach (Transform child in deadfall.transform)
+                if (child.name.StartsWith("Deadfall_Section"))
+                    sectionList.Add(child);
+            sectionList.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            deadfallStation.sections = sectionList.ToArray();
+            deadfallStation.chunksLeft = sectionList.Count;
+
             // Axe resting on the chopping stump: handle on the floor, head on top.
             // The head centre sits half a head above the stump so the blade rests
             // on the surface instead of sinking into it.

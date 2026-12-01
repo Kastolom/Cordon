@@ -12,6 +12,8 @@ namespace Cordon.WorldObjects
         public int chunksLeft = 6;
         public float sawSeconds = 2.0f;
         public Highlightable highlight;
+        [Tooltip("Trunk sections, far end first. Hidden one by one as chunks are cut.")]
+        public Transform[] sections;
 
         private AudioSource audioSource;
         private AudioClip rasp;
@@ -19,6 +21,28 @@ namespace Cordon.WorldObjects
         public bool CanInteract => true;
         public bool IsHold => true;
         public float HoldDuration => sawSeconds;
+
+        private void Start()
+        {
+            Sync();
+        }
+
+        private void Sync()
+        {
+            if (sections == null)
+                return;
+
+            int visible = Mathf.Clamp(chunksLeft, 0, sections.Length);
+            for (int i = 0; i < sections.Length; i++)
+            {
+                if (sections[i] == null)
+                    continue;
+
+                bool active = i < visible;
+                if (sections[i].gameObject.activeSelf != active)
+                    sections[i].gameObject.SetActive(active);
+            }
+        }
 
         private void Awake()
         {
@@ -74,6 +98,7 @@ namespace Cordon.WorldObjects
 
             chunksLeft--;
             hands.Add(WoodKind.Chunk, 1);
+            Sync();
             if (audioSource != null && rasp != null)
                 audioSource.PlayOneShot(rasp, 0.8f);
             Debug.Log("Спилен чурбак (" + chunksLeft + " осталось).");
