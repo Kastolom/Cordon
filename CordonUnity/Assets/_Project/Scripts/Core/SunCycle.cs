@@ -36,6 +36,10 @@ namespace Cordon.World
         public float dayExposure = 1.2f;
         public float nightExposure = 0.12f;
 
+        [Header("Fog")]
+        public Color dayFogColor = new Color(0.24f, 0.29f, 0.36f);
+        public Color nightFogColor = new Color(0.03f, 0.04f, 0.06f);
+
         private Material runtimeSky;
 
         private void Start()
@@ -124,6 +128,7 @@ namespace Cordon.World
 
             RenderSettings.ambientLight = Color.Lerp(dayAmbient, nightAmbient, night);
             RenderSettings.ambientIntensity = Mathf.Lerp(0.90f, 0.55f, night);
+            RenderSettings.fogColor = Color.Lerp(dayFogColor, nightFogColor, night);
 
             if (runtimeSky != null)
             {

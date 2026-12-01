@@ -392,6 +392,16 @@ namespace Cordon.Core
                 controller.Teleport(data.player.position, data.player.yaw);
             else
                 player.transform.position = data.player.position;
+
+            // The thermal trigger does not fire on a teleport, so set the flag
+            // from the saved position: the cabin interior is a known box.
+            if (thermo != null)
+            {
+                bool inside = Mathf.Abs(data.player.position.x) < 2.10f &&
+                              data.player.position.z > -2.10f &&
+                              data.player.position.z < 2.10f;
+                thermo.SetIndoor(inside ? FindAnyObjectByType<StoveController>() : null);
+            }
         }
 
         private void Toast(string text)

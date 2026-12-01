@@ -40,6 +40,7 @@ namespace CordonTools
             EnsureDoor();
             EnsureYard();
             EnsureFence();
+            EnsureForest();
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps(stove);
@@ -360,6 +361,11 @@ namespace CordonTools
 
             if (player.GetComponent<PlayerIgnition>() == null)
                 player.AddComponent<PlayerIgnition>();
+
+            var snowfall = player.GetComponent<Snowfall>();
+            if (snowfall == null)
+                snowfall = player.AddComponent<Snowfall>();
+            snowfall.weather = weather;
 
             var crosshair = player.GetComponent<Crosshair>();
             if (crosshair == null)
@@ -1116,7 +1122,7 @@ namespace CordonTools
             var snow = GameObject.CreatePrimitive(PrimitiveType.Plane);
             snow.name = "YardSnow";
             snow.transform.position = new Vector3(0f, -0.01f, 0f);
-            snow.transform.localScale = new Vector3(3f, 1f, 3f);
+            snow.transform.localScale = new Vector3(16f, 1f, 16f);
             if (snowMat != null)
                 snow.GetComponent<Renderer>().sharedMaterial = snowMat;
 
@@ -1141,10 +1147,10 @@ namespace CordonTools
                 Quaternion.identity);
             AddBoundsCollider(thermometer);
 
-            CreateLimit("YardLimit_N", new Vector3(0f, 1.5f, 13.9f), new Vector3(28f, 3f, 0.2f));
-            CreateLimit("YardLimit_S", new Vector3(0f, 1.5f, -13.9f), new Vector3(28f, 3f, 0.2f));
-            CreateLimit("YardLimit_E", new Vector3(13.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 28f));
-            CreateLimit("YardLimit_W", new Vector3(-13.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 28f));
+            CreateLimit("YardLimit_N", new Vector3(0f, 1.5f, 38.9f), new Vector3(78f, 3f, 0.2f));
+            CreateLimit("YardLimit_S", new Vector3(0f, 1.5f, -38.9f), new Vector3(78f, 3f, 0.2f));
+            CreateLimit("YardLimit_E", new Vector3(38.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 78f));
+            CreateLimit("YardLimit_W", new Vector3(-38.9f, 1.5f, 0f), new Vector3(0.2f, 3f, 78f));
         }
 
         private static void CreateLimit(string name, Vector3 center, Vector3 size)
@@ -1183,6 +1189,178 @@ namespace CordonTools
             yardGate.openAngle = 100f;
             yardGate.swingSeconds = 0.7f;
             yardGate.label = "Калитка";
+        }
+
+        private static void EnsureForest()
+        {
+            DestroyIfExists("ForestPath_A");
+            DestroyIfExists("ForestPath_B");
+
+            DestroyAll("SM_SpruceTall_01");
+            DestroyAll("SM_SpruceSmall_01");
+            DestroyAll("SM_DeadTree_01");
+            DestroyIfExists("SM_QuarterPost_01");
+            DestroyIfExists("SM_TrailSign_01");
+            DestroyIfExists("SM_Bonfire_01");
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            var clearing = new Vector3(0.4f, 0f, -12.5f);
+            var rng = new System.Random(2026);
+
+            // Packed path from the gate to the clearing and on to the quarter post.
+            BuildPackedPath("ForestPath_A", new Vector3(0.55f, 0.004f, -7.15f),
+                new Vector3(0.40f, 0.004f, -11.8f), 1.4f, packedSnow);
+            BuildPackedPath("ForestPath_B", new Vector3(0.40f, 0.004f, -11.8f),
+                new Vector3(2.60f, 0.004f, -15.6f), 1.2f, packedSnow);
+
+            // Forest belt: keep a clearing in front of the gate and the yard free.
+            for (int placed = 0, guard = 0; placed < 24 && guard < 600; guard++)
+            {
+                var point = RandomPoint(rng, 15f, 30f);
+                if (point.magnitude < 13f || Vector3.Distance(point, clearing) < 7.5f)
+                    continue;
+
+                float scale = 0.85f + (float)rng.NextDouble() * 0.30f;
+                PlaceTree("SM_SpruceTall_01.fbx", "SM_SpruceTall_01", point, rng, scale, true);
+                placed++;
+            }
+
+            // A dense line of spruces behind the clearing, so the gate looks into
+            // a forest and not into an empty field. The path keeps a gap.
+            for (int i = 0; i < 14; i++)
+            {
+                float x = -18f + i * 2.7f + (float)(rng.NextDouble() * 1.6 - 0.8);
+                if (Mathf.Abs(x - 2.6f) < 2.4f)
+                    continue;
+
+                float z = -19f - 4f * Mathf.Abs(x) / 18f +
+                          (float)(rng.NextDouble() * 2.4 - 1.2);
+                float scale = 0.95f + (float)rng.NextDouble() * 0.20f;
+                PlaceTree("SM_SpruceTall_01.fbx", "SM_SpruceTall_01",
+                    new Vector3(x, 0f, z), rng, scale, true);
+            }
+
+            // Undergrowth closer to the clearing.
+            for (int placed = 0, guard = 0; placed < 10 && guard < 400; guard++)
+            {
+                var point = RandomPoint(rng, 9f, 16f);
+                if (point.magnitude < 9.5f || Vector3.Distance(point, clearing) < 6.5f)
+                    continue;
+
+                float scale = 0.80f + (float)rng.NextDouble() * 0.40f;
+                PlaceTree("SM_SpruceSmall_01.fbx", "SM_SpruceSmall_01", point, rng, scale, true);
+                placed++;
+            }
+
+            // Horizon wall: tall spruces without shadows, they only close the view.
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = i * 20f + (float)rng.NextDouble() * 8f;
+                float radius = 30f + (float)rng.NextDouble() * 8f;
+                var point = new Vector3(
+                    Mathf.Sin(angle * Mathf.Deg2Rad) * radius, 0f,
+                    Mathf.Cos(angle * Mathf.Deg2Rad) * radius);
+                float scale = 0.95f + (float)rng.NextDouble() * 0.25f;
+                PlaceTree("SM_SpruceTall_01.fbx", "SM_SpruceTall_01", point, rng, scale, false);
+            }
+
+            // Two snags just outside the clearing.
+            PlaceTree("SM_DeadTree_01.fbx", "SM_DeadTree_01",
+                new Vector3(-6.2f, 0f, -7.8f), rng, 1.0f, true);
+            PlaceTree("SM_DeadTree_01.fbx", "SM_DeadTree_01",
+                new Vector3(6.0f, 0f, -8.2f), rng, 0.9f, true);
+
+            var post = InstantiateModel(
+                "SM_QuarterPost_01.fbx", "SM_QuarterPost_01",
+                new Vector3(2.60f, 0f, -15.6f),
+                Quaternion.Euler(0f, 12f, 0f));
+            AddBoundsCollider(post);
+
+            var sign = InstantiateModel(
+                "SM_TrailSign_01.fbx", "SM_TrailSign_01",
+                new Vector3(1.55f, 0f, -16.4f),
+                Quaternion.Euler(0f, 196f, 0f));
+            AddColumnCollider(sign, 0.09f, 2.10f);
+
+            var fire = InstantiateModel(
+                "SM_Bonfire_01.fbx", "SM_Bonfire_01",
+                new Vector3(-2.8f, 0f, -11.6f),
+                Quaternion.Euler(0f, 30f, 0f));
+            var fireCollider = fire.AddComponent<BoxCollider>();
+            fireCollider.center = new Vector3(0f, 0.15f, 0f);
+            fireCollider.size = new Vector3(0.90f, 0.30f, 0.90f);
+
+            // Winter atmosphere: the forest fades into a cold haze.
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = 0.016f;
+            RenderSettings.fogColor = new Color(0.24f, 0.29f, 0.36f);
+
+            var camera = Camera.main;
+            if (camera != null)
+                camera.farClipPlane = 150f;
+        }
+
+        private static Vector3 RandomPoint(System.Random rng, float minRadius, float maxRadius)
+        {
+            float angle = (float)rng.NextDouble() * 360f;
+            float radius = minRadius + (float)rng.NextDouble() * (maxRadius - minRadius);
+            return new Vector3(
+                Mathf.Sin(angle * Mathf.Deg2Rad) * radius, 0f,
+                Mathf.Cos(angle * Mathf.Deg2Rad) * radius);
+        }
+
+        private static void PlaceTree(
+            string file, string name, Vector3 position, System.Random rng,
+            float scale, bool shadows)
+        {
+            float yaw = (float)rng.NextDouble() * 360f;
+            var tree = InstantiateModel(
+                file, name, position, Quaternion.Euler(0f, yaw, 0f));
+            tree.transform.localScale = Vector3.one * scale;
+
+            // Trunk collider, not the whole crown: the player walks under branches.
+            float trunkRadius = name.Contains("Small") ? 0.14f : 0.30f;
+            float trunkHeight = name.Contains("Small") ? 2.0f : 3.4f;
+            AddColumnCollider(tree, trunkRadius, trunkHeight);
+
+            if (shadows)
+                return;
+
+            foreach (var renderer in tree.GetComponentsInChildren<Renderer>(true))
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>Upright capsule in world space, unaffected by the FBX root rotation.</summary>
+        private static void AddColumnCollider(GameObject go, float radius, float height)
+        {
+            var column = new GameObject("TrunkCollider");
+            column.transform.SetParent(go.transform, true);
+            column.transform.rotation = Quaternion.identity;
+            column.transform.position = go.transform.position + Vector3.up * (height * 0.5f);
+
+            var capsule = column.AddComponent<CapsuleCollider>();
+            capsule.radius = radius;
+            capsule.height = height;
+        }
+
+        private static void BuildPackedPath(
+            string name, Vector3 from, Vector3 to, float width, Material material)
+        {
+            var delta = to - from;
+            var path = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            path.name = name;
+            path.transform.position = (from + to) * 0.5f;
+            path.transform.localScale = new Vector3(width, 0.012f, delta.magnitude);
+            path.transform.rotation = Quaternion.Euler(
+                0f, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg, 0f);
+            if (material != null)
+                path.GetComponent<Renderer>().sharedMaterial = material;
+
+            var collider = path.GetComponent<Collider>();
+            if (collider != null)
+                UnityEngine.Object.DestroyImmediate(collider);
         }
 
         private static void PlaceFence(Vector3 position, float yaw)

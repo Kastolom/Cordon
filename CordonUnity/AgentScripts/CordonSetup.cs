@@ -196,6 +196,23 @@ namespace CordonTools
             // Furniture and cloth reuse the existing project materials.
             materials["Mat_AgedWood"] = LoadMaterial("Mat_AgedWood");
             materials["Mat_Burlap"] = LoadMaterial("Mat_Burlap");
+            materials["Mat_RoughWood"] = LoadMaterial("Mat_RoughWood");
+
+            // Forest vegetation: flat dark needles, everything else reused.
+            materials["Mat_SpruceNeedles"] = MakeMaterial(
+                "Mat_SpruceNeedles", null, null, null, null,
+                0f, 0.15f, Hex("#4A5C3A"));
+
+            // Fire ring: river stones, charred wood and ash.
+            materials["Mat_RiverStone"] = MakeMaterial(
+                "Mat_RiverStone", null, null, null, null,
+                0f, 0.15f, Hex("#6E6B64"));
+            materials["Mat_CharredWood"] = MakeMaterial(
+                "Mat_CharredWood", null, null, null, null,
+                0f, 0.20f, Hex("#1A1512"));
+            materials["Mat_Ash"] = MakeMaterial(
+                "Mat_Ash", null, null, null, null,
+                0f, 0.05f, Hex("#8C8A85"));
 
             AssetDatabase.SaveAssets();
             log.Add("materials: " + string.Join(", ", materials.Keys));
@@ -263,6 +280,36 @@ namespace CordonTools
             log.Add("bunk: " + RemapModel(
                 ModelRoot + "/SM_Bunk_01.fbx",
                 new[] { "Mat_AgedWood", "Mat_Burlap" },
+                materials));
+
+            log.Add("spruce tall: " + RemapModel(
+                ModelRoot + "/SM_SpruceTall_01.fbx",
+                new[] { "Mat_SpruceNeedles", "Mat_WeatheredWood", "Mat_Snow" },
+                materials));
+
+            log.Add("spruce small: " + RemapModel(
+                ModelRoot + "/SM_SpruceSmall_01.fbx",
+                new[] { "Mat_SpruceNeedles", "Mat_WeatheredWood", "Mat_Snow" },
+                materials));
+
+            log.Add("dead tree: " + RemapModel(
+                ModelRoot + "/SM_DeadTree_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_Snow" },
+                materials));
+
+            log.Add("quarter post: " + RemapModel(
+                ModelRoot + "/SM_QuarterPost_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_Snow" },
+                materials));
+
+            log.Add("trail sign: " + RemapModel(
+                ModelRoot + "/SM_TrailSign_01.fbx",
+                new[] { "Mat_RoughWood", "Mat_RustyNail" },
+                materials));
+
+            log.Add("bonfire: " + RemapModel(
+                ModelRoot + "/SM_Bonfire_01.fbx",
+                new[] { "Mat_RiverStone", "Mat_CharredWood", "Mat_Ash" },
                 materials));
 
             AssetDatabase.SaveAssets();
