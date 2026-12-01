@@ -12,19 +12,22 @@ namespace Cordon.Core
     /// <summary>
     /// Prototype save slot: JSON in <c>persistentDataPath/saves</c>, atomically
     /// written through a temp file with a <c>.bak</c> copy of the previous slot.
-    /// Loads on scene start after every other system has run, saves on sleep and
-    /// (in a build only) on quit. F5 / F9 are debug shortcuts.
+    /// On start it asks Continue / New game instead of loading silently, saves on
+    /// sleep and (in a build only) on quit. F5 / F9 are debug shortcuts.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public class SaveSystem : MonoBehaviour
     {
         public static SaveSystem Instance { get; private set; }
 
-        [Tooltip("Load the slot once the scene has started.")]
+        [Tooltip("Show Continue / New game on start when a slot exists.")]
         public bool loadOnStart = true;
 
         [Tooltip("F5 saves, F9 loads.")]
         public bool allowDebugKeys = true;
+
+        /// <summary>True while the startup menu is open: the quit-save is blocked.</summary>
+        public bool SuppressAutoSave { get; set; }
 
         private const string SlotFile = "slot1.json";
         private const string ChunkName = "WoodChunk";
@@ -33,6 +36,13 @@ namespace Cordon.Core
             Path.Combine(Application.persistentDataPath, "saves", SlotFile);
 
         public bool HasSave => File.Exists(SavePath);
+
+        /// <summary>Local date of the slot, for the startup menu.</summary>
+        public string SaveDate => HasSave
+            ? File.GetLastWriteTime(SavePath).ToString(
+                "dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)
+            : "";
+
         public string LastMessage { get; private set; } = "";
 
         private void Awake()
@@ -42,8 +52,18 @@ namespace Cordon.Core
 
         private void Start()
         {
-            if (loadOnStart && HasSave)
-                Load();
+            if (!loadOnStart || !HasSave)
+                return;
+
+            // Never load silently: switch this component off so F5/F9 and the
+            // quit-save cannot touch the slot while the player is deciding.
+            enabled = false;
+            SuppressAutoSave = true;
+
+            var go = new GameObject("StartupMenu");
+            go.transform.SetParent(transform, false);
+            var menu = go.AddComponent<StartupMenu>();
+            menu.Init(this);
         }
 
         private void Update()
@@ -63,7 +83,8 @@ namespace Cordon.Core
         private void OnApplicationQuit()
         {
 #if !UNITY_EDITOR
-            Save();
+            if (!SuppressAutoSave)
+                Save();
 #endif
         }
 

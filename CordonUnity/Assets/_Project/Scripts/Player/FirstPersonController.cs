@@ -71,6 +71,13 @@ namespace Cordon.Player
             LockCursor(false);
         }
 
+        /// <summary>Return from a menu: capture the cursor and enable mouse look.</summary>
+        public void LockForPlay()
+        {
+            LockCursor(true);
+            mouseLookEnabled = true;
+        }
+
         /// <summary>Move the player to a saved spot and point the view along yaw.</summary>
         public void Teleport(Vector3 position, float yawDegrees)
         {
