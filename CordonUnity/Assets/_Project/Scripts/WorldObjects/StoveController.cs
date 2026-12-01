@@ -1,7 +1,6 @@
 ﻿using Cordon.Core;
 using Cordon.Player;
 using UnityEngine;
-
 namespace Cordon.WorldObjects
 {
     /// <summary>
@@ -59,6 +58,7 @@ namespace Cordon.WorldObjects
         private Vector3 drawerClosedPosition;
         private Vector3 damperClosedPosition;
         private float doorProgress;
+        private AudioSource fireSource;
 
         /// <summary>0 = shut, 1 = fully open. The door swings smoothly.</summary>
         public float DoorOpenAmount => doorProgress;
@@ -100,6 +100,18 @@ namespace Cordon.WorldObjects
                 matchStrike = CreateNoiseClip("MatchStrike", 0.18f, 0.06f, 0.35f);
             if (fireWhoosh == null)
                 fireWhoosh = CreateNoiseClip("FireWhoosh", 0.85f, 0.45f, 0.22f);
+
+            // Separate source for the burning loop: PlayOneShot volumes are
+            // multiplied by the source volume, so the crackle must not share it.
+            fireSource = gameObject.AddComponent<AudioSource>();
+            fireSource.playOnAwake = false;
+            fireSource.loop = true;
+            fireSource.spatialBlend = 1f;
+            fireSource.minDistance = 0.6f;
+            fireSource.maxDistance = 9f;
+            fireSource.clip = SoundBank.FireCrackle;
+            fireSource.volume = 0f;
+            fireSource.Play();
         }
 
         private void Start()
@@ -193,6 +205,15 @@ namespace Cordon.WorldObjects
                 smokeLevel += ashLevel * 0.4f * seconds;
 
             smokeLevel = Mathf.Clamp01(smokeLevel);
+
+            if (fireSource != null)
+            {
+                // The crackle follows the heat; it fades out with the last log.
+                fireSource.volume = Mathf.MoveTowards(
+                    fireSource.volume, Mathf.Lerp(0f, 0.42f, heatOutput), seconds * 0.6f);
+                fireSource.pitch = 0.92f + 0.12f * heatOutput;
+            }
+
             UpdateVisuals();
         }
 
@@ -276,6 +297,8 @@ namespace Cordon.WorldObjects
         public void SetDoor(bool open)
         {
             doorOpen = open;
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.Latch, 0.45f);
         }
 
         public void CleanAsh()

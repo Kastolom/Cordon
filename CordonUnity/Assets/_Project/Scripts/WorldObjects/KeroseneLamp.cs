@@ -1,3 +1,4 @@
+using Cordon.Core;
 using Cordon.Player;
 using UnityEngine;
 
@@ -29,6 +30,7 @@ namespace Cordon.WorldObjects
         private Material glassMaterial;
         private float seed;
         private Vector3 flameBase = Vector3.one;
+        private AudioSource audioSource;
 
         public bool CanInteract => true;
         public bool IsHold => false;
@@ -39,6 +41,15 @@ namespace Cordon.WorldObjects
             seed = Random.value * 10f;
             if (flame != null)
                 flameBase = flame.localScale;
+
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 0.4f;
+            audioSource.maxDistance = 6f;
+
             ApplyState();
         }
 
@@ -73,6 +84,8 @@ namespace Cordon.WorldObjects
 
             lit = true;
             ApplyState();
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.LampPop, 0.45f);
             Debug.Log("Лампа: зажжена, топливо " + Mathf.RoundToInt(fuel * 100f) + "%.");
         }
 
@@ -92,6 +105,8 @@ namespace Cordon.WorldObjects
         {
             lit = false;
             ApplyState();
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.Latch, 0.30f);
             Debug.Log("Лампа: погашена.");
         }
 

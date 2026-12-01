@@ -1,4 +1,5 @@
-﻿using Cordon.Player;
+﻿using Cordon.Core;
+using Cordon.Player;
 using UnityEngine;
 
 namespace Cordon.WorldObjects
@@ -36,6 +37,7 @@ namespace Cordon.WorldObjects
         private int heightAxis = 1;
         private Vector3 snowBaseLocal;
         private float snowHeight = 0.23f;
+        private AudioSource audioSource;
 
         public bool CanInteract => !held;
         public bool IsHold => false;
@@ -50,6 +52,14 @@ namespace Cordon.WorldObjects
 
         private void Start()
         {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 0.4f;
+            audioSource.maxDistance = 7f;
+
             colliders = GetComponentsInChildren<Collider>(true);
             renderers = GetComponentsInChildren<Renderer>(true);
             heightAxis = FindHeightAxis();
@@ -107,6 +117,8 @@ namespace Cordon.WorldObjects
             transform.position = plateAnchor.position;
             SetVisible(true);
             UpdateContents();
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.MetalClang, 0.45f);
             Debug.Log("Печь: ведро на плите.");
         }
 
@@ -117,6 +129,8 @@ namespace Cordon.WorldObjects
 
             snow = Mathf.Clamp01(snow + amount);
             UpdateContents();
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.WaterScoop, 0.70f);
         }
 
         private void Drink(InteractionSystem source)
@@ -137,6 +151,8 @@ namespace Cordon.WorldObjects
             Debug.Log(IsHot
                 ? "Ведро: выпил горячей воды, тепло по телу."
                 : "Ведро: выпил воды.");
+            if (audioSource != null)
+                audioSource.PlayOneShot(SoundBank.WaterDrink, 0.60f);
         }
 
         private void Update()

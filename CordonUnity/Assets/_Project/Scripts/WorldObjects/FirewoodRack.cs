@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Cordon.Core;
 using Cordon.Player;
 using UnityEngine;
 
@@ -27,6 +28,7 @@ namespace Cordon.WorldObjects
         public Highlightable highlight;
 
         private float dryReadyAt = -1f;
+        private AudioSource audioSource;
 
         public bool CanInteract => true;
         public bool IsHold => false;
@@ -38,6 +40,17 @@ namespace Cordon.WorldObjects
         public bool CanSecondary => Total < Capacity;
         public float DryingSecondsLeft =>
             drying > 0 ? Mathf.Max(0f, dryReadyAt - Time.time) : 0f;
+
+        private void Awake()
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+                audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+            audioSource.minDistance = 0.4f;
+            audioSource.maxDistance = 7f;
+        }
 
         private void Start()
         {
@@ -119,6 +132,7 @@ namespace Cordon.WorldObjects
             stored--;
             Sync();
             hands.Add(WoodKind.DryLog, 1);
+            PlayKnock(0.60f, 1.06f);
             Debug.Log("Поленница: взял сухое полено (" + stored + "/" + Capacity + ").");
         }
 
@@ -164,6 +178,16 @@ namespace Cordon.WorldObjects
             }
 
             Sync();
+            PlayKnock(0.55f, 0.92f);
+        }
+
+        private void PlayKnock(float volume, float pitch)
+        {
+            if (audioSource == null)
+                return;
+
+            audioSource.pitch = pitch * Random.Range(0.97f, 1.03f);
+            audioSource.PlayOneShot(SoundBank.WoodKnock, volume);
         }
 
         public void OnHoldComplete(InteractionSystem source)
