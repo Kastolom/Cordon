@@ -26,6 +26,7 @@ namespace Cordon.Player
         private float[] life;
         private MaterialPropertyBlock block;
         private Material material;
+        private TimeAndWeatherSystem weather;
         private int next;
         private bool leftFoot;
 
@@ -37,6 +38,7 @@ namespace Cordon.Player
             if (footsteps == null)
                 footsteps = GetComponent<Footsteps>();
 
+            weather = TimeAndWeatherSystem.Instance;
             BuildMaterial();
             BuildPool();
 
@@ -85,12 +87,15 @@ namespace Cordon.Player
 
         private void Update()
         {
+            // Wind and fresh snow wipe the prints much faster than calm weather.
+            float decay = weather != null ? weather.TrackDecay : 1f;
+
             for (int i = 0; i < maxPrints; i++)
             {
                 if (life[i] <= 0f)
                     continue;
 
-                life[i] -= Time.deltaTime;
+                life[i] -= Time.deltaTime * decay;
                 if (life[i] <= 0f)
                 {
                     prints[i].gameObject.SetActive(false);

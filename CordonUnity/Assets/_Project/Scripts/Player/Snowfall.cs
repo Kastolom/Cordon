@@ -79,11 +79,14 @@ namespace Cordon.Player
             emission.rateOverTime = rate;
 
             float wind = weather != null ? weather.windSpeed : 0f;
+            float direction = weather != null ? weather.WindDirection : 0f;
+            float drift = wind * 0.32f;
+            float radians = direction * Mathf.Deg2Rad;
             // All three axes must share one curve mode, otherwise Unity spams
             // "Particle Velocity curves must all be in the same mode".
-            velocity.x = new ParticleSystem.MinMaxCurve(wind * 0.30f);
+            velocity.x = new ParticleSystem.MinMaxCurve(Mathf.Cos(radians) * drift);
             velocity.y = new ParticleSystem.MinMaxCurve(-1.10f);
-            velocity.z = new ParticleSystem.MinMaxCurve(0f);
+            velocity.z = new ParticleSystem.MinMaxCurve(Mathf.Sin(radians) * drift);
         }
     }
 }

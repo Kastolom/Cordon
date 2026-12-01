@@ -33,12 +33,16 @@ namespace Cordon.World
         [Header("Sky")]
         public Color daySkyTint = new Color(0.50f, 0.60f, 0.78f);
         public Color nightSkyTint = new Color(0.05f, 0.07f, 0.14f);
+        [Tooltip("Sky is pulled toward this flat grey while the weather blocks the sun.")]
+        public Color weatherSkyColor = new Color(0.52f, 0.55f, 0.60f);
         public float dayExposure = 1.2f;
         public float nightExposure = 0.12f;
 
         [Header("Fog")]
         public Color dayFogColor = new Color(0.24f, 0.29f, 0.36f);
         public Color nightFogColor = new Color(0.03f, 0.04f, 0.06f);
+        [Tooltip("Fog is pulled toward this pale grey while the weather blocks the sun.")]
+        public Color weatherFogColor = new Color(0.60f, 0.64f, 0.70f);
 
         private Material runtimeSky;
 
@@ -73,8 +77,7 @@ namespace Cordon.World
             if (sun != null)
             {
                 sun.transform.rotation = Quaternion.Euler(elevation, azimuth, 0f);
-                float dim = Mathf.Lerp(1f, 0.35f, clock.SnowfallIntensity);
-                sun.intensity = maxIntensity * daylight * dim;
+                sun.intensity = maxIntensity * daylight * clock.SunFactor;
                 sun.color = Color.Lerp(duskColor, dayColor, Mathf.Clamp01(daylight * 1.6f));
             }
 
@@ -128,18 +131,31 @@ namespace Cordon.World
 
             RenderSettings.ambientLight = Color.Lerp(dayAmbient, nightAmbient, night);
             RenderSettings.ambientIntensity = Mathf.Lerp(0.90f, 0.55f, night);
-            RenderSettings.fogColor = Color.Lerp(dayFogColor, nightFogColor, night);
+
+            // Dense weather fogs the air and washes the colour toward a pale grey;
+            // at night the haze stays dark so the forest does not glow.
+            RenderSettings.fogDensity = clock.FogDensity;
+            float haze = Mathf.Clamp01(1f - clock.SunFactor);
+            Color fog = Color.Lerp(dayFogColor, nightFogColor, night);
+            fog = Color.Lerp(fog, weatherFogColor,
+                haze * 0.55f * Mathf.Lerp(1f, 0.20f, night));
+            RenderSettings.fogColor = fog;
 
             if (runtimeSky != null)
             {
+                Color skyTint = Color.Lerp(daySkyTint, nightSkyTint, night);
+                skyTint = Color.Lerp(skyTint, weatherSkyColor,
+                    haze * 0.50f * Mathf.Lerp(1f, 0.15f, night));
+
                 if (runtimeSky.HasProperty("_SkyTint"))
-                    runtimeSky.SetColor("_SkyTint", Color.Lerp(daySkyTint, nightSkyTint, night));
+                    runtimeSky.SetColor("_SkyTint", skyTint);
                 if (runtimeSky.HasProperty("_GroundColor"))
                     runtimeSky.SetColor("_GroundColor",
                         Color.Lerp(dayAmbient, nightAmbient * 0.6f, night));
                 if (runtimeSky.HasProperty("_Exposure"))
                     runtimeSky.SetFloat("_Exposure",
-                        Mathf.Lerp(dayExposure, nightExposure, night));
+                        Mathf.Lerp(dayExposure, nightExposure, night) *
+                        Mathf.Lerp(1f, 0.75f, haze));
             }
         }
     }
