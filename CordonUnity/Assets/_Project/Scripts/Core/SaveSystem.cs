@@ -113,7 +113,18 @@ namespace Cordon.Core
             string backup = SavePath + ".bak";
             if (File.Exists(backup) && TryApplyFile(backup))
             {
-                Toast("Слот был повреждён — загружена резервная копия");
+                // Heal the slot so the next save does not turn the good copy
+                // into the backup of a broken file.
+                try
+                {
+                    File.Copy(backup, SavePath, true);
+                    Toast("Слот был повреждён — загружена резервная копия");
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError("Сейв: резервная копия загружена, но слот не восстановлен — " + e.Message);
+                    Toast("Слот был повреждён — загружена резервная копия");
+                }
                 return true;
             }
 
