@@ -251,6 +251,11 @@ namespace CordonTools
                 new[] { "Mat_WeatheredWood", "Mat_ForgedSteel" },
                 materials));
 
+            log.Add("deadfall: " + RemapModel(
+                ModelRoot + "/SM_Deadfall_01.fbx",
+                new[] { "Mat_WeatheredWood", "Mat_BirchBark", "Mat_Snow", "Mat_SplitWood" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);

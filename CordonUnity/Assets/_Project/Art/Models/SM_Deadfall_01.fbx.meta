@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_SplitWood
+    second: {fileID: 2100000, guid: d82fc330aac1fbb46ad6bcbdce8ca454, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_WeatheredWood
     second: {fileID: 2100000, guid: 01cc4f511a6c294429aa93a24b89b057, type: 2}
   materials:
