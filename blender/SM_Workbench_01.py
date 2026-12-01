@@ -70,7 +70,6 @@ def box(name, center, size, mat, bevel=0.0, rotation=(0.0, 0.0, 0.0)):
 for i in range(3):
     y = -0.233 + i * 0.233
     box("top_%d" % i, (0.0, y, 0.870), (1.800, 0.225, 0.060), M_WOOD, bevel=0.004)
-
 # Legs.
 for sx in (-1, 1):
     for sy in (-1, 1):
@@ -146,7 +145,8 @@ def fit_bbox(ob, size_x, size_y, size_z):
 
 
 finalize(obj)
-fit_bbox(obj, 1.80, 0.70, 0.90)
+# Total height includes the tool riser above the 0.90 m worktop.
+fit_bbox(obj, 1.80, 0.70, 1.23)
 ctx.scene.cursor.location = (0.0, 0.0, 0.0)
 bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 obj.location = (0.0, 0.0, 0.0)
