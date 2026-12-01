@@ -200,6 +200,12 @@ namespace CordonTools
             materials["Mat_Rope"] = LoadMaterial("Mat_Rope");
             materials["Mat_PaintedTin"] = LoadMaterial("Mat_PaintedTin");
             materials["Mat_Paper"] = LoadMaterial("Mat_Paper");
+            materials["Mat_DarkMetal"] = LoadMaterial("Mat_DarkMetal");
+
+            // Shed roof: galvanised corrugated steel.
+            materials["Mat_CorrugatedMetal"] = MakeMaterial(
+                "Mat_CorrugatedMetal", null, null, null, null,
+                0.75f, 0.35f, Hex("#6F7476"));
 
             // Forest vegetation: flat dark needles, everything else reused.
             materials["Mat_SpruceNeedles"] = MakeMaterial(
@@ -328,6 +334,26 @@ namespace CordonTools
             log.Add("pot: " + RemapModel(
                 ModelRoot + "/SM_Pot_01.fbx",
                 new[] { "Mat_CastIron", "Mat_Steel_Handle" },
+                materials));
+
+            log.Add("shed: " + RemapModel(
+                ModelRoot + "/SM_Shed_01.fbx",
+                new[] { "Mat_RoughWood", "Mat_CorrugatedMetal", "Mat_Snow" },
+                materials));
+
+            log.Add("workbench: " + RemapModel(
+                ModelRoot + "/SM_Workbench_01.fbx",
+                new[] { "Mat_AgedWood", "Mat_DarkMetal" },
+                materials));
+
+            log.Add("vise: " + RemapModel(
+                ModelRoot + "/SM_Vise_01.fbx",
+                new[] { "Mat_DarkMetal", "Mat_RustyNail" },
+                materials));
+
+            log.Add("grinding wheel: " + RemapModel(
+                ModelRoot + "/SM_GrindingWheel_01.fbx",
+                new[] { "Mat_DarkMetal", "Mat_RiverStone", "Mat_RustyNail" },
                 materials));
 
             AssetDatabase.SaveAssets();

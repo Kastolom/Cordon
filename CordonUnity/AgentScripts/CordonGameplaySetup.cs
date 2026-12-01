@@ -41,6 +41,7 @@ namespace CordonTools
             EnsureYard();
             EnsureFence();
             EnsureForest();
+            EnsureShed();
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps(stove);
@@ -1076,10 +1077,17 @@ namespace CordonTools
         private static void BuildRoof(Material material)
         {
             DestroyIfExists("CabinRoof");
+            DestroyIfExists("CabinRoofSnow");
             var wood = AssetDatabase.LoadAssetAtPath<Material>(
                 "Assets/_Project/Art/Materials/Mat_WeatheredWood.mat");
             BuildBox("CabinRoof", new Vector3(0f, 3.08f, 0f),
                 new Vector3(5.0f, 0.16f, 5.0f), wood != null ? wood : material);
+
+            // Snow on the cabin roof, matching the shed and the forest.
+            var snow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_Snow.mat");
+            BuildBox("CabinRoofSnow", new Vector3(0f, 3.17f, 0f),
+                new Vector3(5.08f, 0.05f, 5.08f), snow, collider: false);
         }
 
         private static GameObject BuildBox(
@@ -1200,16 +1208,19 @@ namespace CordonTools
             DestroyAll("SM_FenceSegment_01");
             DestroyIfExists("SM_Gate_01");
 
-            // Front line at z = -7.2 with the gate in the middle.
+            // Front line at z = -7.2 with the gate in the middle; the yard now
+            // runs east to the shed.
             PlaceFence(new Vector3(-1.85f, 0f, -7.2f), 0f);
             PlaceFence(new Vector3(1.85f, 0f, -7.2f), 0f);
+            PlaceFence(new Vector3(4.35f, 0f, -7.2f), 0f);
+            PlaceFence(new Vector3(5.85f, 0f, -7.2f), 0f);
 
-            // Sides at x = ±3.1, two segments each from the cabin to the front.
+            // West side at x = -3.1, east side behind the shed at x = 6.9.
             for (int i = 0; i < 2; i++)
             {
                 float z = -3.45f - i * 2.5f;
                 PlaceFence(new Vector3(-3.1f, 0f, z), 90f);
-                PlaceFence(new Vector3(3.1f, 0f, z), 90f);
+                PlaceFence(new Vector3(6.9f, 0f, z), 90f);
             }
 
             var gate = InstantiateModel(
@@ -1225,9 +1236,58 @@ namespace CordonTools
             yardGate.label = "Калитка";
         }
 
-        private static void EnsureForest()
+        private static void EnsureShed()
         {
-            DestroyIfExists("ForestPath_A");
+            DestroyIfExists("SM_Shed_01");
+            DestroyAll("SM_Workbench_01");
+            DestroyAll("SM_Vise_01");
+            DestroyAll("SM_GrindingWheel_01");
+            DestroyIfExists("ShedPath");
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+
+            var shed = InstantiateModel(
+                "SM_Shed_01.fbx", "SM_Shed_01",
+                new Vector3(4.85f, 0f, -4.20f),
+                Quaternion.Euler(0f, 90f, 0f));
+
+            // The shed is hollow: a mesh collider keeps the doorway open instead
+            // of sealing the whole building with one box.
+            var meshFilter = shed.GetComponentInChildren<MeshFilter>();
+            if (meshFilter != null)
+            {
+                var meshCollider = meshFilter.gameObject.AddComponent<MeshCollider>();
+                meshCollider.sharedMesh = meshFilter.sharedMesh;
+            }
+
+            var bench = InstantiateModel(
+                "SM_Workbench_01.fbx", "SM_Workbench_01",
+                new Vector3(6.02f, 0f, -4.20f),
+                Quaternion.Euler(0f, -90f, 0f));
+            AddBoundsCollider(bench);
+
+            var vise = InstantiateModel(
+                "SM_Vise_01.fbx", "SM_Vise_01",
+                new Vector3(5.95f, 0.90f, -4.95f),
+                Quaternion.Euler(0f, -90f, 0f));
+            AddBoundsCollider(vise);
+
+            var wheel = InstantiateModel(
+                "SM_GrindingWheel_01.fbx", "SM_GrindingWheel_01",
+                new Vector3(5.95f, 0.90f, -3.45f),
+                Quaternion.Euler(0f, -90f, 0f));
+            AddBoundsCollider(wheel);
+
+            // Packed path from the porch to the shed doorway.
+            BuildPackedPath("ShedPath",
+                new Vector3(1.15f, 0.004f, -2.85f),
+                new Vector3(2.95f, 0.004f, -4.15f),
+                0.90f, packedSnow);
+        }
+
+        private static void EnsureForest()
+        {            DestroyIfExists("ForestPath_A");
             DestroyIfExists("ForestPath_B");
 
             DestroyAll("SM_SpruceTall_01");
