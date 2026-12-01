@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Cordon.Core
+{
+    /// <summary>
+    /// Procedural audio bank. Every clip is generated once, cached, and shared,
+    /// so the prototype needs no audio assets. Replacing a clip with a real
+    /// recording later only touches this file.
+    /// </summary>
+    public static class SoundBank
+    {
+        public const float MasterVolume = 0.8f;
+
+        private const int Rate = 22050;
+        private static readonly Dictionary<string, AudioClip> Cache =
+            new Dictionary<string, AudioClip>();
+
+        // ---------------------------------------------------------------- wind
+
+        public static AudioClip Wind => Get("wind", BuildWind);
+
+        // --------------------------------------------------------------- fire
+
+        public static AudioClip FireCrackle => Get("fire", BuildCrackle);
+
+        // ---------------------------------------------------------- footsteps
+
+        public static AudioClip StepSnow(int variant) =>
+            Get("step_snow_" + variant,
+                () => BuildStep(3100 + variant, 0.16f, 0.16f, 0f, 0.60f));
+
+        public static AudioClip StepPacked(int variant) =>
+            Get("step_packed_" + variant,
+                () => BuildStep(4100 + variant, 0.13f, 0.42f, 0f, 0.70f));
+
+        public static AudioClip StepWood(int variant) =>
+            Get("step_wood_" + variant,
+                () => BuildStep(5100 + variant, 0.17f, 0.30f, 95f, 0.75f));
+
+        // ------------------------------------------------------------- impact
+
+        public static AudioClip Chop => Get("chop", () => BuildThud(155f, 0.24f, 0.95f));
+
+        public static AudioClip WoodKnock =>
+            Get("knock", () => BuildThud(120f, 0.18f, 0.75f));
+
+        // -------------------------------------------------------------- water
+
+        public static AudioClip WaterScoop => Get("scoop", BuildScoop);
+
+        public static AudioClip WaterPour => Get("pour", BuildPour);
+
+        public static AudioClip WaterDrink => Get("drink", BuildDrink);
+
+        // -------------------------------------------------------------- metal
+
+        public static AudioClip MetalClang => Get("clang", BuildClang);
+
+        public static AudioClip LampPop => Get("lamp_pop", BuildPop);
+
+        public static AudioClip Latch => Get("latch", BuildLatch);
+
+        // ------------------------------------------------------------- helpers
+
+        private static AudioClip Get(string key, Func<AudioClip> factory)
+        {
+            if (Cache.TryGetValue(key, out var clip) && clip != null)
+                return clip;
+
+            clip = factory();
+            Cache[key] = clip;
+            return clip;
+        }
+
+        private static AudioClip Make(string name, float[] data)
+        {
+            var clip = AudioClip.Create(name, data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        /// <summary>Blend the tail into the head so the clip loops without a click.</summary>
+        private static float[] Loopify(float[] data, int fade)
+        {
+            int length = data.Length - fade;
+            var result = new float[length];
+            for (int i = 0; i < fade; i++)
+            {
+                float blend = (float)i / fade;
+                result[i] = data[i] * blend + data[length + i] * (1f - blend);
+            }
+            for (int i = fade; i < length; i++)
+                result[i] = data[i];
+            return result;
+        }
+
+        private static AudioClip BuildWind()
+        {
+            const float seconds = 5f;
+            const int fade = Rate / 2;
+            int count = Mathf.CeilToInt(seconds * Rate) + fade;
+            var data = new float[count];
+            var rng = new System.Random(1801);
+
+            float brown = 0f;
+            float hiss = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                brown += (white - brown) * 0.02f;
+                hiss += (white - hiss) * 0.30f;
+
+                // Slow gusts and a thin whistle over the low rumble.
+                float gust = 0.62f + 0.24f * Mathf.Sin(2f * Mathf.PI * 0.17f * t) +
+                             0.14f * Mathf.Sin(2f * Mathf.PI * 0.41f * t + 1.7f);
+                float whistle = 0.05f * Mathf.Sin(2f * Mathf.PI * (380f + 40f * gust) * t);
+                data[i] = (brown * 3.2f + hiss * 0.22f + whistle) * Mathf.Clamp01(gust) * 0.55f;
+            }
+
+            return Make("Wind", Loopify(data, fade));
+        }
+
+        private static AudioClip BuildCrackle()
+        {
+            const float seconds = 3f;
+            const int fade = Rate / 4;
+            int count = Mathf.CeilToInt(seconds * Rate) + fade;
+            var data = new float[count];
+            var rng = new System.Random(2303);
+
+            // Low bed of the burning logs.
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.05f;
+                data[i] = lp * 0.9f;
+            }
+
+            // Sparse pops and small spits.
+            int pops = 90;
+            for (int p = 0; p < pops; p++)
+            {
+                int start = rng.Next(Rate / 10, count - Rate / 10);
+                float amp = 0.15f + (float)rng.NextDouble() * 0.55f;
+                int length = Rate / 40;
+                for (int j = 0; j < length; j++)
+                {
+                    float env = Mathf.Exp(-6f * j / length);
+                    float noise = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    data[start + j] += noise * amp * env;
+                }
+            }
+
+            return Make("FireCrackle", Loopify(data, fade));
+        }
+
+        private static AudioClip BuildStep(
+            int seed, float seconds, float brightness, float thudHz, float gain)
+        {
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(seed);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float attack = Mathf.Clamp01(norm / 0.08f);
+                float env = attack * Mathf.Exp(-norm * 4.5f);
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * brightness;
+                float value = lp * 0.85f;
+
+                if (thudHz > 0f)
+                {
+                    value += Mathf.Sin(2f * Mathf.PI * thudHz * t) *
+                             0.55f * Mathf.Exp(-norm * 6f);
+                }
+
+                data[i] = value * env * gain;
+            }
+
+            return Make("Step", data);
+        }
+
+        private static AudioClip BuildThud(float hz, float seconds, float gain)
+        {
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(6601);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float body = Mathf.Sin(2f * Mathf.PI * hz * t) * Mathf.Exp(-norm * 5f);
+                float crack = (float)(rng.NextDouble() * 2.0 - 1.0) *
+                              Mathf.Exp(-norm * 18f);
+                data[i] = (body * 0.75f + crack * 0.45f) * gain;
+            }
+
+            return Make("Thud", data);
+        }
+
+        private static AudioClip BuildScoop()
+        {
+            const float seconds = 0.35f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(7701);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float env = Mathf.Clamp01(norm / 0.15f) * Mathf.Exp(-norm * 3.2f);
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.14f;
+                data[i] = lp * 1.4f * env * 0.8f;
+            }
+
+            return Make("WaterScoop", data);
+        }
+
+        private static AudioClip BuildPour()
+        {
+            const float seconds = 0.8f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(8801);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm));
+                float bubble = 0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 13f * t);
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.28f;
+                data[i] = lp * bubble * env * 0.7f;
+            }
+
+            return Make("WaterPour", data);
+        }
+
+        private static AudioClip BuildDrink()
+        {
+            const float seconds = 0.55f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(9901);
+
+            // Two gulps.
+            for (int gulp = 0; gulp < 2; gulp++)
+            {
+                int start = Rate / 12 + gulp * Rate / 5;
+                float hz = gulp == 0 ? 165f : 130f;
+                int length = Rate / 9;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float t = (float)j / Rate;
+                    float env = Mathf.Sin(Mathf.PI * j / length);
+                    float tone = Mathf.Sin(2f * Mathf.PI * hz * t) * 0.55f;
+                    float noise = (float)(rng.NextDouble() * 2.0 - 1.0) * 0.10f;
+                    data[start + j] += (tone + noise) * env * 0.6f;
+                }
+            }
+
+            return Make("WaterDrink", data);
+        }
+
+        private static AudioClip BuildClang()
+        {
+            const float seconds = 0.7f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1101);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float tone = Mathf.Sin(2f * Mathf.PI * 780f * t) * Mathf.Exp(-norm * 5f) +
+                             Mathf.Sin(2f * Mathf.PI * 1240f * t) * Mathf.Exp(-norm * 7f) * 0.6f;
+                float noise = (float)(rng.NextDouble() * 2.0 - 1.0) *
+                              Mathf.Exp(-norm * 22f) * 0.35f;
+                data[i] = (tone * 0.45f + noise) * 0.8f;
+            }
+
+            return Make("MetalClang", data);
+        }
+
+        private static AudioClip BuildPop()
+        {
+            const float seconds = 0.14f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float tone = Mathf.Sin(2f * Mathf.PI * 1150f * t) +
+                             Mathf.Sin(2f * Mathf.PI * 1720f * t) * 0.4f;
+                data[i] = tone * Mathf.Exp(-norm * 9f) * 0.5f;
+            }
+
+            return Make("LampPop", data);
+        }
+
+        private static AudioClip BuildLatch()
+        {
+            const float seconds = 0.12f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(1201);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float click = (float)(rng.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-norm * 30f);
+                float tone = Mathf.Sin(2f * Mathf.PI * 620f * t) * Mathf.Exp(-norm * 12f);
+                data[i] = (click * 0.6f + tone * 0.4f) * 0.7f;
+            }
+
+            return Make("Latch", data);
+        }
+    }
+}
