@@ -367,6 +367,16 @@ namespace CordonTools
                 snowfall = player.AddComponent<Snowfall>();
             snowfall.weather = weather;
 
+            var windSound = player.GetComponent<AmbientWind>();
+            if (windSound == null)
+                windSound = player.AddComponent<AmbientWind>();
+            windSound.weather = weather;
+
+            var footsteps = player.GetComponent<Footsteps>();
+            if (footsteps == null)
+                footsteps = player.AddComponent<Footsteps>();
+            footsteps.movement = fpc;
+
             var crosshair = player.GetComponent<Crosshair>();
             if (crosshair == null)
                 crosshair = player.AddComponent<Crosshair>();
