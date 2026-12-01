@@ -24,6 +24,9 @@ namespace Cordon.Player
         [System.NonSerialized] public int stepsPlayed;
         [System.NonSerialized] public string lastSurface = "—";
 
+        /// <summary>Raised on every step: ground point, yaw and surface (0 snow, 1 packed, 2 wood).</summary>
+        public event System.Action<Vector3, float, int> Stepped;
+
         private void Awake()
         {
             source = gameObject.GetComponent<AudioSource>();
@@ -94,6 +97,7 @@ namespace Cordon.Player
 
             stepsPlayed++;
             lastSurface = surface == 0 ? "снег" : surface == 1 ? "дорожка" : "доски";
+            Stepped?.Invoke(hit.point, transform.eulerAngles.y, surface);
         }
 
         /// <summary>0 = snow, 1 = packed path, 2 = wooden boards.</summary>
