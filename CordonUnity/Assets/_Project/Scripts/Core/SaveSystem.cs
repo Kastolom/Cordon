@@ -225,6 +225,14 @@ namespace Cordon.Core
                     data.generator.fuelSeconds = generator.FuelSeconds;
                 }
 
+                var transmitter = FindAnyObjectByType<TransmitterController>();
+                if (transmitter != null)
+                {
+                    data.transmitter.tuning = transmitter.tuning;
+                    data.transmitter.antennaConnected = transmitter.antennaConnected;
+                    data.transmitter.signalSent = transmitter.signalSent;
+                }
+
                 var ignition = player.GetComponent<PlayerIgnition>();
                 if (ignition != null)
                     data.player.matches = ignition.matches;
@@ -522,6 +530,13 @@ namespace Cordon.Core
             var generator = FindAnyObjectByType<GeneratorController>();
             if (generator != null)
                 generator.Restore(data.generator.running, data.generator.fuelSeconds);
+
+            var transmitter = FindAnyObjectByType<TransmitterController>();
+            if (transmitter != null)
+                transmitter.Restore(
+                    data.transmitter.tuning,
+                    data.transmitter.antennaConnected,
+                    data.transmitter.signalSent);
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)

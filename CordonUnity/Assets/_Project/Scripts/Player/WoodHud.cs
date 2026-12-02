@@ -23,6 +23,7 @@ namespace Cordon.Player
         public ThermoregulationSystem thermo;
         public MeteoParts meteo;
         public GeneratorController generator;
+        public TransmitterController transmitter;
         public ToolWear toolWear;
         public bool visible = true;
 
@@ -120,6 +121,9 @@ namespace Cordon.Player
 
             if (generator != null)
                 survivalLine += " · ген: " + (generator.IsRunning ? "раб." : "стоит");
+
+            if (transmitter != null)
+                survivalLine += " · пер: " + transmitter.DescribeShort();
 
             string rackLine = rack == null
                 ? "дровница: ?"

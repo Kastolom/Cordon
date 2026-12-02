@@ -16,6 +16,7 @@ namespace Cordon.Core
         public PlayerState player = new PlayerState();
         public MeteoState meteo = new MeteoState();
         public GeneratorState generator = new GeneratorState();
+        public TransmitterState transmitter = new TransmitterState();
         public WorldState world = new WorldState();
         public StoveState stove = new StoveState();
         public RackState rack = new RackState();
@@ -66,6 +67,14 @@ namespace Cordon.Core
         {
             public bool running;
             public float fuelSeconds = 1800f;
+        }
+
+        [Serializable]
+        public class TransmitterState
+        {
+            public float tuning = 0.65f;
+            public bool antennaConnected;
+            public bool signalSent;
         }
 
         [Serializable]

@@ -1565,9 +1565,70 @@ namespace CordonTools
             pickup.label = "канистра с соляркой";
             pickup.highlight = fuelHighlight;
 
+            // Radio desk: a workbench against the east wall.
+            DestroyIfExists("MeteoRadioBench");
+            DestroyAll("SM_Transmitter_01");
+            DestroyAll("SM_FuseBlock_01");
+            DestroyIfExists("TransmitterTuneZone");
+
+            var bench = InstantiateModel(
+                "SM_Workbench_01.fbx", "MeteoRadioBench",
+                new Vector3(4.15f, 0.04f, -30.10f),
+                Quaternion.Euler(0f, 90f, 0f));
+            bench.transform.localScale = Vector3.one * 0.75f;
+            AddBoundsCollider(bench);
+
+            var transmitterGo = InstantiateModel(
+                "SM_Transmitter_01.fbx", "SM_Transmitter_01",
+                new Vector3(4.15f, 0.965f, -30.20f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(transmitterGo);
+
+            var txHighlight = transmitterGo.AddComponent<Highlightable>();
+            txHighlight.renderers = transmitterGo.GetComponentsInChildren<Renderer>(true);
+            var transmitter = transmitterGo.AddComponent<TransmitterController>();
+            transmitter.highlight = txHighlight;
+            transmitter.switchLever = transmitterGo.transform.Find("Transmitter_Switch");
+
+            var fuses = InstantiateModel(
+                "SM_FuseBlock_01.fbx", "SM_FuseBlock_01",
+                new Vector3(4.15f, 0.965f, -29.70f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(fuses);
+
+            var fuseHighlight = fuses.AddComponent<Highlightable>();
+            fuseHighlight.renderers = fuses.GetComponentsInChildren<Renderer>(true);
+            var fusePickup = fuses.AddComponent<MeteoPartPickup>();
+            fusePickup.part = MeteoPart.Fuses;
+            fusePickup.label = "блок предохранителей";
+            fusePickup.highlight = fuseHighlight;
+
+            var knob = transmitterGo.transform.Find("Transmitter_Knob_01");
+            if (knob != null)
+            {
+                var zone = new GameObject("TransmitterTuneZone");
+                var bounds = GetBounds(transmitterGo);
+                Vector3 front = knob.position - bounds.center;
+                front.y = 0f;
+                if (front.sqrMagnitude < 0.0001f)
+                    front = transmitterGo.transform.forward;
+                front.Normalize();
+
+                zone.transform.position = knob.position + front * 0.045f;
+                var zoneBox = zone.AddComponent<BoxCollider>();
+                zoneBox.size = Vector3.one * 0.055f;
+
+                var tuning = zone.AddComponent<TransmitterTuning>();
+                tuning.transmitter = transmitter;
+                tuning.knob = knob;
+            }
+
             var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
             if (hud != null)
+            {
                 hud.generator = generator;
+                hud.transmitter = transmitter;
+            }
         }
 
         private static void EnsureForest()

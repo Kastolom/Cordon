@@ -102,6 +102,10 @@ namespace Cordon.Core
 
         public static AudioClip GeneratorStop => Get("generator_stop", BuildGeneratorStop);
 
+        public static AudioClip TransmitterCarrier => Get("transmitter_carrier", BuildTransmitterCarrier);
+
+        public static AudioClip TransmitterMorse => Get("transmitter_morse", BuildTransmitterMorse);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -862,6 +866,56 @@ namespace Cordon.Core
             }
 
             return Make("GeneratorStop", data);
+        }
+
+        private static AudioClip BuildTransmitterCarrier()
+        {
+            const float seconds = 1.6f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(3201);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float envelope = Mathf.Clamp01(norm / 0.04f) *
+                                 Mathf.Clamp01((1f - norm) / 0.08f);
+                float white = (float)(rng.NextDouble() * 2f - 1f);
+                lp += (white - lp) * 0.12f;
+                float carrier = Mathf.Sin(2f * Mathf.PI * 820f * t) * 0.18f;
+                float hum = Mathf.Sin(2f * Mathf.PI * 60f * t) * 0.08f;
+                data[i] = (lp * 0.55f + carrier + hum) * envelope * 0.7f;
+            }
+
+            return Make("TransmitterCarrier", data);
+        }
+
+        private static AudioClip BuildTransmitterMorse()
+        {
+            const float seconds = 1.4f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(3301);
+
+            // A short three-dash call over the carrier.
+            int[] starts = { 0, Rate / 3, 2 * Rate / 3 };
+            for (int s = 0; s < starts.Length; s++)
+            {
+                int start = starts[s];
+                int length = Rate / 7;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float t = (float)j / Rate;
+                    float envelope = Mathf.Sin(Mathf.PI * j / length);
+                    float tone = Mathf.Sin(2f * Mathf.PI * 760f * t) * 0.45f;
+                    float breath = ((float)rng.NextDouble() * 2f - 1f) * 0.03f;
+                    data[start + j] += (tone + breath) * envelope;
+                }
+            }
+
+            return Make("TransmitterMorse", data);
         }
     }
 }
