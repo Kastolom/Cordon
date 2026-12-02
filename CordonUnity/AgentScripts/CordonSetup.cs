@@ -381,6 +381,11 @@ namespace CordonTools
                 new[] { "Mat_RawMeat", "Mat_Skin" },
                 materials));
 
+            log.Add("hare: " + RemapModel(
+                ModelRoot + "/SM_Hare_01.fbx",
+                new[] { "Mat_Fur", "Mat_Skin", "Mat_Coal" },
+                materials));
+
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             return string.Join("\n", log);
