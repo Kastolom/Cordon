@@ -1663,6 +1663,38 @@ namespace CordonTools
             antenna.feed = feedGo;
             antenna.highlight = mastHighlight;
 
+            // Final signal fire and its small wood pile.
+            DestroyAll("MeteoSignalFire");
+            DestroyAll("MeteoFireWood");
+
+            var signalFire = InstantiateModel(
+                "SM_Bonfire_01.fbx", "MeteoSignalFire",
+                new Vector3(5.40f, 0f, -31.80f),
+                Quaternion.Euler(0f, 25f, 0f));
+            AddBoundsCollider(signalFire);
+
+            var fireHighlight = signalFire.AddComponent<Highlightable>();
+            fireHighlight.renderers = signalFire.GetComponentsInChildren<Renderer>(true);
+            var fire = signalFire.AddComponent<SignalFire>();
+            fire.highlight = fireHighlight;
+            fire.rescueSeconds = 45f;
+
+            var woodSpots = new[]
+            {
+                new Vector3(5.00f, 0f, -31.35f),
+                new Vector3(5.78f, 0f, -31.45f),
+                new Vector3(5.55f, 0f, -32.20f),
+            };
+            for (int i = 0; i < woodSpots.Length; i++)
+            {
+                InstantiateModel(
+                    "SM_WoodChunk_01.fbx", "MeteoFireWood",
+                    woodSpots[i], Quaternion.Euler(0f, 20f + i * 35f, 0f));
+            }
+
+            if (GameObject.Find("EndingScreen") == null)
+                new GameObject("EndingScreen").AddComponent<EndingScreen>();
+
             var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
             if (hud != null)
             {

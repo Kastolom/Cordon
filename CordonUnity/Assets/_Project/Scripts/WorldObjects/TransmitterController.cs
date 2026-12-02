@@ -137,7 +137,7 @@ namespace Cordon.WorldObjects
             StartCoroutine(SendSignal());
             Debug.Log("Передатчик: сигнал на 4.8 МГц отправлен.");
             hud?.ShowSubtitle(
-                "Сигнал ушёл на частоте 4.8. Ждите борт — в ясную погоду.", 5f);
+                "Сигнал ушёл на 4.8. Разведи сигнальный костёр в ясную погоду.", 5f);
         }
 
         public void OnHoldComplete(InteractionSystem source)

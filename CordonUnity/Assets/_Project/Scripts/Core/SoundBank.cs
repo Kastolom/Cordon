@@ -106,6 +106,8 @@ namespace Cordon.Core
 
         public static AudioClip TransmitterMorse => Get("transmitter_morse", BuildTransmitterMorse);
 
+        public static AudioClip Helicopter => Get("helicopter", BuildHelicopter);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -916,6 +918,37 @@ namespace Cordon.Core
             }
 
             return Make("TransmitterMorse", data);
+        }
+
+        private static AudioClip BuildHelicopter()
+        {
+            const float seconds = 4f;
+            const int fade = Rate / 2;
+            int count = Mathf.CeilToInt(seconds * Rate) + fade;
+            var data = new float[count];
+            var rng = new System.Random(3401);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = Mathf.Clamp01(t / seconds);
+                float envelope = Mathf.Sin(Mathf.PI * norm) * 0.7f + 0.3f;
+
+                // Rotor thump plus turbine hiss, slowly approaching.
+                float rotor = Mathf.Sin(2f * Mathf.PI * 18f * t) * 0.7f +
+                              Mathf.Sin(2f * Mathf.PI * 36f * t) * 0.25f;
+                float slap = Mathf.Sin(2f * Mathf.PI * 72f * t) *
+                             (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 1.7f * t)) * 0.18f;
+                float white = (float)(rng.NextDouble() * 2f - 1f);
+                lp += (white - lp) * 0.20f;
+                float turbine = lp * 0.25f;
+                float approach = Mathf.Lerp(0.45f, 1f, norm);
+
+                data[i] = (rotor * 0.55f + slap + turbine) * envelope * approach * 0.55f;
+            }
+
+            return Make("Helicopter", Loopify(data, fade));
         }
     }
 }
