@@ -42,6 +42,7 @@ namespace CordonTools
             EnsureFence();
             EnsureForest();
             EnsureSnares();
+            EnsureHares();
             EnsureShed();
             EnsureSmallProps();
             EnsureWoodCycleProps();
@@ -1249,6 +1250,40 @@ namespace CordonTools
             yardGate.openAngle = 100f;
             yardGate.swingSeconds = 0.7f;
             yardGate.label = "Калитка";
+        }
+
+        private static void EnsureHares()
+        {
+            DestroyAll("HareSpawner");
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                ModelRoot + "/SM_Hare_01.fbx");
+            if (prefab == null)
+                return;
+
+            var go = new GameObject("HareSpawner");
+            var spawner = go.AddComponent<HareSpawner>();
+            spawner.harePrefab = prefab;
+            spawner.maxHares = 2;
+            spawner.respawnMin = 60f;
+            spawner.respawnMax = 120f;
+
+            var spots = new[]
+            {
+                new Vector3(-6.50f, 0.02f, -16.00f),
+                new Vector3(2.00f, 0.02f, -20.50f),
+            };
+
+            var points = new Transform[spots.Length];
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var point = new GameObject("HareSpawn_" + (i + 1));
+                point.transform.SetParent(go.transform, false);
+                point.transform.position = spots[i];
+                points[i] = point.transform;
+            }
+
+            spawner.spawnPoints = points;
         }
 
         private static void EnsureSnares()
