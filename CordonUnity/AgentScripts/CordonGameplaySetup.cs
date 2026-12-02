@@ -1623,6 +1623,46 @@ namespace CordonTools
                 tuning.knob = knob;
             }
 
+            // Antenna mast outside the shed, with a feed cable to the transmitter.
+            DestroyAll("SM_AntennaMast_01");
+            DestroyAll("AntennaFeed");
+            DestroyIfExists("AntennaBase");
+
+            var mast = InstantiateModel(
+                "SM_AntennaMast_01.fbx", "SM_AntennaMast_01",
+                new Vector3(7.20f, 0f, -33.00f),
+                Quaternion.identity);
+
+            var mastHighlight = mast.AddComponent<Highlightable>();
+            mastHighlight.renderers = mast.GetComponentsInChildren<Renderer>(true);
+
+            var baseCollider = new GameObject("AntennaBase");
+            baseCollider.transform.SetParent(mast.transform, true);
+            baseCollider.transform.position = mast.transform.position + Vector3.up * 0.40f;
+            var baseBox = baseCollider.AddComponent<BoxCollider>();
+            baseBox.size = new Vector3(0.80f, 0.80f, 0.80f);
+
+            var feedGo = new GameObject("AntennaFeed");
+            var line = feedGo.AddComponent<LineRenderer>();
+            line.positionCount = 2;
+            line.useWorldSpace = true;
+            line.startWidth = 0.022f;
+            line.endWidth = 0.022f;
+            line.startColor = new Color(0.05f, 0.05f, 0.05f);
+            line.endColor = new Color(0.05f, 0.05f, 0.05f);
+            line.SetPosition(0, new Vector3(7.18f, 0.35f, -32.98f));
+            line.SetPosition(1, new Vector3(4.20f, 1.00f, -30.20f));
+            var rubber = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_Rubber.mat");
+            if (rubber != null)
+                line.sharedMaterial = rubber;
+            feedGo.SetActive(false);
+
+            var antenna = mast.AddComponent<AntennaMast>();
+            antenna.transmitter = transmitter;
+            antenna.feed = feedGo;
+            antenna.highlight = mastHighlight;
+
             var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
             if (hud != null)
             {
