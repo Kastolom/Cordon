@@ -73,7 +73,7 @@
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_MapClipboard_01` | 0.32 × 0.24 × 0.02 | 3000 | — | [SM_MapClipboard_01.md](04_Priority/SM_MapClipboard_01.md) |
 | `SM_WoodAxe_01` | 0.18 × 0.75 × 0.05 | 2500 | ✅ готов | [SM_WoodAxe_01.md](04_Priority/SM_WoodAxe_01.md) |
-| `SM_ShotgunIZH27_01` | 0.06 × 1.15 × 0.18 | 6000 | — | [SM_ShotgunIZH27_01.md](04_Priority/SM_ShotgunIZH27_01.md) |
+| `SM_ShotgunIZH27_01` | 0.07 × 1.15 × 0.15 | 6000 | ✅ готов | [SM_ShotgunIZH27_01.md](04_Priority/SM_ShotgunIZH27_01.md) |
 | `SM_HuntingRifle_01` | 0.06 × 1.02 × 0.14 | 6000 | — | [SM_HuntingRifle_01.md](04_Priority/SM_HuntingRifle_01.md) |
 | `SM_HuntingSkis_01` | 0.15 × 1.75 × 0.08 | 4000 | — | [SM_HuntingSkis_01.md](04_Priority/SM_HuntingSkis_01.md) |
 
