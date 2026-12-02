@@ -32,6 +32,16 @@ namespace CordonTools
                     "Mat_PeelingWhiteWood",
                     new Color(0.64f, 0.64f, 0.59f, 1f),
                     0f, 0.24f),
+
+                ["Mat_Plywood"] = MakeMaterial(
+                    "Mat_Plywood",
+                    new Color(0.60f, 0.44f, 0.27f, 1f),
+                    0f, 0.30f),
+
+                ["Mat_PaperMap"] = MakeMaterial(
+                    "Mat_PaperMap",
+                    new Color(0.82f, 0.78f, 0.62f, 1f),
+                    0f, 0.20f),
             };
 
             // Materials owned by other setup scripts: load them for the remap check.
@@ -40,7 +50,8 @@ namespace CordonTools
                          "Mat_Rubber", "Mat_HammeredMetal", "Mat_Bakelite",
                          "Mat_ScaleInk", "Mat_GalvanizedMetal", "Mat_Porcelain",
                          "Mat_EmberBed", "Mat_ClearGlass", "Mat_Snow",
-                         "Mat_CastIron", "Mat_Steel_Handle",
+                         "Mat_CastIron", "Mat_Steel_Handle", "Mat_Brass",
+                         "Mat_Paper", "Mat_Canvas",
                      })
             {
                 var mat = LoadMaterial(name);
@@ -81,6 +92,17 @@ namespace CordonTools
                 "burzhuyka: " + RemapModel(
                     ModelRoot + "/SM_BurzhuykaStove_01.fbx",
                     new[] { "Mat_CastIron", "Mat_Steel_Handle" },
+                    materials),
+                "journal: " + RemapModel(
+                    ModelRoot + "/SM_Journal_01.fbx",
+                    new[] { "Mat_Canvas", "Mat_Paper" },
+                    materials),
+                "clipboard: " + RemapModel(
+                    ModelRoot + "/SM_MapClipboard_01.fbx",
+                    new[]
+                    {
+                        "Mat_Plywood", "Mat_PaperMap", "Mat_Bakelite", "Mat_Brass",
+                    },
                     materials),
             };
 
