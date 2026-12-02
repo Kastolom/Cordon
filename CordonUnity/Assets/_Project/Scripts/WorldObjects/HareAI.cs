@@ -5,38 +5,40 @@ using UnityEngine;
 namespace Cordon.WorldObjects
 {
     /// <summary>
-    /// Live hare: sits and twitches its ears, hops around its home, and bolts
-    /// into the forest when the player gets close. Legs are separate child
-    /// meshes animated by code, no rig.
+    /// Live hare: sits, hops in short steps around its home, and bolts into the
+    /// forest when the player gets close. The mesh is a single body, so the hop
+    /// is sold by the arc, the body pitch and a gradual turn.
     /// </summary>
     public class HareAI : MonoBehaviour
     {
         [Header("Home")]
         public float wanderRadius = 6f;
+        public float retargetMin = 3f;
+        public float retargetMax = 6f;
 
         [Header("Hop")]
         public float hopDistance = 0.30f;
         public float hopDuration = 0.22f;
         public float hopHeight = 0.09f;
+        public float hopPitch = 7f;
         public float idlePause = 0.55f;
         public float sitChance = 0.35f;
+
+        [Header("Turning")]
+        public float turnRate = 180f;
 
         [Header("Flee")]
         public float fleeRadius = 8f;
         public float fleeDistance = 0.62f;
+        public float fleeDuration = 0.18f;
         public float fleePause = 0.05f;
         public float fleeTimeout = 10f;
         public float fleeSafeDistance = 25f;
 
-        private Transform earL;
-        private Transform earR;
-        private Transform legFL;
-        private Transform legFR;
-        private Transform legBL;
-        private Transform legBR;
-        private Transform tail;
-
         private Vector3 home;
+        private Vector3 wanderPoint;
+        private float retargetTimer;
+        private float heading;
         private Vector3 hopStart;
         private Vector3 hopTarget;
         private float hopTime;
@@ -44,7 +46,6 @@ namespace Cordon.WorldObjects
         private float pauseTimer;
         private bool fleeing;
         private float fleeTimer;
-        private float seed;
         private float snareCheck;
         private FirstPersonController player;
         private SnareTrap[] snares;
@@ -52,17 +53,12 @@ namespace Cordon.WorldObjects
         private bool rustled;
         private Quaternion baseRotation = Quaternion.identity;
 
+        /// <summary>Debug: length of the last hop, for checking the gait.</summary>
+        [System.NonSerialized] public float lastHopLength;
+
         private void Awake()
         {
             baseRotation = transform.rotation;
-
-            earL = transform.Find("Hare_EarL");
-            earR = transform.Find("Hare_EarR");
-            legFL = transform.Find("Hare_LegFL");
-            legFR = transform.Find("Hare_LegFR");
-            legBL = transform.Find("Hare_LegBL");
-            legBR = transform.Find("Hare_LegBR");
-            tail = transform.Find("Hare_Tail");
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -76,8 +72,9 @@ namespace Cordon.WorldObjects
         private void Start()
         {
             home = transform.position;
-            seed = Random.value * 10f;
+            heading = Random.Range(0f, 360f);
             pauseTimer = Random.Range(0.2f, 1.0f);
+            PickWanderPoint();
 
             player = FindAnyObjectByType<FirstPersonController>();
             snares = FindObjectsByType<SnareTrap>(FindObjectsInactive.Exclude);
@@ -105,28 +102,40 @@ namespace Cordon.WorldObjects
                 }
             }
 
+            retargetTimer -= Time.deltaTime;
+            if (!fleeing &&
+                (retargetTimer <= 0f ||
+                 FlatDistance(transform.position, wanderPoint) < 0.5f))
+                PickWanderPoint();
+
+            // Turn gradually towards the chosen direction, never in one snap.
+            float desired = DesiredHeading(distance);
+            heading = Mathf.MoveTowardsAngle(heading, desired, turnRate * Time.deltaTime);
+
             if (hopping)
             {
                 hopTime += Time.deltaTime / hopDuration;
-                Vector3 position = Vector3.Lerp(hopStart, hopTarget, Mathf.Clamp01(hopTime));
-                position.y += Mathf.Sin(Mathf.Clamp01(hopTime) * Mathf.PI) * hopHeight;
+                float t = Mathf.Clamp01(hopTime);
+                Vector3 position = Vector3.Lerp(hopStart, hopTarget, t);
+                position.y += Mathf.Sin(t * Mathf.PI) * hopHeight;
                 transform.position = position;
 
                 if (hopTime >= 1f)
                 {
                     hopping = false;
-                    pauseTimer = fleeing ? fleePause : Random.Range(idlePause * 0.7f, idlePause * 1.4f);
+                    pauseTimer = fleeing
+                        ? fleePause
+                        : Random.Range(idlePause * 0.7f, idlePause * 1.4f);
                 }
             }
             else
             {
                 pauseTimer -= Time.deltaTime;
                 if (pauseTimer <= 0f)
-                    StartHop(distance);
+                    StartHop();
             }
 
-            AnimateLegs();
-            AnimateEars();
+            ApplyRotation();
         }
 
         private void CheckSnare()
@@ -155,54 +164,55 @@ namespace Cordon.WorldObjects
             }
         }
 
-        private void StartHop(float playerDistance)
+        private float DesiredHeading(float playerDistance)
         {
-            Vector3 origin = transform.position;
-            Vector3 target;
-
             if (fleeing || playerDistance < fleeRadius)
             {
                 Vector3 away = player != null
                     ? transform.position - player.transform.position
                     : transform.forward;
                 away.y = 0f;
-                target = origin + away.normalized * fleeDistance;
-                hopTarget = target;
-                hopDuration = 0.18f;
+                if (away.sqrMagnitude > 0.001f)
+                    return Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg;
+            }
+
+            Vector3 toPoint = wanderPoint - transform.position;
+            toPoint.y = 0f;
+            if (toPoint.sqrMagnitude > 0.04f)
+                return Mathf.Atan2(toPoint.x, toPoint.z) * Mathf.Rad2Deg;
+
+            return heading;
+        }
+
+        private void StartHop()
+        {
+            float distance = hopDistance * Random.Range(0.85f, 1.15f);
+            hopDuration = 0.22f;
+
+            if (fleeing)
+            {
+                distance = fleeDistance * Random.Range(0.90f, 1.10f);
+                hopDuration = fleeDuration;
             }
             else if (Random.value < sitChance)
             {
-                // Just a small shuffle in place.
-                target = origin + Random.insideUnitSphere * 0.15f;
-                hopTarget = target;
-                hopDuration = 0.20f;
-            }
-            else
-            {
-                Vector2 circle = Random.insideUnitCircle * wanderRadius;
-                target = home + new Vector3(circle.x, 0f, circle.y);
-                hopTarget = target;
-                hopDuration = 0.22f;
-            }
+                // A short shuffle, almost on the spot.
+                distance *= 0.25f;
+                hopDuration = 0.20f;            }
 
-            target.y = GroundHeight(target);
-            hopStart = origin;
-            hopTarget = target;
+            Vector3 direction = Quaternion.Euler(0f, heading, 0f) * Vector3.forward;
+            hopStart = transform.position;
+            hopTarget = hopStart + direction * distance;
+            hopTarget.y = GroundHeight(hopTarget);
+            lastHopLength = distance;
             hopTime = 0f;
             hopping = true;
-
-            Vector3 direction = target - origin;
-            direction.y = 0f;
-            if (direction.sqrMagnitude > 0.001f)
-                transform.rotation = Quaternion.Euler(
-                    0f, Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg, 0f) *
-                    baseRotation;
         }
 
         private void StartFlee()
         {
             fleeing = true;
-            hopDuration = 0.18f;
+            hopDuration = fleeDuration;
             pauseTimer = 0f;
 
             if (!rustled && audioSource != null && audioSource.isActiveAndEnabled)
@@ -212,6 +222,38 @@ namespace Cordon.WorldObjects
             }
         }
 
+        private void PickWanderPoint()
+        {
+            bool farFromHome = Vector3.Distance(transform.position, home) > wanderRadius * 0.9f;
+            float radius = farFromHome ? 2.0f : wanderRadius;
+            Vector2 circle = Random.insideUnitCircle * radius;
+            wanderPoint = home + new Vector3(circle.x, 0f, circle.y);
+            retargetTimer = Random.Range(retargetMin, retargetMax);
+        }
+
+        private void ApplyRotation()
+        {
+            float pitch = 0f;
+            if (hopping)
+            {
+                float t = Mathf.Clamp01(hopTime);
+                // Nose dips on the take-off and the landing, rises mid-hop.
+                pitch = (0.5f - Mathf.Abs(t - 0.5f)) * 2f * hopPitch;
+            }
+
+            transform.rotation =
+                Quaternion.Euler(0f, heading, 0f) *
+                Quaternion.Euler(pitch, 0f, 0f) *
+                baseRotation;
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
+        }
+
         private static float GroundHeight(Vector3 point)
         {
             if (Physics.Raycast(point + Vector3.up * 1.5f, Vector3.down,
@@ -219,30 +261,6 @@ namespace Cordon.WorldObjects
                 return hit.point.y;
 
             return point.y;
-        }
-
-        private void AnimateLegs()
-        {
-            float swing = hopping ? Mathf.Sin(Mathf.Clamp01(hopTime) * Mathf.PI) : 0f;
-            float front = swing * 38f;
-            float hind = swing * -34f;
-
-            if (legFL != null) legFL.localRotation = Quaternion.Euler(front, 0f, 0f);
-            if (legFR != null) legFR.localRotation = Quaternion.Euler(-front * 0.85f, 0f, 0f);
-            if (legBL != null) legBL.localRotation = Quaternion.Euler(hind, 0f, 0f);
-            if (legBR != null) legBR.localRotation = Quaternion.Euler(-hind * 0.85f, 0f, 0f);
-            if (tail != null)
-                tail.localRotation = Quaternion.Euler(swing * -12f, 0f, 0f);
-        }
-
-        private void AnimateEars()
-        {
-            float twitch = Mathf.Sin(Time.time * 2.6f + seed) * (fleeing ? 4f : 7f);
-            float pinned = fleeing ? -48f : 0f;
-            if (earL != null)
-                earL.localRotation = Quaternion.Euler(pinned + twitch, 0f, -4f);
-            if (earR != null)
-                earR.localRotation = Quaternion.Euler(pinned - twitch, 0f, 4f);
         }
     }
 }
