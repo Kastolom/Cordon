@@ -30,7 +30,11 @@ namespace CordonTools
             };
 
             // Materials owned by other setup scripts: load them for the remap check.
-            foreach (var name in new[] { "Mat_Rubber" })
+            foreach (var name in new[]
+                     {
+                         "Mat_Rubber", "Mat_HammeredMetal", "Mat_Bakelite",
+                         "Mat_ScaleInk", "Mat_GalvanizedMetal", "Mat_Porcelain",
+                     })
             {
                 var mat = LoadMaterial(name);
                 if (mat != null)
@@ -46,6 +50,14 @@ namespace CordonTools
                 "generator: " + RemapModel(
                     ModelRoot + "/SM_DieselGenerator_01.fbx",
                     new[] { "Mat_GreasyIron", "Mat_FadedOrangePaint", "Mat_Rubber" },
+                    materials),
+                "transmitter: " + RemapModel(
+                    ModelRoot + "/SM_Transmitter_01.fbx",
+                    new[] { "Mat_HammeredMetal", "Mat_Bakelite", "Mat_ScaleInk" },
+                    materials),
+                "fuses: " + RemapModel(
+                    ModelRoot + "/SM_FuseBlock_01.fbx",
+                    new[] { "Mat_GalvanizedMetal", "Mat_Porcelain" },
                     materials),
             };
 
