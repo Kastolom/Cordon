@@ -11,11 +11,17 @@ namespace Cordon.WorldObjects
     public class ThermalZone : MonoBehaviour
     {
         public StoveController stove;
+        public BurzhuykaStove burzhuyka;
 
         private void OnTriggerEnter(Collider other)
         {
             var player = other.GetComponentInParent<ThermoregulationSystem>();
-            if (player != null)
+            if (player == null)
+                return;
+
+            if (burzhuyka != null)
+                player.SetIndoor(burzhuyka);
+            else
                 player.SetIndoor(stove);
         }
 
@@ -23,7 +29,7 @@ namespace Cordon.WorldObjects
         {
             var player = other.GetComponentInParent<ThermoregulationSystem>();
             if (player != null)
-                player.SetIndoor(null);
+                player.SetIndoor((StoveController)null);
         }
     }
 }

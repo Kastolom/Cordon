@@ -62,7 +62,8 @@ namespace Cordon.Player
             float wind = weather != null ? weather.windSpeed : 0f;
             float gust = weather != null ? weather.WindGust : 0f;
             float intensity = Mathf.InverseLerp(0.5f, 14f, wind);
-            bool inside = thermo != null && thermo.indoorStove != null;
+            bool inside = thermo != null &&
+                          (thermo.indoorStove != null || thermo.indoorBurzhuyka != null);
 
             // The bed rises with the wind and swells on every gust; the storm
             // is allowed to push well past the old 0.5 ceiling.

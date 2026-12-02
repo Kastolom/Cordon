@@ -1695,6 +1695,121 @@ namespace CordonTools
             if (GameObject.Find("EndingScreen") == null)
                 new GameObject("EndingScreen").AddComponent<EndingScreen>();
 
+            // Meteo station: the main hut west of the generator shed.
+            DestroyAll("MeteoWeatherStation");
+            DestroyAll("SM_BurzhuykaStove_01");
+            DestroyAll("MeteoStationBunk");
+            DestroyAll("MeteoStationTable");
+            DestroyAll("MeteoStationLamp");
+            DestroyAll("StationLight");
+            DestroyIfExists("StationThermal");
+            DestroyIfExists("StationPath");
+
+            var stationCenter = new Vector3(-1.50f, 0f, -33.50f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - stationCenter;
+                delta.y = 0f;
+                if (delta.magnitude <= 5.5f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            if (packedSnow != null)
+            {
+                BuildPackedPath(
+                    "StationPath",
+                    new Vector3(3.20f, 0.004f, -28.10f),
+                    new Vector3(-1.50f, 0.004f, -30.00f),
+                    1.0f, packedSnow);
+            }
+
+            var station = InstantiateModel(
+                "SM_WeatherStation_01.fbx", "MeteoWeatherStation",
+                stationCenter, Quaternion.Euler(0f, 180f, 0f));
+
+            var stationMesh = station.GetComponentInChildren<MeshFilter>();
+            if (stationMesh != null)
+            {
+                var shell = stationMesh.gameObject.AddComponent<MeshCollider>();
+                shell.sharedMesh = stationMesh.sharedMesh;
+            }
+
+            var stationDoor = station.transform.Find("WeatherStation_Door");
+            if (stationDoor != null)
+            {
+                AddBoundsCollider(stationDoor.gameObject);
+                var door = stationDoor.gameObject.AddComponent<CabinDoor>();
+                door.openAngle = -95f;
+                door.label = "Дверь метеостанции";
+            }
+
+            var stationBunk = InstantiateModel(
+                "SM_Bunk_01.fbx", "MeteoStationBunk",
+                new Vector3(-3.00f, 0.04f, -35.10f),
+                Quaternion.identity);
+            AddBoundsCollider(stationBunk);
+            var bunkHighlight = stationBunk.AddComponent<Highlightable>();
+            bunkHighlight.renderers = stationBunk.GetComponentsInChildren<Renderer>(true);
+
+            var burzhuykaGo = InstantiateModel(
+                "SM_BurzhuykaStove_01.fbx", "SM_BurzhuykaStove_01",
+                new Vector3(-0.25f, 0.04f, -35.00f),
+                Quaternion.identity);
+            AddBoundsCollider(burzhuykaGo);
+            var burzhuykaHighlight = burzhuykaGo.AddComponent<Highlightable>();
+            burzhuykaHighlight.renderers = burzhuykaGo.GetComponentsInChildren<Renderer>(true);
+            var burzhuyka = burzhuykaGo.AddComponent<BurzhuykaStove>();
+            burzhuyka.highlight = burzhuykaHighlight;
+
+            var stationBunkComponent = stationBunk.AddComponent<Bunk>();
+            stationBunkComponent.stove = null;
+            stationBunkComponent.burzhuyka = burzhuyka;
+            stationBunkComponent.highlight = bunkHighlight;
+
+            var stationTable = InstantiateModel(
+                "SM_WoodenTable_01.fbx", "MeteoStationTable",
+                new Vector3(0.20f, 0.04f, -33.70f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(stationTable);
+
+            var stationLamp = InstantiateModel(
+                "SM_KeroseneLamp_01.fbx", "MeteoStationLamp",
+                new Vector3(0.20f, 0.80f, -33.70f),
+                Quaternion.identity);
+            AddBoundsCollider(stationLamp);
+
+            DestroyIfExists("StationLampLight");
+            var lampLightGo = new GameObject("StationLampLight");
+            lampLightGo.transform.position = new Vector3(0.20f, 1.05f, -33.70f);
+            var lampLight = lampLightGo.AddComponent<Light>();
+            lampLight.type = LightType.Point;
+            lampLight.color = new Color(1f, 0.78f, 0.52f);
+            lampLight.range = 4.0f;
+            lampLight.intensity = 0.35f;
+            lampLight.shadows = LightShadows.None;
+
+            var thermalGo = new GameObject("StationThermal");
+            thermalGo.transform.position = new Vector3(-1.50f, 1.40f, -33.50f);
+            var thermalBox = thermalGo.AddComponent<BoxCollider>();
+            thermalBox.isTrigger = true;
+            thermalBox.size = new Vector3(4.20f, 2.60f, 5.20f);
+            var thermal = thermalGo.AddComponent<ThermalZone>();
+            thermal.burzhuyka = burzhuyka;
+
+            var stationLightGo = new GameObject("StationLight");
+            stationLightGo.transform.position = new Vector3(-0.10f, 2.30f, -33.50f);
+            var stationLight = stationLightGo.AddComponent<Light>();
+            stationLight.type = LightType.Point;
+            stationLight.color = new Color(1f, 0.78f, 0.55f);
+            stationLight.range = 7f;
+            stationLight.intensity = 0.55f;
+            stationLight.shadows = LightShadows.None;
+
             var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
             if (hud != null)
             {

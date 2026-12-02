@@ -25,6 +25,7 @@ namespace Cordon.Player
         public TimeAndWeatherSystem weather;
         public FirstPersonController movement;
         public StoveController indoorStove;
+        public BurzhuykaStove indoorBurzhuyka;
         public SurvivalSystem survival;
         public Volume postProcessVolume;
 
@@ -97,17 +98,29 @@ namespace Cordon.Player
         public void SetIndoor(StoveController stove)
         {
             indoorStove = stove;
+            indoorBurzhuyka = null;
             Debug.Log(stove != null
                 ? "Терморегуляция: игрок в избе."
                 : "Терморегуляция: игрок на улице.");
         }
 
+        public void SetIndoor(BurzhuykaStove stove)
+        {
+            indoorStove = null;
+            indoorBurzhuyka = stove;
+            Debug.Log(stove != null
+                ? "Терморегуляция: игрок в станции."
+                : "Терморегуляция: игрок на улице.");
+        }
+
         private void Update()
         {
-            float ambient = indoorStove != null
-                ? indoorStove.RoomTemperature
-                : weather != null ? weather.ambientTemperature : -15f;
-            float wind = indoorStove != null
+            float ambient = indoorBurzhuyka != null
+                ? indoorBurzhuyka.RoomTemperature
+                : indoorStove != null
+                    ? indoorStove.RoomTemperature
+                    : weather != null ? weather.ambientTemperature : -15f;
+            float wind = indoorBurzhuyka != null || indoorStove != null
                 ? 0f
                 : weather != null ? weather.windSpeed : 0f;
 
@@ -135,7 +148,8 @@ namespace Cordon.Player
             sweatLevel = Mathf.Clamp01(sweatLevel);
 
             float cold = Mathf.InverseLerp(5f, -20f, ambient);
-            if (indoorStove != null && indoorStove.HeatOutput > 0.2f)
+            if ((indoorStove != null && indoorStove.HeatOutput > 0.2f) ||
+                (indoorBurzhuyka != null && indoorBurzhuyka.HeatOutput > 0.2f))
                 cold *= 0.25f;
 
             handNumbness = Mathf.MoveTowards(

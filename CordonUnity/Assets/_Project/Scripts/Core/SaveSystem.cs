@@ -233,6 +233,14 @@ namespace Cordon.Core
                     data.transmitter.signalSent = transmitter.signalSent;
                 }
 
+                var burzhuyka = FindAnyObjectByType<BurzhuykaStove>();
+                if (burzhuyka != null)
+                {
+                    data.burzhuyka.lit = burzhuyka.IsLit;
+                    data.burzhuyka.fuelSeconds = burzhuyka.fuelSeconds;
+                    data.burzhuyka.roomTemperature = burzhuyka.RoomTemperature;
+                }
+
                 var ignition = player.GetComponent<PlayerIgnition>();
                 if (ignition != null)
                     data.player.matches = ignition.matches;
@@ -537,6 +545,13 @@ namespace Cordon.Core
                     data.transmitter.tuning,
                     data.transmitter.antennaConnected,
                     data.transmitter.signalSent);
+
+            var burzhuyka = FindAnyObjectByType<BurzhuykaStove>();
+            if (burzhuyka != null)
+                burzhuyka.Restore(
+                    data.burzhuyka.lit,
+                    data.burzhuyka.fuelSeconds,
+                    data.burzhuyka.roomTemperature);
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)

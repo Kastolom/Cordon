@@ -23,6 +23,7 @@ namespace Cordon.WorldObjects
 
         [Header("References")]
         public StoveController stove;
+        public BurzhuykaStove burzhuyka;
         public Highlightable highlight;
 
         private bool sleeping;
@@ -73,7 +74,9 @@ namespace Cordon.WorldObjects
                 ? hours * clock.dayLengthSeconds / 24f
                 : hours * 25f;
 
-            var activeStove = stove != null ? stove : FindAnyObjectByType<StoveController>();
+            var activeStove = stove != null
+                ? stove
+                : (burzhuyka == null ? FindAnyObjectByType<StoveController>() : null);
             var rack = FindAnyObjectByType<FirewoodRack>();
             var bucket = FindAnyObjectByType<Bucket>();
             var pot = FindAnyObjectByType<Pot>();
@@ -82,12 +85,15 @@ namespace Cordon.WorldObjects
             var thermo = FindAnyObjectByType<ThermoregulationSystem>();
             var survival = FindAnyObjectByType<SurvivalSystem>();
 
+            burzhuyka?.SetSleeping(true);
+
             float remaining = Mathf.Max(0f, totalSeconds);
             while (remaining > 0f)
             {
                 float step = Mathf.Min(Mathf.Max(0.05f, stepSeconds), remaining);
                 clock?.Simulate(step);
                 activeStove?.Simulate(step);
+                burzhuyka?.Simulate(step);
                 rack?.Simulate(step);
                 bucket?.Simulate(step);
                 pot?.Simulate(step);
@@ -97,11 +103,15 @@ namespace Cordon.WorldObjects
                 remaining -= step;
             }
 
+            burzhuyka?.SetSleeping(false);
+
             if (thermo != null)
             {
-                float room = activeStove != null
-                    ? activeStove.RoomTemperature
-                    : clock != null ? clock.AmbientTemperature + 3f : -12f;
+                float room = burzhuyka != null
+                    ? burzhuyka.RoomTemperature
+                    : activeStove != null
+                        ? activeStove.RoomTemperature
+                        : clock != null ? clock.AmbientTemperature + 3f : -12f;
 
                 if (room >= 15f)
                 {
@@ -128,7 +138,9 @@ namespace Cordon.WorldObjects
             if (hud != null)
             {
                 string report = "Проснулись в " + wakeHour.ToString("00") + ":00";
-                if (activeStove != null)
+                if (burzhuyka != null)
+                    report += " · в станции " + Mathf.RoundToInt(burzhuyka.RoomTemperature) + " °C";
+                else if (activeStove != null)
                     report += " · в избе " + Mathf.RoundToInt(activeStove.RoomTemperature) + " °C";
                 if (thermo != null)
                     report += " · тело " + Mathf.RoundToInt(thermo.bodyTemperature) + " °C";

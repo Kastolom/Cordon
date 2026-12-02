@@ -31,7 +31,8 @@ namespace Cordon.Player
             if (puff == null)
                 return;
 
-            bool indoors = thermo != null && thermo.indoorStove != null;
+            bool indoors = thermo != null &&
+                            (thermo.indoorStove != null || thermo.indoorBurzhuyka != null);
             float ambient = weather != null ? weather.AmbientTemperature : -12f;
             bool cold = ambient < coldThreshold ||
                         (thermo != null && thermo.bodyTemperature < 36.2f);

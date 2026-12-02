@@ -112,7 +112,8 @@ namespace Cordon.Player
                     fogBanks.system.Clear();
             }
 
-            bool inside = thermo != null && thermo.indoorStove != null;
+            bool inside = thermo != null &&
+                          (thermo.indoorStove != null || thermo.indoorBurzhuyka != null);
             if (inside != lastInside)
             {
                 lastInside = inside;

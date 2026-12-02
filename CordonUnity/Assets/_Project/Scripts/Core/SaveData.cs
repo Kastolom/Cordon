@@ -17,6 +17,7 @@ namespace Cordon.Core
         public MeteoState meteo = new MeteoState();
         public GeneratorState generator = new GeneratorState();
         public TransmitterState transmitter = new TransmitterState();
+        public BurzhuykaState burzhuyka = new BurzhuykaState();
         public WorldState world = new WorldState();
         public StoveState stove = new StoveState();
         public RackState rack = new RackState();
@@ -75,6 +76,14 @@ namespace Cordon.Core
             public float tuning = 0.65f;
             public bool antennaConnected;
             public bool signalSent;
+        }
+
+        [Serializable]
+        public class BurzhuykaState
+        {
+            public bool lit;
+            public float fuelSeconds;
+            public float roomTemperature = -10f;
         }
 
         [Serializable]
