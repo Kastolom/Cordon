@@ -14,6 +14,7 @@ namespace Cordon.Core
 
         public int version = CurrentVersion;
         public PlayerState player = new PlayerState();
+        public MeteoState meteo = new MeteoState();
         public WorldState world = new WorldState();
         public StoveState stove = new StoveState();
         public RackState rack = new RackState();
@@ -48,6 +49,15 @@ namespace Cordon.Core
             public bool ammoBoxTaken;
             public float axeSharpness = 1f;
             public float sawSharpness = 1f;
+        }
+
+        [Serializable]
+        public class MeteoState
+        {
+            public bool driveBelt;
+            public bool glowPlug;
+            public bool fuel;
+            public bool fuses;
         }
 
         [Serializable]

@@ -13,6 +13,10 @@ namespace Cordon.Player
         [TextArea(3, 12)] public string body = "";
         public GameObject readableObject;
         public Highlightable highlight;
+        public bool showOverlay;
+
+        /// <summary>True while a long text is open in the reading overlay.</summary>
+        public bool IsReading { get; private set; }
 
         public bool CanInteract => true;
         public bool IsHold => true;
@@ -26,6 +30,7 @@ namespace Cordon.Player
         public void OnFocusExit()
         {
             highlight?.SetHighlight(false);
+            IsReading = false;
         }
 
         public void Interact(InteractionSystem source)
@@ -37,6 +42,9 @@ namespace Cordon.Player
         {
             if (readableObject != null)
                 readableObject.SetActive(!readableObject.activeSelf);
+
+            if (showOverlay)
+                IsReading = !IsReading;
 
             Debug.Log(title + "\n" + body);
         }

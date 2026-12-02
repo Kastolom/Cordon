@@ -209,6 +209,15 @@ namespace Cordon.Core
                     data.player.ammoBoxTaken = GameObject.Find("SM_AmmoBox_01") == null;
                 }
 
+                var meteo = player.GetComponent<MeteoParts>();
+                if (meteo != null)
+                {
+                    data.meteo.driveBelt = meteo.driveBelt;
+                    data.meteo.glowPlug = meteo.glowPlug;
+                    data.meteo.fuel = meteo.fuel;
+                    data.meteo.fuses = meteo.fuses;
+                }
+
                 var ignition = player.GetComponent<PlayerIgnition>();
                 if (ignition != null)
                     data.player.matches = ignition.matches;
@@ -484,6 +493,23 @@ namespace Cordon.Core
                 var ammoBox = GameObject.Find("SM_AmmoBox_01");
                 if (ammoBox != null)
                     Destroy(ammoBox);
+            }
+
+            var meteo = player.GetComponent<MeteoParts>();
+            if (meteo != null)
+            {
+                meteo.Restore(
+                    data.meteo.driveBelt,
+                    data.meteo.glowPlug,
+                    data.meteo.fuel,
+                    data.meteo.fuses);
+
+                foreach (var pickup in FindObjectsByType<MeteoPartPickup>(
+                             FindObjectsInactive.Exclude))
+                {
+                    if (meteo.Has(pickup.part))
+                        Destroy(pickup.gameObject);
+                }
             }
 
             var ignition = player.GetComponent<PlayerIgnition>();

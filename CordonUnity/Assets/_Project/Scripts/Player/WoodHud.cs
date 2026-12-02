@@ -21,11 +21,14 @@ namespace Cordon.Player
         public InteractionSystem interaction;
         public SurvivalSystem survival;
         public ThermoregulationSystem thermo;
+        public MeteoParts meteo;
         public ToolWear toolWear;
         public bool visible = true;
 
         private GUIStyle label;
         private GUIStyle subtitleStyle;
+        private GUIStyle readTitle;
+        private GUIStyle readBody;
         private string subtitle;
         private float subtitleUntil;
 
@@ -38,6 +41,8 @@ namespace Cordon.Player
 
         private void OnGUI()
         {
+            DrawReadable();
+
             if (!visible)
                 return;
 
@@ -104,6 +109,13 @@ namespace Cordon.Player
 
             if (thermo != null && thermo.Wounds > 0)
                 survivalLine += " · укусы " + thermo.Wounds;
+
+            if (meteo != null)
+            {
+                string found = meteo.DescribeCollected();
+                if (found.Length > 0)
+                    survivalLine += " · метео: " + found;
+            }
 
             string rackLine = rack == null
                 ? "дровница: ?"
@@ -244,6 +256,44 @@ namespace Cordon.Player
             GUI.Label(
                 new Rect(box.x + 12f, box.y + 8f, box.width - 24f, box.height - 16f),
                 subtitle, subtitleStyle);
+        }
+
+        private void DrawReadable()
+        {
+            if (interaction == null)
+                return;
+
+            if (!(interaction.Current is ReadableInteraction readable) ||
+                !readable.showOverlay || !readable.IsReading)
+                return;
+
+            if (readTitle == null)
+            {
+                readTitle = new GUIStyle(GUI.skin.label);
+                readTitle.fontSize = 20;
+                readTitle.fontStyle = FontStyle.Bold;
+                readTitle.normal.textColor = new Color(0.95f, 0.93f, 0.86f);
+
+                readBody = new GUIStyle(GUI.skin.label);
+                readBody.fontSize = 15;
+                readBody.wordWrap = true;
+                readBody.normal.textColor = new Color(0.90f, 0.89f, 0.84f);
+            }
+
+            var box = new Rect(
+                Screen.width * 0.5f - 310f,
+                Screen.height * 0.5f - 185f,
+                620f, 370f);
+            GUI.Box(box, GUIContent.none);
+            GUI.Label(
+                new Rect(box.x + 22f, box.y + 14f, box.width - 44f, 30f),
+                readable.title, readTitle);
+            GUI.Label(
+                new Rect(box.x + 22f, box.y + 50f, box.width - 44f, box.height - 96f),
+                readable.body, readBody);
+            GUI.Label(
+                new Rect(box.x + 22f, box.y + box.height - 34f, box.width - 44f, 24f),
+                "E — закрыть", readBody);
         }
     }
 }

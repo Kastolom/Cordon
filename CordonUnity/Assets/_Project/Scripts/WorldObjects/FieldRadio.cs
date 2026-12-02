@@ -33,7 +33,8 @@ namespace Cordon.WorldObjects
         [Header("Message")]
         [TextArea] public string transmission =
             "…Карат-2Н, приём… Метеопост на гребне молчит. " +
-            "Частота усадьбы — четыре и восемь. Ремень, свеча, солярка…";
+            "Частота усадьбы — четыре и восемь. Ремень и свеча — " +
+            "в закладке у квартального столба. Солярка и предохранители — дальше.";
         [Tooltip("Seconds on the station before the message appears.")]
         public float messageDelay = 1.5f;
         public float messageSeconds = 8f;

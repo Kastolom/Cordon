@@ -50,6 +50,7 @@ namespace CordonTools
             EnsureInteriorProps(stove);
             EnsureFood();
             EnsureHunting();
+            EnsureExpedition();
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
@@ -377,6 +378,9 @@ namespace CordonTools
             if (player.GetComponent<PlayerIgnition>() == null)
                 player.AddComponent<PlayerIgnition>();
 
+            if (player.GetComponent<MeteoParts>() == null)
+                player.AddComponent<MeteoParts>();
+
             var snowfall = player.GetComponent<Snowfall>();
             if (snowfall == null)
                 snowfall = player.AddComponent<Snowfall>();
@@ -639,6 +643,7 @@ namespace CordonTools
             hud.interaction = player.GetComponent<InteractionSystem>();
             hud.survival = player.GetComponent<SurvivalSystem>();
             hud.thermo = player.GetComponent<ThermoregulationSystem>();
+            hud.meteo = player.GetComponent<MeteoParts>();
             hud.toolWear = player.GetComponent<ToolWear>();
         }
 
@@ -827,6 +832,11 @@ namespace CordonTools
             var radio = radioGo.GetComponent<FieldRadio>();
             if (radio == null)
                 radio = radioGo.AddComponent<FieldRadio>();
+
+            radio.transmission =
+                "…Карат-2Н, приём… Метеопост на гребне молчит. " +
+                "Частота усадьбы — четыре и восемь. Ремень и свеча — " +
+                "в закладке у квартального столба. Солярка и предохранители — дальше.";
 
             DestroyIfExists("RadioTuneZone");
             DestroyIfExists("RadioVolumeZone");
@@ -2019,6 +2029,88 @@ namespace CordonTools
             knifeHighlight.renderers = knife.GetComponentsInChildren<Renderer>(true);
             var knifePickup = knife.AddComponent<KnifePickup>();
             knifePickup.highlight = knifeHighlight;
+        }
+
+        private static void EnsureExpedition()
+        {
+            DestroyIfExists("SM_Note_01");
+            DestroyIfExists("MeteoCache_Roll");
+            DestroyAll("SM_DriveBelt_01");
+            DestroyAll("SM_GlowPlug_01");
+
+            var player = GameObject.Find("Player");
+            if (player == null)
+                return;
+
+            var parts = player.GetComponent<MeteoParts>();
+            if (parts == null)
+                parts = player.AddComponent<MeteoParts>();
+
+            // Stepanovich's note on the table: the first objective without a quest marker.
+            var note = InstantiateModel(
+                "SM_Note_01.fbx", "SM_Note_01",
+                new Vector3(-0.58f, 0.761f, -0.66f),
+                Quaternion.Euler(0f, 12f, 0f));
+            var noteBounds = GetBounds(note);
+            noteBounds.Expand(new Vector3(0.035f, 0.035f, 0.035f));
+            AddBoundsCollider(note, noteBounds);
+            // A flat note sits inside the table's own box collider. Lift its
+            // interaction box a few centimetres so the crosshair can find it.
+            var noteBox = note.transform.Find("Bounds")?.GetComponent<BoxCollider>();
+            if (noteBox != null)
+            {
+                noteBox.size = new Vector3(0.18f, 0.08f, 0.24f);
+                noteBox.transform.position = new Vector3(
+                    note.transform.position.x, 0.80f, note.transform.position.z);
+            }
+
+            var noteHighlight = note.AddComponent<Highlightable>();
+            noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
+            var readable = note.AddComponent<ReadableInteraction>();
+            readable.title = "Записка Степановича";
+            readable.body =
+                "Алексей, я ушёл к метеопосту, но на гребень не полез — метель.\n\n" +
+                "Ремень привода и свечу накаливания оставил в закладке у квартального " +
+                "столба, под указателем. Солярку и предохранители ищи сам.\n\n" +
+                "Рация сядет к утру. Если не вернусь — добирайся сам.\n\n" +
+                "И не ходи ночью: у бурелома волк.";
+            readable.highlight = noteHighlight;
+            readable.showOverlay = true;
+
+            // The cache itself: a tool roll, the drive belt and the glow plug.
+            var roll = InstantiateModel(
+                "SM_ToolRoll_01.fbx", "MeteoCache_Roll",
+                new Vector3(1.90f, 0f, -16.05f),
+                Quaternion.Euler(0f, 25f, 0f));
+            AddBoundsCollider(roll);
+
+            var belt = InstantiateModel(
+                "SM_DriveBelt_01.fbx", "SM_DriveBelt_01",
+                new Vector3(2.15f, 0.025f, -16.28f),
+                Quaternion.Euler(0f, 15f, 0f));
+            AddPartPickup(belt, parts, MeteoPart.DriveBelt, "ремень привода");
+
+            var plug = InstantiateModel(
+                "SM_GlowPlug_01.fbx", "SM_GlowPlug_01",
+                new Vector3(1.72f, 0.090f, -15.98f),
+                Quaternion.Euler(0f, 10f, 0f));
+            AddPartPickup(plug, parts, MeteoPart.GlowPlug, "свеча накаливания");
+        }
+
+        private static void AddPartPickup(
+            GameObject go, MeteoParts parts, MeteoPart part, string label)
+        {
+            var bounds = GetBounds(go);
+            bounds.Expand(new Vector3(0.05f, 0.05f, 0.05f));
+            AddBoundsCollider(go, bounds);
+
+            var highlight = go.AddComponent<Highlightable>();
+            highlight.renderers = go.GetComponentsInChildren<Renderer>(true);
+
+            var pickup = go.AddComponent<MeteoPartPickup>();
+            pickup.part = part;
+            pickup.label = label;
+            pickup.highlight = highlight;
         }
 
         private static void EnsureHunting()
