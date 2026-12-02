@@ -27,6 +27,11 @@ namespace CordonTools
                     "Mat_FadedOrangePaint",
                     new Color(0.42f, 0.16f, 0.045f, 1f),
                     0.15f, 0.32f),
+
+                ["Mat_PeelingWhiteWood"] = MakeMaterial(
+                    "Mat_PeelingWhiteWood",
+                    new Color(0.64f, 0.64f, 0.59f, 1f),
+                    0f, 0.24f),
             };
 
             // Materials owned by other setup scripts: load them for the remap check.
@@ -34,7 +39,8 @@ namespace CordonTools
                      {
                          "Mat_Rubber", "Mat_HammeredMetal", "Mat_Bakelite",
                          "Mat_ScaleInk", "Mat_GalvanizedMetal", "Mat_Porcelain",
-                         "Mat_EmberBed",
+                         "Mat_EmberBed", "Mat_ClearGlass", "Mat_Snow",
+                         "Mat_CastIron", "Mat_Steel_Handle",
                      })
             {
                 var mat = LoadMaterial(name);
@@ -63,6 +69,18 @@ namespace CordonTools
                 "mast: " + RemapModel(
                     ModelRoot + "/SM_AntennaMast_01.fbx",
                     new[] { "Mat_GalvanizedMetal", "Mat_Rubber", "Mat_EmberBed" },
+                    materials),
+                "station: " + RemapModel(
+                    ModelRoot + "/SM_WeatherStation_01.fbx",
+                    new[]
+                    {
+                        "Mat_PeelingWhiteWood", "Mat_GalvanizedMetal",
+                        "Mat_Snow", "Mat_ClearGlass",
+                    },
+                    materials),
+                "burzhuyka: " + RemapModel(
+                    ModelRoot + "/SM_BurzhuykaStove_01.fbx",
+                    new[] { "Mat_CastIron", "Mat_Steel_Handle" },
                     materials),
             };
 
