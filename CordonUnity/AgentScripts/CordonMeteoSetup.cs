@@ -34,6 +34,7 @@ namespace CordonTools
                      {
                          "Mat_Rubber", "Mat_HammeredMetal", "Mat_Bakelite",
                          "Mat_ScaleInk", "Mat_GalvanizedMetal", "Mat_Porcelain",
+                         "Mat_EmberBed",
                      })
             {
                 var mat = LoadMaterial(name);
@@ -58,6 +59,10 @@ namespace CordonTools
                 "fuses: " + RemapModel(
                     ModelRoot + "/SM_FuseBlock_01.fbx",
                     new[] { "Mat_GalvanizedMetal", "Mat_Porcelain" },
+                    materials),
+                "mast: " + RemapModel(
+                    ModelRoot + "/SM_AntennaMast_01.fbx",
+                    new[] { "Mat_GalvanizedMetal", "Mat_Rubber", "Mat_EmberBed" },
                     materials),
             };
 
