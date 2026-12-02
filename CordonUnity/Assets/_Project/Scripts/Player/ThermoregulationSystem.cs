@@ -51,12 +51,22 @@ namespace Cordon.Player
         public Vector3 respawnPosition = new Vector3(1.0f, 0.05f, -0.6f);
         public float collapseTimeSkipHours = 1f;
 
+        [Header("Wounds")]
+        [Tooltip("A wolf bite drops the core temperature and makes the hands shake.")]
+        public float biteTemperatureDrop = 1.2f;
+        [Tooltip("Seconds without a new bite before the wound count resets.")]
+        public float biteRecoverySeconds = 120f;
+        [Range(0f, 1f)] public float shock;
+        public int wounds;
+
         private bool recovering;
+        private float lastBiteTime = -999f;
 
         public float HandNumbness => handNumbness;
         public float BodyTemperature => bodyTemperature;
         public float FrostIntensity => frostIntensity;
         public float SmokeIrritation => smokeIrritation;
+        public int Wounds => wounds;
 
         private Vignette vignette;
         private ColorAdjustments colorAdjustments;
@@ -132,6 +142,10 @@ namespace Cordon.Player
                 handNumbness, cold,
                 (cold > handNumbness ? numbnessRate : numbnessRecovery) * Time.deltaTime);
 
+            shock = Mathf.MoveTowards(shock, 0f, Time.deltaTime * 0.35f);
+            if (wounds > 0 && Time.time - lastBiteTime > biteRecoverySeconds)
+                wounds = 0;
+
             frostIntensity = Mathf.Clamp01(
                 Mathf.InverseLerp(baseCoreTemperature, 34.8f, bodyTemperature) +
                 wind * 0.01f);
@@ -152,16 +166,40 @@ namespace Cordon.Player
             {
                 float penalty = survival != null ? survival.MovementPenalty : 0f;
                 movement.speedMultiplier = Mathf.Lerp(1f, 0.55f, coldness) * (1f - penalty);
-                movement.shiver = coldness;
+                movement.shiver = Mathf.Max(coldness, shock);
             }
 
             if (!recovering && bodyTemperature <= collapseTemperature)
                 Collapse();
         }
 
+        /// <summary>Wolf bite: shock, a chunk of core heat and a step towards collapse.</summary>
+        public void BiteWound()
+        {
+            lastBiteTime = Time.time;
+            wounds++;
+            bodyTemperature = Mathf.Max(
+                collapseTemperature + 0.1f, bodyTemperature - biteTemperatureDrop);
+            handNumbness = Mathf.Min(1f, handNumbness + 0.15f);
+            shock = 1f;
+
+            if (wounds >= 3)
+            {
+                wounds = 0;
+                Collapse();
+                Debug.Log("Волк: егерь потерял сознание от укусов.");
+            }
+            else
+            {
+                Debug.Log("Волк: укус, тело теряет тепло.");
+            }
+        }
+
         private void Collapse()
         {
             recovering = true;
+            wounds = 0;
+            shock = 0f;
 
             var controller = GetComponent<CharacterController>();
             if (controller != null)

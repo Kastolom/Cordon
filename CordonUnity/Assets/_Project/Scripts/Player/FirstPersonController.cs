@@ -96,6 +96,19 @@ namespace Cordon.Player
                 controller.enabled = true;
         }
 
+        /// <summary>Move the player away from a hit without touching look or gravity.</summary>
+        public void Knockback(Vector3 direction, float distance)
+        {
+            if (controller == null || !controller.enabled)
+                return;
+
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.001f)
+                return;
+
+            controller.Move(direction.normalized * distance);
+        }
+
         private void Update()
         {
             var keyboard = Keyboard.current;

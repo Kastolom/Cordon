@@ -43,6 +43,7 @@ namespace CordonTools
             EnsureForest();
             EnsureSnares();
             EnsureHares();
+            EnsureWolf();
             EnsureShed();
             EnsureSmallProps();
             EnsureWoodCycleProps();
@@ -637,6 +638,7 @@ namespace CordonTools
             hud.clock = GameObject.Find("GameManager")?.GetComponent<TimeAndWeatherSystem>();
             hud.interaction = player.GetComponent<InteractionSystem>();
             hud.survival = player.GetComponent<SurvivalSystem>();
+            hud.thermo = player.GetComponent<ThermoregulationSystem>();
             hud.toolWear = player.GetComponent<ToolWear>();
         }
 
@@ -1294,6 +1296,62 @@ namespace CordonTools
             }
 
             spawner.spawnPoints = points;
+        }
+
+        private static void EnsureWolf()
+        {
+            DestroyIfExists("WolfSpawner");
+            DestroyIfExists("WolfDen");
+            DestroyIfExists("WolfDen_Deadfall");
+            DestroyIfExists("WolfDen_Snag");
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                ModelRoot + "/SM_Wolf_01.fbx");
+            if (prefab == null)
+                return;
+
+            var den = new GameObject("WolfDen");
+            den.transform.position = new Vector3(13.4f, 0f, -18.0f);
+
+            // A fallen trunk and a snag mark the lair at the eastern tree line.
+            var deadfall = InstantiateModel(
+                "SM_Deadfall_01.fbx", "WolfDen_Deadfall",
+                new Vector3(13.0f, 0f, -16.8f),
+                Quaternion.Euler(0f, 20f, 0f));
+            AddBoundsCollider(deadfall);
+
+            var snag = InstantiateModel(
+                "SM_DeadTree_01.fbx", "WolfDen_Snag",
+                new Vector3(15.4f, 0f, -19.8f),
+                Quaternion.Euler(0f, 110f, 0f));
+            AddBoundsCollider(snag);
+
+            var spawnerGo = new GameObject("WolfSpawner");
+            var spawner = spawnerGo.AddComponent<WolfSpawner>();
+            spawner.wolfPrefab = prefab;
+            spawner.den = den.transform;
+            spawner.spawnHour = 19f;
+            spawner.despawnHour = 6f;
+            spawner.firstSpawnDelay = 18f;
+
+            var spots = new[]
+            {
+                new Vector3(8.5f, 0f, -11.5f),
+                new Vector3(15.0f, 0f, -13.0f),
+                new Vector3(16.0f, 0f, -18.0f),
+                new Vector3(10.0f, 0f, -17.0f),
+            };
+
+            var points = new Transform[spots.Length];
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var point = new GameObject("WolfPatrol_" + (i + 1));
+                point.transform.SetParent(spawnerGo.transform, false);
+                point.transform.position = spots[i];
+                points[i] = point.transform;
+            }
+
+            spawner.patrolPoints = points;
         }
 
         private static void EnsureSnares()

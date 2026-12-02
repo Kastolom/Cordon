@@ -176,6 +176,11 @@ namespace Cordon.Player
                 if (hit.transform.root == playerCamera.transform.root ||
                     hit.transform.IsChildOf(playerCamera.transform.root))
                     continue;
+                // Beasts have their own soft hit test; do not let the capsule
+                // stop the pellet before that test runs.
+                if (hit.collider.GetComponentInParent<HareAI>() != null ||
+                    hit.collider.GetComponentInParent<WolfAI>() != null)
+                    continue;
 
                 wallDistance = hit.distance;
                 wallHit = hit;
@@ -202,7 +207,32 @@ namespace Cordon.Player
                 targetDistance = along;
             }
 
-            if (target != null)
+            WolfAI wolfTarget = null;
+            var wolves = FindObjectsByType<WolfAI>(FindObjectsInactive.Exclude);
+            foreach (var wolf in wolves)
+            {
+                if (wolf.IsDead)
+                    continue;
+
+                Vector3 to = wolf.ShotPoint - origin;
+                float along = Vector3.Dot(to, direction);
+                if (along <= 0f || along >= targetDistance)
+                    continue;
+
+                float miss = (to - direction * along).magnitude;
+                if (miss > wolf.ShotRadius)
+                    continue;
+
+                wolfTarget = wolf;
+                target = null;
+                targetDistance = along;
+            }
+
+            if (wolfTarget != null)
+            {
+                wolfTarget.HitByShot(targetDistance);
+            }
+            else if (target != null)
             {
                 target.HitByShot();
             }
@@ -218,6 +248,14 @@ namespace Cordon.Player
                     continue;
                 if (Vector3.Distance(hare.transform.position, origin) <= alarmRadius)
                     hare.AlarmedByShot();
+            }
+
+            foreach (var wolf in wolves)
+            {
+                if (wolf == null || wolf == wolfTarget || wolf.IsDead)
+                    continue;
+                if (Vector3.Distance(wolf.transform.position, origin) <= alarmRadius)
+                    wolf.AlarmedByShot();
             }
         }
 

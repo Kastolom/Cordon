@@ -86,6 +86,16 @@ namespace Cordon.Core
 
         public static AudioClip ShotgunBreak => Get("shotgun_break", BuildShotgunBreak);
 
+        public static AudioClip WolfHowl => Get("wolf_howl", BuildWolfHowl);
+
+        public static AudioClip WolfGrowl => Get("wolf_growl", BuildWolfGrowl);
+
+        public static AudioClip WolfSnarl => Get("wolf_snarl", BuildWolfSnarl);
+
+        public static AudioClip WolfYelp => Get("wolf_yelp", BuildWolfYelp);
+
+        public static AudioClip WolfBite => Get("wolf_bite", BuildWolfBite);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -644,6 +654,127 @@ namespace Cordon.Core
             }
 
             return Make("ShotgunBreak", data);
+        }
+
+        private static AudioClip BuildWolfHowl()
+        {
+            const float seconds = 2.8f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2401);
+
+            float phase = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+
+                // A long rising call that falls away at the end.
+                float pitch = 240f + 170f * Mathf.Sin(Mathf.Clamp01(norm * 1.15f) * Mathf.PI);
+                phase += 2f * Mathf.PI * pitch / Rate;
+                float vibrato = 1f + 0.035f * Mathf.Sin(2f * Mathf.PI * 5.2f * t);
+                float voice = Mathf.Sin(phase * vibrato) +
+                              0.35f * Mathf.Sin(phase * 2f) +
+                              0.18f * Mathf.Sin(phase * 3f);
+                float breath = ((float)rng.NextDouble() * 2f - 1f) * 0.10f;
+                float envelope = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm)) *
+                                 Mathf.Clamp01(norm / 0.12f);
+                data[i] = (voice * 0.55f + breath) * envelope * 0.55f;
+            }
+
+            return Make("WolfHowl", data);
+        }
+
+        private static AudioClip BuildWolfGrowl()
+        {
+            const float seconds = 1.15f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2501);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float envelope = Mathf.Sin(Mathf.PI * Mathf.Clamp01(norm));
+                float wobble = 1f + 0.22f * Mathf.Sin(2f * Mathf.PI * 7.5f * t);
+
+                float white = (float)(rng.NextDouble() * 2f - 1f);
+                lp += (white - lp) * 0.09f;
+                float body = Mathf.Sin(2f * Mathf.PI * (68f + 12f * wobble) * t);
+                data[i] = (body * 0.45f + lp * 1.8f) * envelope * 0.55f;
+            }
+
+            return Make("WolfGrowl", data);
+        }
+
+        private static AudioClip BuildWolfSnarl()
+        {
+            const float seconds = 0.55f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2601);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float envelope = Mathf.Clamp01(norm / 0.06f) * Mathf.Exp(-norm * 4.5f);
+                float white = (float)(rng.NextDouble() * 2f - 1f);
+                lp += (white - lp) * 0.45f;
+                float rasp = Mathf.Sin(2f * Mathf.PI * (150f - 40f * norm) * t) * 0.35f;
+                data[i] = (lp * 0.9f + rasp) * envelope * 0.65f;
+            }
+
+            return Make("WolfSnarl", data);
+        }
+
+        private static AudioClip BuildWolfYelp()
+        {
+            const float seconds = 0.42f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2701);
+
+            float phase = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float pitch = 900f - 420f * Mathf.Clamp01(norm);
+                phase += 2f * Mathf.PI * pitch / Rate;
+                float envelope = Mathf.Clamp01(norm / 0.03f) * Mathf.Exp(-norm * 5.5f);
+                float voice = Mathf.Sin(phase) + 0.4f * Mathf.Sin(phase * 1.5f);
+                float breath = ((float)rng.NextDouble() * 2f - 1f) * 0.12f;
+                data[i] = (voice * 0.55f + breath) * envelope * 0.7f;
+            }
+
+            return Make("WolfYelp", data);
+        }
+
+        private static AudioClip BuildWolfBite()
+        {
+            const float seconds = 0.22f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2801);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float white = (float)(rng.NextDouble() * 2f - 1f);
+                lp += (white - lp) * 0.5f;
+                float crunch = lp * Mathf.Exp(-norm * 16f);
+                float thump = Mathf.Sin(2f * Mathf.PI * 95f * t) * Mathf.Exp(-norm * 11f) * 0.5f;
+                float snap = white * Mathf.Exp(-norm * 40f) * 0.35f;
+                data[i] = (crunch * 0.8f + thump + snap) * 0.8f;
+            }
+
+            return Make("WolfBite", data);
         }
     }
 }

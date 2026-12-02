@@ -20,6 +20,7 @@ namespace Cordon.Player
         public TimeAndWeatherSystem clock;
         public InteractionSystem interaction;
         public SurvivalSystem survival;
+        public ThermoregulationSystem thermo;
         public ToolWear toolWear;
         public bool visible = true;
 
@@ -60,6 +61,8 @@ namespace Cordon.Player
                             " · улица " + Mathf.RoundToInt(clock.ambientTemperature) + " °C" +
                             " · ветер " + clock.windSpeed.ToString("F0") + " м/с" +
                             " · " + clock.WeatherLabel;
+                if (WolfAI.Active != null)
+                    clockLine += " · волк: " + WolfAI.Active.Describe();
             }
 
             string tools = "";
@@ -98,6 +101,9 @@ namespace Cordon.Player
                 survivalLine += " · колун " + Mathf.RoundToInt(toolWear.axeSharpness * 100f) +
                                 "% · пила " + Mathf.RoundToInt(toolWear.sawSharpness * 100f) + "%";
             }
+
+            if (thermo != null && thermo.Wounds > 0)
+                survivalLine += " · укусы " + thermo.Wounds;
 
             string rackLine = rack == null
                 ? "дровница: ?"

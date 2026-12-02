@@ -29,6 +29,7 @@ namespace Cordon.Player
         private TimeAndWeatherSystem weather;
         private int next;
         private bool leftFoot;
+        private bool ready;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static Mesh quad;
@@ -60,6 +61,19 @@ namespace Cordon.Player
             if (surface == 2)
                 return;
 
+            bool packed = surface == 1;
+            Print(
+                point, yaw,
+                packed ? printWidth * 0.85f : printWidth,
+                packed ? printLength * 0.90f : printLength);
+        }
+
+        /// <summary>Leave a beast print: same pool, explicit width and length.</summary>
+        public void Print(Vector3 point, float yaw, float width, float length)
+        {
+            if (!ready)
+                return;
+
             var rotation = Quaternion.Euler(0f, yaw + Random.Range(-5f, 5f), 0f);
             Vector3 side = rotation * Vector3.right;
             leftFoot = !leftFoot;
@@ -76,10 +90,7 @@ namespace Cordon.Player
             print.rotation = rotation;
 
             float jitter = Random.Range(0.92f, 1.08f);
-            bool packed = surface == 1;
-            print.localScale = packed
-                ? new Vector3(printWidth * 0.85f, 1f, printLength * 0.90f) * jitter
-                : new Vector3(printWidth, 1f, printLength) * jitter;
+            print.localScale = new Vector3(width, 1f, length) * jitter;
 
             life[index] = lifetime;
             ApplyAlpha(index, 1f);
@@ -87,6 +98,9 @@ namespace Cordon.Player
 
         private void Update()
         {
+            if (!ready)
+                return;
+
             // Wind and fresh snow wipe the prints much faster than calm weather.
             float decay = weather != null ? weather.TrackDecay : 1f;
 
@@ -139,6 +153,8 @@ namespace Cordon.Player
                 renderers[i] = renderer;
                 go.SetActive(false);
             }
+
+            ready = true;
         }
 
         private void BuildMaterial()
