@@ -12,6 +12,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Mat_Brass
+    second: {fileID: 2100000, guid: 05cfc0baee794d6439632fee14c8f7f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Mat_GunSteel
+    second: {fileID: 2100000, guid: 643d6d4b65c1cb14f8a7310c28216772, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Mat_WalnutStock
     second: {fileID: 2100000, guid: 260d5ea3e8a95f64c87ed4b0359333ff, type: 2}
   materials:

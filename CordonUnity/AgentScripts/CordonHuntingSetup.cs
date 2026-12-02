@@ -20,12 +20,17 @@ namespace CordonTools
             {
                 ["Mat_WalnutStock"] = MakeMaterial(
                     "Mat_WalnutStock",
-                    new Color(0.20f, 0.105f, 0.045f, 1f),
-                    0f, 0.42f),
+                    new Color(0.13f, 0.06f, 0.025f, 1f),
+                    0f, 0.45f),
+
+                ["Mat_GunSteel"] = MakeMaterial(
+                    "Mat_GunSteel",
+                    new Color(0.048f, 0.056f, 0.070f, 1f),
+                    0.88f, 0.50f),
             };
 
             // Materials owned by other setup scripts: load them for the remap check.
-            foreach (var name in new[] { "Mat_BluedSteel" })
+            foreach (var name in new[] { "Mat_Brass" })
             {
                 var mat = LoadMaterial(name);
                 if (mat != null)
@@ -40,7 +45,7 @@ namespace CordonTools
                 "materials: " + string.Join(", ", materials.Keys),
                 "shotgun: " + RemapModel(
                     ModelRoot + "/SM_ShotgunIZH27_01.fbx",
-                    new[] { "Mat_WalnutStock", "Mat_BluedSteel" },
+                    new[] { "Mat_WalnutStock", "Mat_GunSteel", "Mat_Brass" },
                     materials),
             };
 
