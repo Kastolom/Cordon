@@ -20,8 +20,15 @@ namespace Cordon.Player
         public bool hasAxe;
         public bool hasSaw;
         public bool hasKnife;
+        public bool hasShotgun;
         public WoodKind held = WoodKind.None;
         public int count;
+
+        [Tooltip("Shells in the two chambers of the IZH-27.")]
+        [Range(0, 2)] public int shotgunLoaded;
+
+        [Tooltip("Loose 12-gauge shells in the pocket.")]
+        [Range(0, 99)] public int shells;
 
         [Tooltip("Handfuls of grain carried for the pot.")]
         [Range(0, 3)] public int grain;
@@ -63,6 +70,50 @@ namespace Cordon.Player
             Changed?.Invoke();
         }
 
+        /// <summary>Take the shotgun from the safe: two in the chambers, four spare.</summary>
+        public void PickShotgun()
+        {
+            if (hasShotgun)
+                return;
+
+            hasShotgun = true;
+            shotgunLoaded = 2;
+            shells = Mathf.Clamp(shells + 4, 0, 99);
+            Changed?.Invoke();
+        }
+
+        public void AddShells(int amount)
+        {
+            if (amount <= 0)
+                return;
+
+            shells = Mathf.Clamp(shells + amount, 0, 99);
+            Changed?.Invoke();
+        }
+
+        /// <summary>Consume one chambered shell; false if the gun is empty.</summary>
+        public bool FireShell()
+        {
+            if (shotgunLoaded <= 0)
+                return false;
+
+            shotgunLoaded--;
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>Move one shell from the pocket into a chamber.</summary>
+        public bool LoadShell()
+        {
+            if (shells <= 0 || shotgunLoaded >= 2)
+                return false;
+
+            shells--;
+            shotgunLoaded++;
+            Changed?.Invoke();
+            return true;
+        }
+
         public void Add(WoodKind kind, int amount)
         {
             if (kind == WoodKind.None || amount <= 0)
@@ -81,7 +132,8 @@ namespace Cordon.Player
         /// <summary>Put the saved hands back and refresh the HUD.</summary>
         public void Restore(
             WoodKind kind, int amount, bool axe, bool saw,
-            int grainCount, bool knife, int meatCount)
+            int grainCount, bool knife, int meatCount,
+            bool shotgun = false, int loaded = 0, int reserve = 0)
         {
             held = amount > 0 ? kind : WoodKind.None;
             count = held == WoodKind.None ? 0 : Mathf.Max(1, amount);
@@ -90,6 +142,9 @@ namespace Cordon.Player
             hasKnife = knife;
             grain = Mathf.Clamp(grainCount, 0, 3);
             meat = Mathf.Clamp(meatCount, 0, 4);
+            hasShotgun = shotgun;
+            shotgunLoaded = shotgun ? Mathf.Clamp(loaded, 0, 2) : 0;
+            shells = Mathf.Clamp(reserve, 0, 99);
             Changed?.Invoke();
         }
 

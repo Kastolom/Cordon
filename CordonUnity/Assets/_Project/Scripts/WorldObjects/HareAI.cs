@@ -37,6 +37,9 @@ namespace Cordon.WorldObjects
         public float fleeTimeout = 10f;
         public float fleeSafeDistance = 25f;
 
+        [Tooltip("Inactive carcass template cloned when the hare is shot.")]
+        public GameObject carcassTemplate;
+
         private Vector3 home;
         private Vector3 wanderPoint;
         private float retargetTimer;
@@ -164,6 +167,34 @@ namespace Cordon.WorldObjects
                 Destroy(gameObject);
                 return;
             }
+        }
+
+        /// <summary>A pellet found the hare: leave a carcass for the knife.</summary>
+        public void HitByShot()
+        {
+            if (carcassTemplate != null)
+            {
+                Vector3 spot = transform.position;
+                spot.y = GroundHeight(spot) + 0.01f;
+                var carcass = Instantiate(
+                    carcassTemplate, spot, Quaternion.Euler(0f, heading, 0f));
+                carcass.name = "SM_HareCarcass_01";
+                carcass.SetActive(true);
+
+                var highlight = carcass.GetComponent<Highlightable>();
+                if (highlight != null)
+                    highlight.renderers = carcass.GetComponentsInChildren<Renderer>(true);
+            }
+
+            Debug.Log("Заяц: подстрелен.");
+            Destroy(gameObject);
+        }
+
+        /// <summary>A shot nearby: bolt even if the player is still far away.</summary>
+        public void AlarmedByShot()
+        {
+            if (!fleeing)
+                StartFlee();
         }
 
         private float DesiredHeading(float playerDistance)

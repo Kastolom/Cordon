@@ -82,6 +82,10 @@ namespace Cordon.Core
 
         public static AudioClip SnareSnap => Get("snare", BuildSnareSnap);
 
+        public static AudioClip ShotgunBlast => Get("shotgun", BuildShotgunBlast);
+
+        public static AudioClip ShotgunBreak => Get("shotgun_break", BuildShotgunBreak);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -583,6 +587,63 @@ namespace Cordon.Core
             }
 
             return Make("SnareSnap", data);
+        }
+
+        private static AudioClip BuildShotgunBlast()
+        {
+            const float seconds = 0.9f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2201);
+
+            float lp = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+
+                float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                lp += (white - lp) * 0.11f;
+                float crack = white - lp;
+
+                // Deep powder boom, a sharp muzzle crack and a short tail.
+                float boom = Mathf.Sin(2f * Mathf.PI * 52f * t) * Mathf.Exp(-norm * 6.5f);
+                float body = Mathf.Sin(2f * Mathf.PI * 135f * t) * Mathf.Exp(-norm * 11f);
+                float snap = crack * Mathf.Exp(-norm * 34f);
+                float tail = lp * Mathf.Exp(-norm * 3.2f) * 0.55f;
+
+                data[i] = (boom * 0.85f + body * 0.30f + snap * 0.75f + tail * 0.5f) * 0.95f;
+            }
+
+            return Make("ShotgunBlast", data);
+        }
+
+        private static AudioClip BuildShotgunBreak()
+        {
+            const float seconds = 0.55f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2301);
+
+            // Two metal clacks: the action opens, then the barrel block shuts.
+            for (int hit = 0; hit < 2; hit++)
+            {
+                int start = hit == 0 ? 0 : (int)(seconds * Rate * 0.62f);
+                int length = Rate / 8;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float norm = (float)j / length;
+                    float t = (float)j / Rate;
+                    float white = (float)(rng.NextDouble() * 2.0 - 1.0);
+                    float click = white * Mathf.Exp(-norm * 22f);
+                    float ring = (Mathf.Sin(2f * Mathf.PI * 720f * t) +
+                                  Mathf.Sin(2f * Mathf.PI * 1180f * t) * 0.55f) *
+                                 Mathf.Exp(-norm * 9f);
+                    data[start + j] += (click * 0.55f + ring * 0.35f) * (hit == 0 ? 0.8f : 0.65f);
+                }
+            }
+
+            return Make("ShotgunBreak", data);
         }
     }
 }

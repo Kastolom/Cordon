@@ -199,10 +199,14 @@ namespace Cordon.Core
                     data.player.hasAxe = hands.hasAxe;
                     data.player.hasSaw = hands.hasSaw;
                     data.player.hasKnife = hands.hasKnife;
+                    data.player.hasShotgun = hands.hasShotgun;
+                    data.player.shotgunLoaded = hands.shotgunLoaded;
+                    data.player.shells = hands.shells;
                     data.player.held = (int)hands.held;
                     data.player.count = hands.count;
                     data.player.grain = hands.grain;
                     data.player.meat = hands.meat;
+                    data.player.ammoBoxTaken = GameObject.Find("SM_AmmoBox_01") == null;
                 }
 
                 var ignition = player.GetComponent<PlayerIgnition>();
@@ -470,7 +474,17 @@ namespace Cordon.Core
                     data.player.hasSaw,
                     data.player.grain,
                     data.player.hasKnife,
-                    data.player.meat);
+                    data.player.meat,
+                    data.player.hasShotgun,
+                    data.player.shotgunLoaded,
+                    data.player.shells);
+
+            if (data.player.ammoBoxTaken)
+            {
+                var ammoBox = GameObject.Find("SM_AmmoBox_01");
+                if (ammoBox != null)
+                    Destroy(ammoBox);
+            }
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)

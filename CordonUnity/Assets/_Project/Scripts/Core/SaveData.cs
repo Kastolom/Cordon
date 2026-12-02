@@ -42,6 +42,10 @@ namespace Cordon.Core
             public int grain;
             public int meat;
             public bool hasKnife;
+            public bool hasShotgun;
+            public int shotgunLoaded;
+            public int shells;
+            public bool ammoBoxTaken;
             public float axeSharpness = 1f;
             public float sawSharpness = 1f;
         }

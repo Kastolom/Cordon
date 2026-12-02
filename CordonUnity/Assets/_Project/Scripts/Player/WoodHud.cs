@@ -69,6 +69,8 @@ namespace Cordon.Player
                     tools = "колун";
                 if (hands.hasSaw)
                     tools = tools.Length > 0 ? tools + " + пила" : "пила";
+                if (hands.hasShotgun)
+                    tools = tools.Length > 0 ? tools + " + ИЖ-27" : "ИЖ-27";
             }
             if (tools.Length == 0)
                 tools = "—";
@@ -80,7 +82,10 @@ namespace Cordon.Player
                       ? ""
                       : " + " + PlayerHands.KindLabel(hands.held) + " ×" + hands.count) +
                   (hands.grain > 0 ? " · крупа ×" + hands.grain : "") +
-                  (hands.meat > 0 ? " · мясо ×" + hands.meat : "");
+                  (hands.meat > 0 ? " · мясо ×" + hands.meat : "") +
+                  (hands.hasShotgun
+                      ? " · патроны " + hands.shotgunLoaded + "/" + hands.shells
+                      : "");
 
             string survivalLine = survival == null
                 ? "сытость: ? · жажда: ?"
@@ -168,6 +173,16 @@ namespace Cordon.Player
             else if (stove != null && stove.ashLevel > 0.7f)
             {
                 hintLine = "Поддувало забито — E выдвинуть зольник, R вычистить";
+            }
+            else if (hands != null && hands.hasShotgun &&
+                     hands.shotgunLoaded == 0 && hands.shells > 0)
+            {
+                hintLine = "ИЖ-27 пуст — R перезарядить";
+            }
+            else if (hands != null && hands.hasShotgun &&
+                     hands.shotgunLoaded == 0 && hands.shells == 0)
+            {
+                hintLine = "Патроны кончились — обыщи сейф и ящик";
             }
             else if (survival != null && survival.satiety < 0.35f)
             {

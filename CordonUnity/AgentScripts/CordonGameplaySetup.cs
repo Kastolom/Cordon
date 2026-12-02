@@ -48,6 +48,7 @@ namespace CordonTools
             EnsureWoodCycleProps();
             EnsureInteriorProps(stove);
             EnsureFood();
+            EnsureHunting();
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
@@ -1264,6 +1265,15 @@ namespace CordonTools
             var go = new GameObject("HareSpawner");
             var spawner = go.AddComponent<HareSpawner>();
             spawner.harePrefab = prefab;
+            foreach (var carcass in UnityEngine.Object.FindObjectsByType<HareCarcass>(
+                         FindObjectsInactive.Include))
+            {
+                if (carcass.gameObject.name == "HareCarcassTemplate")
+                {
+                    spawner.carcassTemplate = carcass.gameObject;
+                    break;
+                }
+            }
             spawner.maxHares = 2;
             spawner.respawnMin = 60f;
             spawner.respawnMax = 120f;
@@ -1290,7 +1300,14 @@ namespace CordonTools
         {
             DestroyAll("SM_SnareLoop_01");
             DestroyAll("SnareMarker");
-            DestroyIfExists("HareCarcassTemplate");
+            // The template is inactive, so GameObject.Find cannot see it; clean
+            // every clone to stop old templates piling up between rebuilds.
+            foreach (var old in UnityEngine.Object.FindObjectsByType<HareCarcass>(
+                         FindObjectsInactive.Include))
+            {
+                if (old.gameObject.name.StartsWith("HareCarcassTemplate"))
+                    UnityEngine.Object.DestroyImmediate(old.gameObject);
+            }
 
             var wood = AssetDatabase.LoadAssetAtPath<Material>(
                 "Assets/_Project/Art/Materials/Mat_RoughWood.mat");
@@ -1944,6 +1961,121 @@ namespace CordonTools
             knifeHighlight.renderers = knife.GetComponentsInChildren<Renderer>(true);
             var knifePickup = knife.AddComponent<KnifePickup>();
             knifePickup.highlight = knifeHighlight;
+        }
+
+        private static void EnsureHunting()
+        {
+            var player = GameObject.Find("Player");
+            var cameraGo = player != null ? player.transform.Find("PlayerCamera") : null;
+            if (player == null || cameraGo == null)
+                return;
+
+            var hands = player.GetComponent<PlayerHands>();
+            var camera = cameraGo.GetComponent<Camera>();
+            var interaction = player.GetComponent<InteractionSystem>();
+            var movement = player.GetComponent<FirstPersonController>();
+
+            // The safe by the east wall holds the shotgun.
+            var safe = GameObject.Find("SM_GunSafe_01");
+            if (safe != null)
+            {
+                var highlight = safe.GetComponent<Highlightable>();
+                if (highlight == null)
+                    highlight = safe.AddComponent<Highlightable>();
+                highlight.renderers = safe.GetComponentsInChildren<Renderer>(true);
+
+                var cabinet = safe.GetComponent<GunSafe>();
+                if (cabinet == null)
+                    cabinet = safe.AddComponent<GunSafe>();
+                cabinet.highlight = highlight;
+            }
+
+            // A box of spare shells on top of the safe.
+            DestroyIfExists("SM_AmmoBox_01");
+            var box = InstantiateModel(
+                "SM_AmmoBox_01.fbx",
+                "SM_AmmoBox_01",
+                new Vector3(1.95f, 1.350f, 1.00f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(box);
+
+            var boxHighlight = box.AddComponent<Highlightable>();
+            boxHighlight.renderers = box.GetComponentsInChildren<Renderer>(true);
+            var ammo = box.AddComponent<AmmoBox>();
+            ammo.highlight = boxHighlight;
+            ammo.shells = 6;
+
+            // First-person shotgun, hidden until the safe is opened.
+            var existing = cameraGo.Find("SM_ShotgunIZH27_01");
+            if (existing != null)
+                UnityEngine.Object.DestroyImmediate(existing.gameObject);
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                ModelRoot + "/SM_ShotgunIZH27_01.fbx");
+            if (prefab == null)
+                return;
+
+            var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            gun.name = "SM_ShotgunIZH27_01";
+            gun.transform.SetParent(cameraGo, false);
+            gun.transform.localPosition = new Vector3(0.11f, -0.250f, 0.50f);
+            gun.transform.localRotation =
+                Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation;
+            gun.transform.localScale = Vector3.one * 0.9f;
+
+            foreach (var renderer in gun.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+            }
+
+            var glow = gun.GetComponent<ViewmodelGlow>();
+            if (glow == null)
+                glow = gun.AddComponent<ViewmodelGlow>();
+            glow.amount = 0.12f;
+            SetLayerRecursively(gun, 8);
+
+            var barrels = gun.transform.Find("Shotgun_Barrels");
+            var muzzle = new GameObject("Muzzle");
+            muzzle.transform.SetParent(gun.transform, false);
+            muzzle.transform.localPosition =
+                MuzzleLocal(gun.transform, barrels, cameraGo.transform);
+            muzzle.transform.localRotation = Quaternion.identity;
+
+            var shotgun = gun.GetComponent<ShotgunController>();
+            if (shotgun == null)
+                shotgun = gun.AddComponent<ShotgunController>();
+            shotgun.playerCamera = camera;
+            shotgun.movement = movement;
+            shotgun.hands = hands;
+            shotgun.interaction = interaction;
+            shotgun.barrels = barrels;
+            shotgun.muzzle = muzzle.transform;
+        }
+
+        private static Vector3 MuzzleLocal(Transform gun, Transform barrels, Transform camera)
+        {
+            if (gun == null || barrels == null || camera == null)
+                return new Vector3(0f, -0.815f, -0.161f);
+
+            var filter = barrels.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null)
+                return new Vector3(0f, -0.815f, -0.161f);
+
+            Vector3 far = gun.position;
+            float best = float.NegativeInfinity;
+            foreach (var vertex in filter.sharedMesh.vertices)
+            {
+                Vector3 world = barrels.TransformPoint(vertex);
+                float along = Vector3.Dot(world - gun.position, camera.forward);
+                if (along > best)
+                {
+                    best = along;
+                    far = world;
+                }
+            }
+
+            return gun.InverseTransformPoint(far);
         }
 
         private static void EnsureThermalZone(StoveController stove)
