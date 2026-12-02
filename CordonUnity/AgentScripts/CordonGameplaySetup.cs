@@ -2571,9 +2571,9 @@ namespace CordonTools
             var gun = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             gun.name = "SM_ShotgunIZH27_01";
             gun.transform.SetParent(cameraGo, false);
-            gun.transform.localPosition = new Vector3(0.11f, -0.250f, 0.50f);
+            gun.transform.localPosition = new Vector3(0.12f, -0.26f, 0.52f);
             gun.transform.localRotation =
-                Quaternion.Euler(0f, 180f, 0f) * prefab.transform.localRotation;
+                Quaternion.Euler(0f, 176f, 0f) * prefab.transform.localRotation;
             gun.transform.localScale = Vector3.one * 0.9f;
 
             foreach (var renderer in gun.GetComponentsInChildren<Renderer>(true))
@@ -2628,7 +2628,11 @@ namespace CordonTools
                 }
             }
 
-            return gun.InverseTransformPoint(far);
+            var local = gun.InverseTransformPoint(far);
+            // Side-by-side barrels: the flash belongs between them, not on
+            // the rim of whichever tube ends a few millimetres farther.
+            local.x = 0f;
+            return local;
         }
 
         private static void EnsureThermalZone(StoveController stove)
