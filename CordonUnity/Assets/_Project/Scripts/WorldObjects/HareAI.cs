@@ -26,6 +26,8 @@ namespace Cordon.WorldObjects
 
         [Header("Turning")]
         public float turnRate = 180f;
+        [Tooltip("The FBX mesh faces -Z; the movement heading follows +Z.")]
+        public float modelYawOffset = 180f;
 
         [Header("Flee")]
         public float fleeRadius = 8f;
@@ -242,7 +244,7 @@ namespace Cordon.WorldObjects
             }
 
             transform.rotation =
-                Quaternion.Euler(0f, heading, 0f) *
+                Quaternion.Euler(0f, heading + modelYawOffset, 0f) *
                 Quaternion.Euler(pitch, 0f, 0f) *
                 baseRotation;
         }
