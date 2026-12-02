@@ -41,6 +41,10 @@ namespace CordonTools
                     ModelRoot + "/SM_InstructionPlate_01.fbx",
                     new[] { "Mat_PaintedTin", "Mat_Paper" },
                     materials),
+                "note: " + RemapModel(
+                    ModelRoot + "/SM_Note_01.fbx",
+                    new[] { "Mat_Paper" },
+                    materials),
             };
 
             AssetDatabase.SaveAssets();
