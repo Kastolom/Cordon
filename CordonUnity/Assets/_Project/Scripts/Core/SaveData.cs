@@ -15,6 +15,7 @@ namespace Cordon.Core
         public int version = CurrentVersion;
         public PlayerState player = new PlayerState();
         public MeteoState meteo = new MeteoState();
+        public GeneratorState generator = new GeneratorState();
         public WorldState world = new WorldState();
         public StoveState stove = new StoveState();
         public RackState rack = new RackState();
@@ -58,6 +59,13 @@ namespace Cordon.Core
             public bool glowPlug;
             public bool fuel;
             public bool fuses;
+        }
+
+        [Serializable]
+        public class GeneratorState
+        {
+            public bool running;
+            public float fuelSeconds = 1800f;
         }
 
         [Serializable]

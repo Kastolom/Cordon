@@ -218,6 +218,13 @@ namespace Cordon.Core
                     data.meteo.fuses = meteo.fuses;
                 }
 
+                var generator = FindAnyObjectByType<GeneratorController>();
+                if (generator != null)
+                {
+                    data.generator.running = generator.IsRunning;
+                    data.generator.fuelSeconds = generator.FuelSeconds;
+                }
+
                 var ignition = player.GetComponent<PlayerIgnition>();
                 if (ignition != null)
                     data.player.matches = ignition.matches;
@@ -511,6 +518,10 @@ namespace Cordon.Core
                         Destroy(pickup.gameObject);
                 }
             }
+
+            var generator = FindAnyObjectByType<GeneratorController>();
+            if (generator != null)
+                generator.Restore(data.generator.running, data.generator.fuelSeconds);
 
             var ignition = player.GetComponent<PlayerIgnition>();
             if (ignition != null)

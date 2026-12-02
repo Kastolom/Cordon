@@ -26,6 +26,10 @@ namespace Cordon.Player
 
         public bool HasAll => driveBelt && glowPlug && fuel && fuses;
 
+        public int CountFound =>
+            (driveBelt ? 1 : 0) + (glowPlug ? 1 : 0) +
+            (fuel ? 1 : 0) + (fuses ? 1 : 0);
+
         public bool Has(MeteoPart part)
         {
             switch (part)

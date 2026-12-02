@@ -45,6 +45,7 @@ namespace CordonTools
             EnsureHares();
             EnsureWolf();
             EnsureShed();
+            EnsureMeteo();
             EnsureSmallProps();
             EnsureWoodCycleProps();
             EnsureInteriorProps(stove);
@@ -1489,6 +1490,84 @@ namespace CordonTools
                 new Vector3(1.15f, 0.004f, -2.85f),
                 new Vector3(2.95f, 0.004f, -4.15f),
                 0.90f, packedSnow);
+        }
+
+        private static void EnsureMeteo()
+        {
+            DestroyIfExists("MeteoGeneratorShed");
+            DestroyIfExists("MeteoPath");
+            DestroyIfExists("MeteoFuelCanister");
+            DestroyAll("SM_DieselGenerator_01");
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+
+            // Clear a small site beyond the tree line.
+            var site = new Vector3(3.0f, 0f, -30.0f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - site;
+                delta.y = 0f;
+                if (delta.magnitude <= 6f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            if (packedSnow != null)
+            {
+                BuildPackedPath(
+                    "MeteoPath",
+                    new Vector3(2.60f, 0.004f, -15.6f),
+                    new Vector3(3.00f, 0.004f, -28.0f),
+                    1.2f, packedSnow);
+            }
+
+            var shed = InstantiateModel(
+                "SM_Shed_01.fbx", "MeteoGeneratorShed",
+                new Vector3(3.20f, 0f, -30.0f),
+                Quaternion.Euler(0f, 180f, 0f));
+
+            // The shed is hollow: a mesh collider keeps the doorway open.
+            var shedMesh = shed.GetComponentInChildren<MeshFilter>();
+            if (shedMesh != null)
+            {
+                var collider = shedMesh.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = shedMesh.sharedMesh;
+            }
+
+            var genGo = InstantiateModel(
+                "SM_DieselGenerator_01.fbx", "SM_DieselGenerator_01",
+                new Vector3(3.20f, 0.04f, -30.65f),
+                Quaternion.Euler(0f, 180f, 0f));
+            AddBoundsCollider(genGo);
+
+            var genHighlight = genGo.AddComponent<Highlightable>();
+            genHighlight.renderers = genGo.GetComponentsInChildren<Renderer>(true);
+
+            var generator = genGo.AddComponent<GeneratorController>();
+            generator.flywheel = genGo.transform.Find("Generator_Flywheel");
+            generator.highlight = genHighlight;
+
+            var fuel = InstantiateModel(
+                "SM_FuelCanister_01.fbx", "MeteoFuelCanister",
+                new Vector3(2.18f, 0.04f, -30.10f),
+                Quaternion.Euler(0f, 20f, 0f));
+            AddBoundsCollider(fuel);
+
+            var fuelHighlight = fuel.AddComponent<Highlightable>();
+            fuelHighlight.renderers = fuel.GetComponentsInChildren<Renderer>(true);
+            var pickup = fuel.AddComponent<MeteoPartPickup>();
+            pickup.part = MeteoPart.Fuel;
+            pickup.label = "канистра с соляркой";
+            pickup.highlight = fuelHighlight;
+
+            var hud = GameObject.Find("Player")?.GetComponent<WoodHud>();
+            if (hud != null)
+                hud.generator = generator;
         }
 
         private static void EnsureForest()

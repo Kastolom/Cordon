@@ -22,6 +22,7 @@ namespace Cordon.Player
         public SurvivalSystem survival;
         public ThermoregulationSystem thermo;
         public MeteoParts meteo;
+        public GeneratorController generator;
         public ToolWear toolWear;
         public bool visible = true;
 
@@ -112,10 +113,13 @@ namespace Cordon.Player
 
             if (meteo != null)
             {
-                string found = meteo.DescribeCollected();
-                if (found.Length > 0)
-                    survivalLine += " · метео: " + found;
+                int found = meteo.CountFound;
+                if (found > 0)
+                    survivalLine += " · метео " + found + "/4";
             }
+
+            if (generator != null)
+                survivalLine += " · ген: " + (generator.IsRunning ? "раб." : "стоит");
 
             string rackLine = rack == null
                 ? "дровница: ?"

@@ -96,6 +96,12 @@ namespace Cordon.Core
 
         public static AudioClip WolfBite => Get("wolf_bite", BuildWolfBite);
 
+        public static AudioClip GeneratorStart => Get("generator_start", BuildGeneratorStart);
+
+        public static AudioClip GeneratorHum => Get("generator_hum", BuildGeneratorHum);
+
+        public static AudioClip GeneratorStop => Get("generator_stop", BuildGeneratorStop);
+
         // ------------------------------------------------------------- helpers
 
         private static AudioClip Get(string key, Func<AudioClip> factory)
@@ -775,6 +781,87 @@ namespace Cordon.Core
             }
 
             return Make("WolfBite", data);
+        }
+
+        private static AudioClip BuildGeneratorStart()
+        {
+            const float seconds = 1.1f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(2901);
+
+            // Three starter cranks and the catch when the diesel fires.
+            for (int crank = 0; crank < 3; crank++)
+            {
+                int start = (int)(crank * seconds * Rate * 0.24f);
+                int length = Rate / 7;
+                for (int j = 0; j < length && start + j < count; j++)
+                {
+                    float norm = (float)j / length;
+                    float t = (float)j / Rate;
+                    float white = (float)(rng.NextDouble() * 2f - 1f);
+                    float thud = Mathf.Sin(2f * Mathf.PI * (75f + crank * 8f) * t) *
+                                 Mathf.Exp(-norm * 7f);
+                    float rasp = white * Mathf.Exp(-norm * 18f) * 0.5f;
+                    data[start + j] += (thud * 0.6f + rasp) * 0.7f;
+                }
+            }
+
+            int fire = (int)(seconds * Rate * 0.78f);
+            for (int j = 0; fire + j < count; j++)
+            {
+                float norm = (float)j / (count - fire);
+                float t = (float)j / Rate;
+                float rpm = Mathf.Lerp(12f, 55f, Mathf.Clamp01(norm * 1.5f));
+                float ping = Mathf.Sin(2f * Mathf.PI * rpm * t) * Mathf.Exp(-norm * 1.5f);
+                float white = (float)(rng.NextDouble() * 2f - 1f) * Mathf.Exp(-norm * 5f) * 0.15f;
+                data[fire + j] += ping * 0.35f + white;
+            }
+
+            return Make("GeneratorStart", data);
+        }
+
+        private static AudioClip BuildGeneratorHum()
+        {
+            const float seconds = 2f;
+            const int fade = Rate / 3;
+            int count = Mathf.CeilToInt(seconds * Rate) + fade;
+            var data = new float[count];
+            var rng = new System.Random(3001);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float thump = Mathf.Sin(2f * Mathf.PI * 54f * t) * 0.40f +
+                              Mathf.Sin(2f * Mathf.PI * 108f * t) * 0.20f +
+                              Mathf.Sin(2f * Mathf.PI * 162f * t) * 0.10f;
+                float rattle = ((float)rng.NextDouble() * 2f - 1f) * 0.035f;
+                float slow = 1f + 0.06f * Mathf.Sin(2f * Mathf.PI * 0.7f * t);
+                data[i] = (thump + rattle) * slow * 0.9f;
+            }
+
+            return Make("GeneratorHum", Loopify(data, fade));
+        }
+
+        private static AudioClip BuildGeneratorStop()
+        {
+            const float seconds = 0.9f;
+            int count = Mathf.CeilToInt(seconds * Rate);
+            var data = new float[count];
+            var rng = new System.Random(3101);
+
+            for (int i = 0; i < count; i++)
+            {
+                float t = (float)i / Rate;
+                float norm = t / seconds;
+                float hz = Mathf.Lerp(58f, 18f, norm);
+                float body = Mathf.Sin(2f * Mathf.PI * hz * t) * Mathf.Exp(-norm * 2.8f);
+                float clank = (float)(rng.NextDouble() * 2f - 1f) *
+                              Mathf.Exp(-norm * 12f) * 0.25f;
+                data[i] = (body * 0.55f + clank) * 0.8f;
+            }
+
+            return Make("GeneratorStop", data);
         }
     }
 }
