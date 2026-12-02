@@ -118,6 +118,15 @@ namespace Cordon.WorldObjects
             catchAt = armed ? Time.time + Mathf.Max(1f, secondsLeft) : -1f;
         }
 
+        /// <summary>Called by a live hare that runs into an armed snare.</summary>
+        public void CatchHare()
+        {
+            if (caught != null)
+                return;
+
+            SpawnCatch(silent: false);
+        }
+
         private void SpawnCatch(bool silent)
         {
             armed = false;
