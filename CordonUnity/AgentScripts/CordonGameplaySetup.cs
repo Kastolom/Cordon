@@ -52,6 +52,7 @@ namespace CordonTools
             EnsureFood();
             EnsureHunting();
             EnsureExpedition();
+            EnsureJournalAndMap();
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
@@ -884,7 +885,7 @@ namespace CordonTools
             DestroyAll("SM_RadioBattery_01");
             var spots = new[]
             {
-                new Vector3(-1.42f, 0.76f, -0.72f),
+                new Vector3(-1.20f, 1.090f, -2.49f),
                 new Vector3(-1.62f, 0.76f, -1.02f),
             };
 
@@ -1507,6 +1508,9 @@ namespace CordonTools
             foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
                          FindObjectsInactive.Exclude))
             {
+                if (tree == null)
+                    continue;
+
                 if (!tree.name.StartsWith("SM_Spruce") &&
                     !tree.name.StartsWith("SM_DeadTree"))
                     continue;
@@ -1709,6 +1713,9 @@ namespace CordonTools
             foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
                          FindObjectsInactive.Exclude))
             {
+                if (tree == null)
+                    continue;
+
                 if (!tree.name.StartsWith("SM_Spruce") &&
                     !tree.name.StartsWith("SM_DeadTree"))
                     continue;
@@ -2310,13 +2317,13 @@ namespace CordonTools
             DestroyAll("SM_CanOfStew_01");
             DestroyIfExists("SM_GrainBag_01");
 
-            // Three cans on the table, one on top of the gun safe.
+            // Two cans on the table, one on the gun safe, one on the station table.
             var cans = new[]
             {
-                new Vector3(-1.62f, 0.760f, -1.12f),
-                new Vector3(-0.62f, 0.760f, -1.16f),
-                new Vector3(-1.60f, 0.760f, -0.60f),
+                new Vector3(-1.70f, 0.760f, -1.20f),
                 new Vector3(1.95f, 1.350f, 0.75f),
+                new Vector3(1.98f, 1.350f, 1.00f),
+                new Vector3(0.02f, 0.800f, -33.95f),
             };
 
             var rng = new System.Random(17);
@@ -2422,6 +2429,75 @@ namespace CordonTools
                 new Vector3(1.72f, 0.090f, -15.98f),
                 Quaternion.Euler(0f, 10f, 0f));
             AddPartPickup(plug, parts, MeteoPart.GlowPlug, "свеча накаливания");
+        }
+
+        private static void EnsureJournalAndMap()
+        {
+            DestroyIfExists("SM_Journal_01");
+            DestroyIfExists("SM_MapClipboard_01");
+
+            var player = GameObject.Find("Player");
+            if (player != null && player.GetComponent<MapHud>() == null)
+                player.AddComponent<MapHud>();
+
+            // The journal lies beside the note on the cabin table.
+            var journal = InstantiateModel(
+                "SM_Journal_01.fbx", "SM_Journal_01",
+                new Vector3(-0.63f, 0.761f, -1.05f),
+                Quaternion.Euler(0f, -18f, 0f));
+            AddReadableCollider(journal, new Vector3(0.24f, 0.10f, 0.29f));
+
+            var journalHighlight = journal.AddComponent<Highlightable>();
+            journalHighlight.renderers = journal.GetComponentsInChildren<Renderer>(true);
+            var journalReadable = journal.AddComponent<ReadableInteraction>();
+            journalReadable.title = "Журнал лесных обходов";
+            journalReadable.body =
+                "Квартал 7, ноябрь.\n\n" +
+                "Снег за ночь — по колено. До квартального столба дошёл, дальше не пробился.\n\n" +
+                "Метеопост на юге, за просекой: аппаратная, мачта, дизель. Солярка — в канистре " +
+                "у сарая, предохранители — в аппаратной. Без ремня и свечи дизель не крутить.\n\n" +
+                "На севере, за буреломом, — вышка. Дорога заметена, одному не пройти; отложил " +
+                "до весны.\n\n" +
+                "У ручья в квартале 16 — землянка. Печь там цела, крупа в жестяной банке. " +
+                "Дверь подперта изнутри, не ломай.\n\n" +
+                "И главное: за гребнем волк. Ночью не ходи, костёр без ружья не разжигай.";
+            journalReadable.highlight = journalHighlight;
+            journalReadable.showOverlay = true;
+
+            // The survey map on the clipboard: hold E to unfold it.
+            var map = InstantiateModel(
+                "SM_MapClipboard_01.fbx", "SM_MapClipboard_01",
+                new Vector3(-1.62f, 0.761f, -0.68f),
+                Quaternion.Euler(0f, 8f, 0f));
+            AddReadableCollider(map, new Vector3(0.36f, 0.10f, 0.30f));
+
+            var mapHighlight = map.AddComponent<Highlightable>();
+            mapHighlight.renderers = map.GetComponentsInChildren<Renderer>(true);
+            var board = map.AddComponent<MapBoard>();
+            board.highlight = mapHighlight;
+
+            var needle = map.transform.Find("Clipboard_Compass/Clipboard_CompassNeedle");
+            if (needle != null && needle.GetComponent<CompassNeedle>() == null)
+                needle.gameObject.AddComponent<CompassNeedle>();
+        }
+
+        /// <summary>
+        /// Collider for a prop lying on the table: the table's own box would
+        /// swallow it, so the interaction box is lifted above the tabletop.
+        /// </summary>
+        private static void AddReadableCollider(GameObject go, Vector3 size)
+        {
+            var bounds = GetBounds(go);
+            bounds.Expand(new Vector3(0.03f, 0.03f, 0.03f));
+            AddBoundsCollider(go, bounds);
+
+            var box = go.transform.Find("Bounds")?.GetComponent<BoxCollider>();
+            if (box == null)
+                return;
+
+            box.size = size;
+            box.transform.position = new Vector3(
+                go.transform.position.x, 0.80f, go.transform.position.z);
         }
 
         private static void AddPartPickup(
