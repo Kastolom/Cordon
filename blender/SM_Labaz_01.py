@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # SM_Labaz_01 - raised storage hut on four stilts with a lean-to roof and ladder.
-# 3.0 x 2.4 x 2.6 m, origin at the centre of the base. Door and ladder are children.
+# 3.40 x 3.85 x 4.14 m overall, origin at the centre of the base. Door and ladder are children.
+# The cabin is 2.2 m deep and 2.15 m high with a 1.05 m doorway, so the player can walk inside.
 import bpy, math, os, sys
 
 try:
@@ -111,12 +112,12 @@ def parent_to(child, parent, pivot):
 parts = []
 
 # Deck, joists and four stilts with diagonal braces.
-parts.append(box("deck", (0.0, 0.0, 1.61), (3.00, 2.40, 0.12), M_DECK, 0.02))
-parts.append(box("deck_rim_f", (0.0, -1.16, 1.56), (3.02, 0.08, 0.14), M_OLD, 0.01))
-parts.append(box("deck_rim_b", (0.0, 1.16, 1.56), (3.02, 0.08, 0.14), M_OLD, 0.01))
+parts.append(box("deck", (0.0, 0.60, 1.61), (3.20, 3.60, 0.12), M_DECK, 0.02))
+parts.append(box("deck_rim_f", (0.0, -1.16, 1.56), (3.22, 0.08, 0.14), M_OLD, 0.01))
+parts.append(box("deck_rim_b", (0.0, 2.36, 1.56), (3.22, 0.08, 0.14), M_OLD, 0.01))
 for sx in (-1.0, 1.0):
-    for sy in (-1.0, 1.0):
-        x, y = sx * 1.25, sy * 0.92
+    for sy, y in ((-1.0, -0.92), (1.0, 2.16)):
+        x = sx * 1.30
         parts.append(cyl("stilt_%.1f_%.1f" % (sx, sy), (x, y, 0.78),
                          0.09, 1.56, M_OLD, 12))
         parts.append(box("foot_%.1f_%.1f" % (sx, sy), (x, y, 0.05),
@@ -125,32 +126,32 @@ for sx in (-1.0, 1.0):
                          (0.075, 0.075, 1.30), M_OLD, 0.01,
                          (math.radians(28.0 * sy), 0.0, 0.0)))
 
-# Cabin shell: weathered plank walls with a door opening in the front.
-parts.append(box("wall_front_l", (-0.90, -0.10, 2.595), (0.90, 0.10, 1.85), M_OLD, 0.01))
-parts.append(box("wall_front_r", (0.875, -0.10, 2.595), (0.95, 0.10, 1.85), M_OLD, 0.01))
-parts.append(box("wall_front_top", (0.0, -0.10, 3.51), (2.70, 0.10, 0.02), M_OLD, 0.01))
-parts.append(box("wall_back", (0.0, 1.20, 2.595), (2.70, 0.10, 1.85), M_OLD, 0.01))
-for sx in (-1.35, 1.35):
-    parts.append(box("wall_side_%.1f" % sx, (sx, 0.55, 2.595),
-                     (0.10, 1.40, 1.85), M_OLD, 0.01))
-parts.append(box("cabin_floor", (0.0, 0.55, 1.68), (2.64, 1.28, 0.04), M_DECK, 0.01))
+# Cabin shell: weathered plank walls with a wide door opening in the front.
+parts.append(box("wall_front_l", (-0.9625, -0.10, 2.745), (0.875, 0.10, 2.15), M_OLD, 0.01))
+parts.append(box("wall_front_r", (0.9625, -0.10, 2.745), (0.875, 0.10, 2.15), M_OLD, 0.01))
+parts.append(box("wall_front_top", (0.0, -0.10, 3.81), (2.80, 0.10, 0.02), M_OLD, 0.01))
+parts.append(box("wall_back", (0.0, 2.10, 2.745), (2.80, 0.10, 2.15), M_OLD, 0.01))
+for sx in (-1.40, 1.40):
+    parts.append(box("wall_side_%.2f" % sx, (sx, 1.00, 2.745),
+                     (0.10, 2.20, 2.15), M_OLD, 0.01))
+parts.append(box("cabin_floor", (0.0, 1.00, 1.68), (2.74, 2.10, 0.04), M_DECK, 0.01))
 
 # Lean-to roof with an overhang and snow.
-parts.append(box("roof", (0.0, 0.50, 3.62), (3.24, 1.90, 0.08), M_DECK, 0.02,
+parts.append(box("roof", (0.0, 1.00, 3.92), (3.40, 3.00, 0.08), M_DECK, 0.02,
                  (math.radians(-4.0), 0.0, 0.0)))
-parts.append(box("roof_snow", (0.0, 0.50, 3.68), (3.20, 1.86, 0.05), M_SNOW, 0.02,
+parts.append(box("roof_snow", (0.0, 1.00, 3.98), (3.36, 2.96, 0.05), M_SNOW, 0.02,
                  (math.radians(-4.0), 0.0, 0.0)))
 for sx in (-1.0, 1.0):
-    parts.append(box("roof_beam_%.1f" % sx, (sx * 1.25, 0.50, 3.60),
-                     (0.08, 1.82, 0.10), M_OLD, 0.01))
+    parts.append(box("roof_beam_%.1f" % sx, (sx * 1.30, 1.00, 3.90),
+                     (0.08, 2.90, 0.10), M_OLD, 0.01))
 
-# Deck railing with a gap at the ladder.
-parts.append(box("rail_l", (-0.95, -1.20, 2.12), (0.90, 0.06, 0.06), M_OLD, 0.01))
-parts.append(box("rail_r", (0.95, -1.20, 2.12), (0.90, 0.06, 0.06), M_OLD, 0.01))
-for sx in (-1.40, 1.40):
+# Deck railing with a gap at the ladder and a wide opening at the door.
+parts.append(box("rail_l", (-1.075, -1.20, 2.12), (1.05, 0.06, 0.06), M_OLD, 0.01))
+parts.append(box("rail_r", (1.075, -1.20, 2.12), (1.05, 0.06, 0.06), M_OLD, 0.01))
+for sx in (-1.60, 1.60):
     parts.append(box("rail_side_%.1f" % sx, (sx, -0.60, 2.12),
                      (0.06, 1.10, 0.06), M_OLD, 0.01))
-for x in (-1.40, -0.95, 0.95, 1.40):
+for x in (-1.60, -1.075, 1.075, 1.60):
     parts.append(box("rail_post_%.2f" % x, (x, -1.20, 1.96),
                      (0.06, 0.06, 0.34), M_OLD, 0.01))
 
@@ -158,21 +159,21 @@ root = join(parts, ASSET)
 
 # ---------------------------------------------------------------- the door
 door_parts = []
-door_parts.append(box("door_panel", (0.0, -0.055, 2.60),
-                      (0.84, 0.05, 1.78), M_DECK, 0.01))
-for i, x in enumerate((-0.27, 0.0, 0.27)):
-    door_parts.append(box("door_plank_%d" % i, (x, -0.085, 2.60),
-                          (0.25, 0.02, 1.70), M_OLD, 0.005))
-door_parts.append(box("door_brace", (0.0, -0.10, 2.60),
-                      (0.045, 0.02, 1.60), M_OLD, 0.004,
+door_parts.append(box("door_panel", (0.0, -0.055, 2.73),
+                      (1.00, 0.05, 2.05), M_DECK, 0.01))
+for i, x in enumerate((-0.31, 0.0, 0.31)):
+    door_parts.append(box("door_plank_%d" % i, (x, -0.085, 2.73),
+                          (0.29, 0.02, 1.97), M_OLD, 0.005))
+door_parts.append(box("door_brace", (0.0, -0.10, 2.73),
+                      (0.045, 0.02, 1.85), M_OLD, 0.004,
                       (0.0, math.radians(32.0), 0.0)))
-for z in (2.05, 3.15):
-    door_parts.append(box("door_hinge_%.2f" % z, (-0.42, -0.06, z),
+for z in (2.05, 3.45):
+    door_parts.append(box("door_hinge_%.2f" % z, (-0.50, -0.06, z),
                           (0.08, 0.06, 0.05), M_OLD, 0.004))
-door_parts.append(box("door_handle", (0.34, -0.11, 2.55),
+door_parts.append(box("door_handle", (0.42, -0.11, 2.65),
                       (0.05, 0.04, 0.10), M_OLD, 0.004))
 door = join(door_parts, "Labaz_Door")
-parent_to(door, root, (-0.45, -0.05, 1.70))
+parent_to(door, root, (-0.50, -0.05, 1.70))
 
 # ---------------------------------------------------------------- the ladder
 ladder_parts = []
