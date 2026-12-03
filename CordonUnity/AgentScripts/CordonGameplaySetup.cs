@@ -58,6 +58,7 @@ namespace CordonTools
                 EnsureRadioBatteries(radio);
             EnsureDugout(radio);
             EnsureLoggingCamp();
+            EnsureLabaz();
             var lamp = EnsureLamp();
             EnsureCanister(lamp);
             EnsureWoodGameplay(stove, lamp);
@@ -2462,6 +2463,8 @@ namespace CordonTools
                 "до весны.\n\n" +
                 "У ручья в квартале 16 — землянка. Печь там цела, крупа в жестяной банке. " +
                 "Дверь подперта изнутри, не ломай.\n\n" +
+                "В квартале 14 — лабаз на сваях. Крупа и патроны внутри; лестница снимается. " +
+                "Дверцу не ломай.\n\n" +
                 "На делянке за метеопостом — брошенный трактор. У штабеля я оставил солярку, " +
                 "патроны и записку. Ночью туда не суйся: волк рядом.\n\n" +
                 "И главное: за гребнем волк. Ночью не ходи, костёр без ружья не разжигай.";
@@ -2863,6 +2866,147 @@ namespace CordonTools
                 new Vector3(7.6f, 0.004f, -31.2f),
                 new Vector3(14.8f, 0.004f, -26.9f),
                 1.25f, packedSnow);
+        }
+
+        private static void EnsureLabaz()
+        {
+            DestroyIfExists("SM_Labaz_01");
+            DestroyIfExists("LabazPath");
+            DestroyIfExists("LabazLadderUp");
+            DestroyIfExists("LabazLadderDown");
+            DestroyIfExists("LabazLadderTop");
+            DestroyIfExists("LabazLadderBottom");
+            DestroyIfExists("LabazNote");
+            DestroyIfExists("LabazGrain");
+            DestroyIfExists("LabazAmmo");
+            DestroyIfExists("LabazCan");
+
+            var site = new Vector3(10f, 0f, -12f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (tree == null)
+                    continue;
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - site;
+                delta.y = 0f;
+                if (delta.magnitude <= 5.5f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            var labaz = InstantiateModel(
+                "SM_Labaz_01.fbx", "SM_Labaz_01", site,
+                Quaternion.Euler(0f, 45f, 0f));
+
+            var shellFilter = labaz.GetComponent<MeshFilter>();
+            if (shellFilter != null && shellFilter.sharedMesh != null)
+            {
+                var shell = shellFilter.gameObject.AddComponent<MeshCollider>();
+                shell.sharedMesh = shellFilter.sharedMesh;
+            }
+
+            var doorGo = labaz.transform.Find("Labaz_Door");
+            if (doorGo != null)
+            {
+                AddBoundsCollider(doorGo.gameObject);
+                var door = doorGo.gameObject.AddComponent<CabinDoor>();
+                door.openAngle = -95f;
+                door.label = "Дверь лабаза";
+            }
+
+            Highlightable ladderHighlight = null;
+            var ladderGo = labaz.transform.Find("Labaz_Ladder");
+            if (ladderGo != null)
+            {
+                ladderHighlight = ladderGo.gameObject.AddComponent<Highlightable>();
+                ladderHighlight.renderers = ladderGo.GetComponentsInChildren<Renderer>(true);
+            }
+
+            var top = new GameObject("LabazLadderTop");
+            top.transform.position = new Vector3(9.55f, 1.70f, -12.45f);
+
+            var bottom = new GameObject("LabazLadderBottom");
+            bottom.transform.position = new Vector3(9.0f, 0.05f, -13.0f);
+
+            var up = new GameObject("LabazLadderUp");
+            up.transform.position = new Vector3(9.05f, 0.95f, -12.95f);
+            var upBox = up.AddComponent<BoxCollider>();
+            upBox.size = new Vector3(0.70f, 1.80f, 0.50f);
+            var upLadder = up.AddComponent<Ladder>();
+            upLadder.destination = top.transform;
+            upLadder.yaw = 45f;
+            upLadder.label = "Подняться";
+            upLadder.highlight = ladderHighlight;
+
+            var down = new GameObject("LabazLadderDown");
+            down.transform.position = new Vector3(9.20f, 1.90f, -12.80f);
+            var downBox = down.AddComponent<BoxCollider>();
+            downBox.size = new Vector3(0.60f, 0.40f, 0.50f);
+            var downLadder = down.AddComponent<Ladder>();
+            downLadder.destination = bottom.transform;
+            downLadder.yaw = 45f;
+            downLadder.label = "Спуститься";
+            downLadder.highlight = ladderHighlight;
+
+            var grain = InstantiateModel(
+                "SM_GrainBag_01.fbx", "LabazGrain",
+                new Vector3(10.35f, 1.68f, -11.62f),
+                Quaternion.Euler(0f, 20f, 0f));
+            AddBoundsCollider(grain);
+            var grainHighlight = grain.AddComponent<Highlightable>();
+            grainHighlight.renderers = grain.GetComponentsInChildren<Renderer>(true);
+            var grainBag = grain.AddComponent<GrainBag>();
+            grainBag.portions = 4;
+            grainBag.highlight = grainHighlight;
+
+            var ammo = InstantiateModel(
+                "SM_AmmoBox_01.fbx", "LabazAmmo",
+                new Vector3(10.55f, 1.68f, -11.78f),
+                Quaternion.Euler(0f, -15f, 0f));
+            AddBoundsCollider(ammo);
+            var ammoHighlight = ammo.AddComponent<Highlightable>();
+            ammoHighlight.renderers = ammo.GetComponentsInChildren<Renderer>(true);
+            var ammoBox = ammo.AddComponent<AmmoBox>();
+            ammoBox.shells = 3;
+            ammoBox.highlight = ammoHighlight;
+
+            var can = InstantiateModel(
+                "SM_CanOfStew_01.fbx", "LabazCan",
+                new Vector3(10.20f, 1.68f, -11.48f),
+                Quaternion.Euler(0f, 30f, 0f));
+            AddBoundsCollider(can);
+            var canHighlight = can.AddComponent<Highlightable>();
+            canHighlight.renderers = can.GetComponentsInChildren<Renderer>(true);
+            var food = can.AddComponent<FoodItem>();
+            food.highlight = canHighlight;
+            food.label = "Банка тушёнки";
+
+            var note = InstantiateModel(
+                "SM_Note_01.fbx", "LabazNote",
+                new Vector3(9.75f, 1.68f, -12.25f),
+                Quaternion.Euler(0f, 55f, 0f));
+            AddReadableCollider(note, new Vector3(0.22f, 0.10f, 0.28f), 1.80f);
+
+            var noteHighlight = note.AddComponent<Highlightable>();
+            noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
+            var readable = note.AddComponent<ReadableInteraction>();
+            readable.title = "Записка на лабазе";
+            readable.body =
+                "Лабаз цел. Крупа и патроны внутри, лестницу не уноси — зимой пригодится.\n\n" +
+                "Волк ходит у делянки. Дверцу не ломай: подпираю изнутри.";
+            readable.highlight = noteHighlight;
+            readable.showOverlay = true;
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            BuildPackedPath(
+                "LabazPath",
+                new Vector3(2.0f, 0.004f, -15.9f),
+                new Vector3(8.8f, 0.004f, -13.3f),
+                1.0f, packedSnow);
         }
 
         private static void AddPartPickup(
