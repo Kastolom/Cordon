@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SM_FireTower_01 - 22 m fire lookout tower with five switchback flights and a cabin.
-# 5.0 x 5.0 x 22.0 m, origin at the centre of the base, nose towards -Y.
-# Children: Tower_CabinDoor (hinged cabin door), Tower_Stairs (visual flights).
+# 7.00 x 7.00 x 22.16 m with the external stairs, origin at the centre of the base.
+# Children: Tower_CabinDoor (hinged cabin door), Tower_Stairs (flights and landings).
 import bpy, math, os, sys
 from mathutils import Vector
 
@@ -169,26 +169,26 @@ for level in range(2, 20, 2):
 
 # ------------------------------------------------------------ stairs
 flights = [
-    (Vector((-2.0, -2.2, 0.0)), Vector((2.0, -2.2, 3.8))),
-    (Vector((2.2, -2.0, 3.8)), Vector((2.2, 2.0, 7.6))),
-    (Vector((2.0, 2.2, 7.6)), Vector((-2.0, 2.2, 11.4))),
-    (Vector((-2.2, 2.0, 11.4)), Vector((-2.2, -2.0, 15.2))),
-    (Vector((-2.0, -2.2, 15.2)), Vector((2.0, -2.2, 19.0))),
+    (Vector((-2.0, -2.8, 0.0)), Vector((2.0, -2.8, 3.8))),
+    (Vector((2.8, -2.0, 3.8)), Vector((2.8, 2.0, 7.6))),
+    (Vector((2.0, 2.8, 7.6)), Vector((-2.0, 2.8, 11.4))),
+    (Vector((-2.8, 2.0, 11.4)), Vector((-2.8, -2.0, 15.2))),
+    (Vector((-2.0, -2.8, 15.2)), Vector((2.0, -2.8, 19.0))),
 ]
 
 stairs_parts = []
 for f, (p0, p1) in enumerate(flights):
     d = p1 - p0
     yaw = math.atan2(d.x, d.y)
-    steps = 19
+    steps = 24
     for i in range(steps):
         t = (i + 0.5) / steps
         c = p0.lerp(p1, t)
         stairs_parts.append(box(
-            "step_%d_%d" % (f, i), (c.x, c.y, c.z + 0.10),
-            (0.80, 0.26, 0.20), M_WOOD, 0.008, (0.0, 0.0, yaw)))
+            "step_%d_%d" % (f, i), (c.x, c.y, c.z),
+            (0.95, 0.26, 0.16), M_WOOD, 0.008, (0.0, 0.0, yaw)))
     # Stringers under the flight.
-    for side in (-0.42, 0.42):
+    for side in (-0.48, 0.48):
         off = Vector((math.cos(yaw) * side, -math.sin(yaw) * side, 0.0))
         stairs_parts.append(beam("string_%d_%.1f" % (f, side),
                                  p0 + off + Vector((0, 0, -0.08)),
@@ -197,24 +197,24 @@ for f, (p0, p1) in enumerate(flights):
     for i in range(0, steps + 1, 4):
         t = i / steps
         c = p0.lerp(p1, t)
-        off = Vector((math.cos(yaw) * 0.44, -math.sin(yaw) * 0.44, 0.0))
+        off = Vector((math.cos(yaw) * 0.50, -math.sin(yaw) * 0.50, 0.0))
         stairs_parts.append(box("post_%d_%d" % (f, i),
                                 (c.x + off.x, c.y + off.y, c.z + 0.55),
                                 (0.05, 0.05, 1.00), M_STEEL, 0.005))
-    off = Vector((math.cos(yaw) * 0.44, -math.sin(yaw) * 0.44, 0.0))
+    off = Vector((math.cos(yaw) * 0.50, -math.sin(yaw) * 0.50, 0.0))
     stairs_parts.append(beam("hand_%d" % f,
                              p0 + off + Vector((0, 0, 1.05)),
                              p1 + off + Vector((0, 0, 1.05)), 0.06, M_STEEL))
     # Corner landing at the top of the flight.
     stairs_parts.append(box("landing_%d" % f,
                             (p1.x, p1.y, p1.z - 0.05),
-                            (0.95, 0.95, 0.10), M_WOOD, 0.01))
+                            (1.40, 1.40, 0.10), M_WOOD, 0.01))
 
 stairs = join(stairs_parts, "Tower_Stairs")
 
 # ------------------------------------------------------------ top deck and cabin
-parts.append(box("deck", (0.0, 0.0, 18.96), (4.20, 4.20, 0.10), M_WOOD, 0.02))
-parts.append(box("deck_rim", (0.0, -2.10, 18.90), (4.24, 0.08, 0.14), M_STEEL, 0.01))
+parts.append(box("deck", (0.0, 0.0, 18.96), (4.80, 4.80, 0.10), M_WOOD, 0.02))
+parts.append(box("deck_rim", (0.0, -2.40, 18.90), (4.84, 0.08, 0.14), M_STEEL, 0.01))
 for sx in (-1.0, 1.0):
     for sy in (-1.0, 1.0):
         parts.append(beam("deck_brace_%.1f_%.1f" % (sx, sy),
@@ -246,16 +246,17 @@ for sx in (-1.0, 1.0):
                           (0.0, 0.0, 22.0), 0.12, M_ROOF))
 parts.append(box("roof_ridge", (0.0, 0.0, 21.98), (0.30, 0.30, 0.10), M_ROOF, 0.02))
 
-# Balcony rail.
-for sx in (-1.0, 1.0):
-    parts.append(box("bal_rail_%.1f" % sx, (sx * 2.10, 0.0, 19.55),
-                     (0.06, 4.20, 0.06), M_STEEL))
-    parts.append(box("bal_rail_s_%.1f" % sx, (0.0, sx * 2.10, 19.55),
-                     (4.20, 0.06, 0.06), M_STEEL))
+# Balcony rail with an opening at the stair entry (front-right corner).
+parts.append(box("bal_rail_l", (-2.40, 0.0, 19.55), (0.06, 4.80, 0.06), M_STEEL))
+parts.append(box("bal_rail_r", (2.40, 0.60, 19.55), (0.06, 3.60, 0.06), M_STEEL))
+parts.append(box("bal_rail_b", (0.0, 2.40, 19.55), (4.80, 0.06, 0.06), M_STEEL))
+parts.append(box("bal_rail_f", (-1.00, -2.40, 19.55), (2.80, 0.06, 0.06), M_STEEL))
 for sx in (-1.0, 1.0):
     for sy in (-1.0, 1.0):
+        if sx > 0.0 and sy < 0.0:
+            continue
         parts.append(box("bal_post_%.1f_%.1f" % (sx, sy),
-                         (sx * 2.06, sy * 2.06, 19.32),
+                         (sx * 2.36, sy * 2.36, 19.32),
                          (0.07, 0.07, 0.60), M_STEEL))
 
 root = join(parts, ASSET)
