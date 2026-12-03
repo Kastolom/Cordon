@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SM_Dugout_01 - earth-sheltered winter dugout with a timber front.
-# 4.0 x 5.2 x 2.3 m (without the stovepipe). Origin at the floor centre.
-# The door is a child mesh with its pivot on the left hinge.
+# Overall 5.70 x 6.15 x 3.44 m with drifts and pipe; room 3.6 x 4.8 m.
+# Origin at the floor centre. The doorway is 1.0 x 2.02 m.
 import bpy, math, os, sys
 
 try:
@@ -125,29 +125,29 @@ parts = []
 
 # Floor and the room's timber lining.
 parts.append(box("floor", (0.0, 0.05, 0.02), (3.60, 4.80, 0.04), M_AGED, 0.004))
-parts.append(box("wall_l", (-1.79, 0.05, 1.02), (0.10, 4.85, 2.00), M_WOOD, 0.004))
-parts.append(box("wall_r", (1.79, 0.05, 1.02), (0.10, 4.85, 2.00), M_WOOD, 0.004))
-parts.append(box("wall_back", (0.0, 2.40, 1.02), (3.60, 0.10, 2.00), M_WOOD, 0.004))
-parts.append(box("ceiling", (0.0, 0.05, 2.04), (3.55, 4.85, 0.08), M_AGED, 0.004))
+parts.append(box("wall_l", (-1.79, 0.05, 1.09), (0.10, 4.85, 2.14), M_WOOD, 0.004))
+parts.append(box("wall_r", (1.79, 0.05, 1.09), (0.10, 4.85, 2.14), M_WOOD, 0.004))
+parts.append(box("wall_back", (0.0, 2.40, 1.09), (3.60, 0.10, 2.14), M_WOOD, 0.004))
+parts.append(box("ceiling", (0.0, 0.05, 2.18), (3.55, 4.85, 0.08), M_AGED, 0.004))
 for i, y in enumerate((-1.70, -0.50, 0.70, 1.90)):
-    parts.append(box("beam_%d" % i, (0.0, y, 1.95), (3.55, 0.12, 0.14), M_WOOD, 0.004))
+    parts.append(box("beam_%d" % i, (0.0, y, 2.09), (3.55, 0.12, 0.14), M_WOOD, 0.004))
 
 # Earth body: sides, back and the heavy roof roll.
-parts.append(box("earth_l", (-2.08, 0.10, 1.00), (0.45, 5.00, 2.00), M_EARTH, 0.03))
-parts.append(box("earth_r", (2.08, 0.10, 1.00), (0.45, 5.00, 2.00), M_EARTH, 0.03))
-parts.append(box("earth_back", (0.0, 2.60, 1.00), (4.60, 0.45, 2.00), M_EARTH, 0.03))
+parts.append(box("earth_l", (-2.08, 0.10, 1.07), (0.45, 5.00, 2.14), M_EARTH, 0.03))
+parts.append(box("earth_r", (2.08, 0.10, 1.07), (0.45, 5.00, 2.14), M_EARTH, 0.03))
+parts.append(box("earth_back", (0.0, 2.60, 1.07), (4.60, 0.45, 2.14), M_EARTH, 0.03))
 
 roof_angle = math.degrees(math.atan2(0.42, 2.30))
 for sx, name in ((-1.0, "roof_l"), (1.0, "roof_r")):
     parts.append(box(
-        name, (sx * 1.15, 0.10, 2.21), (2.40, 5.40, 0.12), M_EARTH,
+        name, (sx * 1.15, 0.10, 2.35), (2.40, 5.40, 0.12), M_EARTH,
         0.02, (0.0, math.radians(roof_angle * sx), 0.0)))
     parts.append(box(
-        name + "_snow", (sx * 1.15, 0.10, 2.30), (2.50, 5.42, 0.05), M_SNOW,
+        name + "_snow", (sx * 1.15, 0.10, 2.44), (2.50, 5.42, 0.05), M_SNOW,
         0.015, (0.0, math.radians(roof_angle * sx), 0.0)))
-parts.append(box("ridge", (0.0, 0.10, 2.55), (0.24, 5.40, 0.08), M_WOOD, 0.02))
-parts.append(box("eave_l", (-2.30, 0.10, 2.00), (0.10, 5.40, 0.10), M_WOOD, 0.01))
-parts.append(box("eave_r", (2.30, 0.10, 2.00), (0.10, 5.40, 0.10), M_WOOD, 0.01))
+parts.append(box("ridge", (0.0, 0.10, 2.69), (0.24, 5.40, 0.08), M_WOOD, 0.02))
+parts.append(box("eave_l", (-2.30, 0.10, 2.14), (0.10, 5.40, 0.10), M_WOOD, 0.01))
+parts.append(box("eave_r", (2.30, 0.10, 2.14), (0.10, 5.40, 0.10), M_WOOD, 0.01))
 
 # Snow drifts banked against the earth sides.
 parts.append(box("drift_l", (-2.55, 0.10, 0.22), (0.60, 5.20, 0.44), M_SNOW, 0.12))
@@ -155,31 +155,31 @@ parts.append(box("drift_r", (2.55, 0.10, 0.22), (0.60, 5.20, 0.44), M_SNOW, 0.12
 parts.append(box("drift_back", (0.0, 2.80, 0.22), (4.90, 0.60, 0.44), M_SNOW, 0.12))
 
 # Timber front: wall segments around the door and window.
-parts.append(box("front_l", (-1.45, -2.44, 1.01), (1.10, 0.12, 1.98), M_WOOD, 0.004))
-parts.append(box("front_r1", (0.275, -2.44, 1.01), (0.55, 0.12, 1.98), M_WOOD, 0.004))
-parts.append(box("front_r2", (1.525, -2.44, 1.01), (0.95, 0.12, 1.98), M_WOOD, 0.004))
-parts.append(box("front_win_low", (0.80, -2.44, 0.635), (0.50, 0.12, 1.23), M_WOOD, 0.004))
-parts.append(box("front_win_high", (0.80, -2.44, 1.875), (0.50, 0.12, 0.25), M_WOOD, 0.004))
-parts.append(box("front_door_top", (-0.45, -2.44, 1.95), (0.90, 0.12, 0.10), M_WOOD, 0.004))
-parts.append(gable("front_gable", -2.44, -2.0, 2.0, 2.00, 2.46, 0.12, M_WOOD))
+parts.append(box("front_l", (-1.50, -2.44, 1.07), (1.00, 0.12, 2.12), M_WOOD, 0.004))
+parts.append(box("front_r1", (0.275, -2.44, 1.07), (0.55, 0.12, 2.12), M_WOOD, 0.004))
+parts.append(box("front_r2", (1.525, -2.44, 1.07), (0.95, 0.12, 2.12), M_WOOD, 0.004))
+parts.append(box("front_win_low", (0.80, -2.44, 0.625), (0.50, 0.12, 1.25), M_WOOD, 0.004))
+parts.append(box("front_win_high", (0.80, -2.44, 1.945), (0.50, 0.12, 0.39), M_WOOD, 0.004))
+parts.append(box("front_door_top", (-0.50, -2.44, 2.08), (1.20, 0.12, 0.10), M_WOOD, 0.004))
+parts.append(gable("front_gable", -2.44, -2.0, 2.0, 2.14, 2.60, 0.12, M_WOOD))
 parts.append(box("front_plinth", (0.0, -2.47, 0.06), (4.02, 0.18, 0.12), M_AGED, 0.01))
 
 # Vertical battens break up the flat timber front.
 for i, x in enumerate((-1.90, -1.65, -1.40, -1.15, 0.25, 1.25, 1.50, 1.75)):
-    parts.append(box("batten_%d" % i, (x, -2.515, 1.01),
-                     (0.035, 0.02, 1.90), M_AGED, 0.002))
+    parts.append(box("batten_%d" % i, (x, -2.515, 1.07),
+                     (0.035, 0.02, 2.02), M_AGED, 0.002))
 for i, x in enumerate((-1.5, -1.0, -0.5, 0.5, 1.0, 1.5)):
     h = 0.46 * (1.0 - abs(x) / 2.0)
     if h < 0.08:
         continue
-    parts.append(box("gable_batten_%d" % i, (x, -2.515, 2.0 + h * 0.5),
+    parts.append(box("gable_batten_%d" % i, (x, -2.515, 2.14 + h * 0.5),
                      (0.035, 0.02, h), M_AGED, 0.002))
 
 # Door frame, threshold and window frame.
-parts.append(box("door_post_l", (-0.95, -2.47, 0.96), (0.10, 0.16, 1.92), M_WOOD, 0.004))
-parts.append(box("door_post_r", (0.05, -2.47, 0.96), (0.10, 0.16, 1.92), M_WOOD, 0.004))
-parts.append(box("door_lintel", (-0.45, -2.47, 1.94), (1.10, 0.16, 0.10), M_WOOD, 0.004))
-parts.append(box("threshold", (-0.45, -2.56, 0.04), (1.10, 0.30, 0.08), M_AGED, 0.006))
+parts.append(box("door_post_l", (-1.05, -2.47, 1.01), (0.10, 0.16, 2.02), M_WOOD, 0.004))
+parts.append(box("door_post_r", (0.05, -2.47, 1.01), (0.10, 0.16, 2.02), M_WOOD, 0.004))
+parts.append(box("door_lintel", (-0.50, -2.47, 2.07), (1.30, 0.16, 0.10), M_WOOD, 0.004))
+parts.append(box("threshold", (-0.50, -2.56, 0.04), (1.20, 0.30, 0.08), M_AGED, 0.006))
 
 for x, z, w, h in ((0.80, 1.81, 0.56, 0.06), (0.80, 1.19, 0.56, 0.06),
                    (0.52, 1.50, 0.06, 0.56), (1.08, 1.50, 0.06, 0.56),
@@ -189,10 +189,10 @@ for x, z, w, h in ((0.80, 1.81, 0.56, 0.06), (0.80, 1.19, 0.56, 0.06),
 parts.append(box("window_glass", (0.80, -2.44, 1.50), (0.50, 0.02, 0.50), M_GLASS))
 
 # Stovepipe: flange, pipe and rain cap.
-parts.append(cyl("pipe_flange", (-1.25, 1.55, 2.35), 0.14, 0.05, M_METAL, (0, 0, 0), 12))
-parts.append(cyl("stovepipe", (-1.25, 1.55, 2.78), 0.08, 0.86, M_METAL, (0, 0, 0), 12))
-parts.append(cyl("pipe_cap", (-1.25, 1.55, 3.22), 0.13, 0.06, M_METAL, (0, 0, 0), 12))
-parts.append(cyl("pipe_stem", (-1.25, 1.55, 3.27), 0.025, 0.06, M_METAL, (0, 0, 0), 8))
+parts.append(cyl("pipe_flange", (-1.25, 1.55, 2.49), 0.14, 0.05, M_METAL, (0, 0, 0), 12))
+parts.append(cyl("stovepipe", (-1.25, 1.55, 2.92), 0.08, 0.86, M_METAL, (0, 0, 0), 12))
+parts.append(cyl("pipe_cap", (-1.25, 1.55, 3.36), 0.13, 0.06, M_METAL, (0, 0, 0), 12))
+parts.append(cyl("pipe_stem", (-1.25, 1.55, 3.41), 0.025, 0.06, M_METAL, (0, 0, 0), 8))
 
 # Snow banks beside the entrance.
 parts.append(box("bank_l", (-1.95, -2.72, 0.18), (0.75, 0.65, 0.36), M_SNOW, 0.06))
@@ -202,18 +202,18 @@ root = join(parts, ASSET)
 
 # ---------------------------------------------------------------- the door
 door_parts = []
-for i, x in enumerate((-0.735, -0.45, -0.165)):
-    door_parts.append(box("door_plank_%d" % i, (x, -2.53, 0.955),
-                          (0.27, 0.05, 1.81), M_WOOD, 0.004))
-door_parts.append(box("door_brace", (-0.45, -2.56, 0.95),
-                      (0.055, 0.04, 1.55), M_AGED, 0.003,
+for i, x in enumerate((-0.795, -0.475, -0.155)):
+    door_parts.append(box("door_plank_%d" % i, (x, -2.53, 1.02),
+                          (0.31, 0.05, 1.94), M_WOOD, 0.004))
+door_parts.append(box("door_brace", (-0.475, -2.56, 1.01),
+                      (0.055, 0.04, 1.66), M_AGED, 0.003,
                       (0.0, math.radians(26.0), 0.0)))
-for z in (0.40, 1.55):
-    door_parts.append(box("hinge_%.1f" % z, (-0.90, -2.54, z),
+for z in (0.40, 1.68):
+    door_parts.append(box("hinge_%.1f" % z, (-0.95, -2.54, z),
                           (0.13, 0.07, 0.07), M_METAL, 0.005))
-    door_parts.append(cyl("hinge_pin_%.1f" % z, (-0.90, -2.54, z),
+    door_parts.append(cyl("hinge_pin_%.1f" % z, (-0.95, -2.54, z),
                           0.018, 0.12, M_METAL, (0, 0, 0), 8))
-door_parts.append(box("handle", (-0.12, -2.585, 1.00),
+door_parts.append(box("handle", (-0.12, -2.585, 1.05),
                       (0.05, 0.04, 0.13), M_METAL, 0.005))
 door = join(door_parts, "Dugout_Door")
 
@@ -221,7 +221,7 @@ door = join(door_parts, "Dugout_Door")
 bpy.ops.object.select_all(action="DESELECT")
 door.select_set(True)
 ctx.view_layer.objects.active = door
-ctx.scene.cursor.location = (-0.90, -2.53, 0.02)
+ctx.scene.cursor.location = (-0.95, -2.53, 0.02)
 bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 
 door.parent = root
