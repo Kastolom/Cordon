@@ -10,7 +10,7 @@ namespace Cordon.Player
     public class MapHud : MonoBehaviour
     {
         private const float MinX = -10f;
-        private const float MaxX = 9f;
+        private const float MaxX = 22f;
         private const float MinZ = -38f;
         private const float MaxZ = 6f;
 
@@ -142,6 +142,7 @@ namespace Cordon.Player
                            Point(map, route[i + 1].x, route[i + 1].y));
 
             DashedLine(Point(map, 3.2f, -30f), Point(map, -1.5f, -33.5f));
+            DashedLine(Point(map, 3.2f, -30f), Point(map, 16f, -26f));
             DashedLine(Point(map, 3.2f, -30f), Point(map, 7.2f, -33f));
             DashedLine(Point(map, 0f, 2f), Point(map, 5.5f, 5f));
             DashedLine(Point(map, 1.9f, -16f), Point(map, -5.5f, -16.5f));
@@ -172,6 +173,7 @@ namespace Cordon.Player
             Post(map, 1.9f, -16f, 3.2f, "Столб");
             DrawBuilding(map, -5.5f, -16.5f, "Землянка", 0f, 12f, true);
             DrawBuilding(map, 3.2f, -30f, "Аппаратная", 0f, -16f, true);
+            DrawBuilding(map, 16f, -26f, "Делянка", 10f, 12f);
             DrawBuilding(map, -1.5f, -33.5f, "Станция", -12f, 8f);
             Post(map, 7.2f, -33f, 2f, "Мачта");
             Post(map, 5.4f, -31.8f, 2.4f, "Костёр");

@@ -57,6 +57,7 @@ namespace CordonTools
             if (radio != null)
                 EnsureRadioBatteries(radio);
             EnsureDugout(radio);
+            EnsureLoggingCamp();
             var lamp = EnsureLamp();
             EnsureCanister(lamp);
             EnsureWoodGameplay(stove, lamp);
@@ -2461,6 +2462,8 @@ namespace CordonTools
                 "до весны.\n\n" +
                 "У ручья в квартале 16 — землянка. Печь там цела, крупа в жестяной банке. " +
                 "Дверь подперта изнутри, не ломай.\n\n" +
+                "На делянке за метеопостом — брошенный трактор. У штабеля я оставил солярку, " +
+                "патроны и записку. Ночью туда не суйся: волк рядом.\n\n" +
                 "И главное: за гребнем волк. Ночью не ходи, костёр без ружья не разжигай.";
             journalReadable.highlight = journalHighlight;
             journalReadable.showOverlay = true;
@@ -2486,7 +2489,7 @@ namespace CordonTools
         /// Collider for a prop lying on the table: the table's own box would
         /// swallow it, so the interaction box is lifted above the tabletop.
         /// </summary>
-        private static void AddReadableCollider(GameObject go, Vector3 size)
+        private static void AddReadableCollider(GameObject go, Vector3 size, float height = 0.80f)
         {
             var bounds = GetBounds(go);
             bounds.Expand(new Vector3(0.03f, 0.03f, 0.03f));
@@ -2498,7 +2501,7 @@ namespace CordonTools
 
             box.size = size;
             box.transform.position = new Vector3(
-                go.transform.position.x, 0.80f, go.transform.position.z);
+                go.transform.position.x, height, go.transform.position.z);
         }
 
         private static void EnsureDugout(FieldRadio radio)
@@ -2730,6 +2733,136 @@ namespace CordonTools
                     bank.GetComponent<Renderer>().sharedMaterial = snow;
                 UnityEngine.Object.DestroyImmediate(bank.GetComponent<Collider>());
             }
+        }
+
+        private static void EnsureLoggingCamp()
+        {
+            DestroyIfExists("LoggingTractor");
+            DestroyIfExists("LoggingLogStackA");
+            DestroyIfExists("LoggingLogStackB");
+            DestroyIfExists("LoggingBarrel");
+            DestroyIfExists("LoggingNote");
+            DestroyIfExists("LoggingAmmo");
+            DestroyIfExists("LoggingCan");
+            DestroyIfExists("LoggingToolRoll");
+            DestroyIfExists("LoggingPath");
+            for (int i = 0; i < 4; i++)
+                DestroyIfExists("LoggingChunk" + i);
+
+            var site = new Vector3(16f, 0f, -26f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (tree == null)
+                    continue;
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - site;
+                delta.y = 0f;
+                if (delta.magnitude <= 10.0f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            var tractor = InstantiateModel(
+                "SM_TractorTDT55_01.fbx", "LoggingTractor",
+                new Vector3(16.0f, 0f, -26.0f),
+                Quaternion.Euler(0f, 28f, 0f));
+            foreach (var filter in tractor.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null)
+                    continue;
+                var collider = filter.gameObject.AddComponent<MeshCollider>();
+                collider.sharedMesh = filter.sharedMesh;
+            }
+
+            var stackA = InstantiateModel(
+                "SM_LogStack_01.fbx", "LoggingLogStackA",
+                new Vector3(19.8f, 0f, -25.0f),
+                Quaternion.Euler(0f, 5f, 0f));
+            AddBoundsCollider(stackA);
+
+            var stackB = InstantiateModel(
+                "SM_LogStack_01.fbx", "LoggingLogStackB",
+                new Vector3(19.5f, 0f, -28.2f),
+                Quaternion.Euler(0f, -12f, 0f));
+            AddBoundsCollider(stackB);
+
+            var barrel = InstantiateModel(
+                "SM_FuelBarrel_01.fbx", "LoggingBarrel",
+                new Vector3(12.9f, 0f, -24.2f),
+                Quaternion.Euler(0f, 15f, 0f));
+            AddBoundsCollider(barrel);
+
+            var note = InstantiateModel(
+                "SM_Note_01.fbx", "LoggingNote",
+                new Vector3(12.9f, 0.92f, -24.2f),
+                Quaternion.Euler(0f, 20f, 0f));
+            AddReadableCollider(note, new Vector3(0.24f, 0.10f, 0.28f), 1.02f);
+
+            var noteHighlight = note.AddComponent<Highlightable>();
+            noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
+            var readable = note.AddComponent<ReadableInteraction>();
+            readable.title = "Записка на делянке";
+            readable.body =
+                "Трактор стоит, но без ремня не завести. Солярку не трогай — она на генератор.\n\n" +
+                "Патроны в ящике, тушёнка рядом. Ночью тут волк; уходи засветло.";
+            readable.highlight = noteHighlight;
+            readable.showOverlay = true;
+
+            var ammo = InstantiateModel(
+                "SM_AmmoBox_01.fbx", "LoggingAmmo",
+                new Vector3(13.6f, 0.04f, -22.8f),
+                Quaternion.Euler(0f, -20f, 0f));
+            AddBoundsCollider(ammo);
+
+            var ammoHighlight = ammo.AddComponent<Highlightable>();
+            ammoHighlight.renderers = ammo.GetComponentsInChildren<Renderer>(true);
+            var ammoBox = ammo.AddComponent<AmmoBox>();
+            ammoBox.shells = 4;
+            ammoBox.highlight = ammoHighlight;
+
+            var can = InstantiateModel(
+                "SM_CanOfStew_01.fbx", "LoggingCan",
+                new Vector3(12.7f, 0.04f, -25.2f),
+                Quaternion.Euler(0f, 35f, 0f));
+            AddBoundsCollider(can);
+
+            var canHighlight = can.AddComponent<Highlightable>();
+            canHighlight.renderers = can.GetComponentsInChildren<Renderer>(true);
+            var food = can.AddComponent<FoodItem>();
+            food.highlight = canHighlight;
+            food.label = "Банка тушёнки";
+
+            var roll = InstantiateModel(
+                "SM_ToolRoll_01.fbx", "LoggingToolRoll",
+                new Vector3(20.9f, 0.04f, -26.6f),
+                Quaternion.Euler(0f, 55f, 0f));
+            AddBoundsCollider(roll);
+
+            var chunks = new[]
+            {
+                new Vector3(13.2f, 0.04f, -26.5f),
+                new Vector3(13.2f, 0.04f, -28.8f),
+                new Vector3(18.9f, 0.04f, -22.5f),
+                new Vector3(12.5f, 0.04f, -27.0f),
+            };
+            for (int i = 0; i < chunks.Length; i++)
+            {
+                var chunk = InstantiateModel(
+                    "SM_WoodChunk_01.fbx", "LoggingChunk" + i,
+                    chunks[i], Quaternion.Euler(0f, 20f + i * 40f, 0f));
+                AddBoundsCollider(chunk);
+            }
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            BuildPackedPath(
+                "LoggingPath",
+                new Vector3(7.6f, 0.004f, -31.2f),
+                new Vector3(14.8f, 0.004f, -26.9f),
+                1.25f, packedSnow);
         }
 
         private static void AddPartPickup(
