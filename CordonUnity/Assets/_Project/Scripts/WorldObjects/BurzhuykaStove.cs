@@ -16,6 +16,7 @@ namespace Cordon.WorldObjects
         public float maxFuelSeconds = 1800f;
         public float fuelSeconds;
         public float roomTemperature = -10f;
+        public string heatMessage = "В станции теплеет.";
 
         public Highlightable highlight;
 
@@ -162,7 +163,7 @@ namespace Cordon.WorldObjects
             roomTemperature = Mathf.Max(roomTemperature, 15f);
             SyncVisuals();
             Debug.Log("Буржуйка: растоплена.");
-            hud?.ShowSubtitle("Буржуйка растоплена. В станции теплеет.", 3f);
+            hud?.ShowSubtitle(heatMessage, 3f);
         }
 
         public void OnHoldComplete(InteractionSystem source)

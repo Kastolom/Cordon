@@ -144,6 +144,7 @@ namespace Cordon.Player
             DashedLine(Point(map, 3.2f, -30f), Point(map, -1.5f, -33.5f));
             DashedLine(Point(map, 3.2f, -30f), Point(map, 7.2f, -33f));
             DashedLine(Point(map, 0f, 2f), Point(map, 5.5f, 5f));
+            DashedLine(Point(map, 1.9f, -16f), Point(map, -5.5f, -16.5f));
         }
 
         private void DrawForest(Rect map)
@@ -169,6 +170,7 @@ namespace Cordon.Player
             DrawBuilding(map, 0f, 3.2f, "Двор", 10f, -12f);
 
             Post(map, 1.9f, -16f, 3.2f, "Столб");
+            DrawBuilding(map, -5.5f, -16.5f, "Землянка", 0f, 12f, true);
             DrawBuilding(map, 3.2f, -30f, "Аппаратная", 0f, -16f, true);
             DrawBuilding(map, -1.5f, -33.5f, "Станция", -12f, 8f);
             Post(map, 7.2f, -33f, 2f, "Мачта");

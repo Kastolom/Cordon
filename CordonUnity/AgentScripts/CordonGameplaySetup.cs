@@ -56,6 +56,7 @@ namespace CordonTools
             var radio = EnsureRadio();
             if (radio != null)
                 EnsureRadioBatteries(radio);
+            EnsureDugout(radio);
             var lamp = EnsureLamp();
             EnsureCanister(lamp);
             EnsureWoodGameplay(stove, lamp);
@@ -2498,6 +2499,237 @@ namespace CordonTools
             box.size = size;
             box.transform.position = new Vector3(
                 go.transform.position.x, 0.80f, go.transform.position.z);
+        }
+
+        private static void EnsureDugout(FieldRadio radio)
+        {
+            DestroyIfExists("SM_Dugout_01");
+            DestroyIfExists("DugoutPath");
+            DestroyIfExists("DugoutCreek");
+            DestroyIfExists("DugoutCreekBankA");
+            DestroyIfExists("DugoutCreekBankB");
+
+            var site = new Vector3(-5.5f, 0f, -16.5f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (tree == null)
+                    continue;
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - site;
+                delta.y = 0f;
+                if (delta.magnitude <= 6.5f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            var dugout = InstantiateModel(
+                "SM_Dugout_01.fbx", "SM_Dugout_01", site,
+                Quaternion.Euler(0f, -90f, 0f));
+
+            var shellFilter = dugout.GetComponent<MeshFilter>();
+            if (shellFilter != null && shellFilter.sharedMesh != null)
+            {
+                var shell = shellFilter.gameObject.AddComponent<MeshCollider>();
+                shell.sharedMesh = shellFilter.sharedMesh;
+            }
+
+            var doorGo = dugout.transform.Find("Dugout_Door");
+            if (doorGo != null)
+            {
+                AddBoundsCollider(doorGo.gameObject);
+                var door = doorGo.gameObject.AddComponent<CabinDoor>();
+                door.openAngle = -95f;
+                door.label = "Дверь землянки";
+            }
+
+            // Bunk along the west wall, stove under the chimney, table by the door.
+            var bunkGo = InstantiateModel(
+                "SM_Bunk_01.fbx", "DugoutBunk",
+                new Vector3(-7.30f, 0.04f, -16.50f),
+                Quaternion.Euler(0f, 90f, 0f));
+            bunkGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(bunkGo);
+
+            var bunkHighlight = bunkGo.AddComponent<Highlightable>();
+            bunkHighlight.renderers = bunkGo.GetComponentsInChildren<Renderer>(true);
+
+            var burzhuykaGo = InstantiateModel(
+                "SM_BurzhuykaStove_01.fbx", "DugoutStove",
+                new Vector3(-6.95f, 0.04f, -17.80f),
+                Quaternion.Euler(0f, -90f, 0f));
+            burzhuykaGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(burzhuykaGo);
+
+            var burzhuykaHighlight = burzhuykaGo.AddComponent<Highlightable>();
+            burzhuykaHighlight.renderers = burzhuykaGo.GetComponentsInChildren<Renderer>(true);
+            var burzhuyka = burzhuykaGo.AddComponent<BurzhuykaStove>();
+            burzhuyka.highlight = burzhuykaHighlight;
+            burzhuyka.heatMessage = "В землянке теплеет.";
+
+            var bunk = bunkGo.AddComponent<Bunk>();
+            bunk.stove = null;
+            bunk.burzhuyka = burzhuyka;
+            bunk.highlight = bunkHighlight;
+
+            var tableGo = InstantiateModel(
+                "SM_WoodenTable_01.fbx", "DugoutTable",
+                new Vector3(-4.35f, 0.04f, -15.30f),
+                Quaternion.identity);
+            tableGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(tableGo);
+
+            var lampGo = InstantiateModel(
+                "SM_KeroseneLamp_01.fbx", "DugoutLamp",
+                new Vector3(-4.55f, 0.84f, -15.45f),
+                Quaternion.identity);
+            lampGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(lampGo);
+
+            var lampLightGo = new GameObject("DugoutLampLight");
+            lampLightGo.transform.SetParent(dugout.transform, true);
+            lampLightGo.transform.position = new Vector3(-4.55f, 1.06f, -15.45f);
+            var lampLight = lampLightGo.AddComponent<Light>();
+            lampLight.type = LightType.Point;
+            lampLight.color = new Color(1f, 0.78f, 0.52f);
+            lampLight.range = 4.0f;
+            lampLight.intensity = 0.45f;
+            lampLight.shadows = LightShadows.None;
+
+            var roomLightGo = new GameObject("DugoutRoomLight");
+            roomLightGo.transform.SetParent(dugout.transform, true);
+            roomLightGo.transform.position = new Vector3(-5.20f, 1.82f, -16.50f);
+            var roomLight = roomLightGo.AddComponent<Light>();
+            roomLight.type = LightType.Point;
+            roomLight.color = new Color(1f, 0.80f, 0.58f);
+            roomLight.range = 5.0f;
+            roomLight.intensity = 0.55f;
+            roomLight.shadows = LightShadows.None;
+
+            var bunkLightGo = new GameObject("DugoutBunkLight");
+            bunkLightGo.transform.SetParent(dugout.transform, true);
+            bunkLightGo.transform.position = new Vector3(-6.60f, 1.65f, -16.50f);
+            var bunkLight = bunkLightGo.AddComponent<Light>();
+            bunkLight.type = LightType.Point;
+            bunkLight.color = new Color(1f, 0.80f, 0.58f);
+            bunkLight.range = 3.2f;
+            bunkLight.intensity = 0.25f;
+            bunkLight.shadows = LightShadows.None;
+
+            var note = InstantiateModel(
+                "SM_Note_01.fbx", "DugoutNote",
+                new Vector3(-4.15f, 0.81f, -15.55f),
+                Quaternion.Euler(0f, 8f, 0f));
+            note.transform.SetParent(dugout.transform, true);
+            AddReadableCollider(note, new Vector3(0.22f, 0.10f, 0.28f));
+
+            var noteHighlight = note.AddComponent<Highlightable>();
+            noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
+            var readable = note.AddComponent<ReadableInteraction>();
+            readable.title = "Записка в землянке";
+            readable.body =
+                "Землянка жива. Печь тянет, дрова сухие.\n\n" +
+                "Я ушёл к вышке — вернусь к утру. Если меня не будет, крупу и батарею " +
+                "забирай.\n\n" +
+                "Дверь подпирай изнутри: ночью тут ходит волк.";
+            readable.highlight = noteHighlight;
+            readable.showOverlay = true;
+
+            var canGo = InstantiateModel(
+                "SM_CanOfStew_01.fbx", "DugoutCan",
+                new Vector3(-4.60f, 0.82f, -15.05f),
+                Quaternion.Euler(0f, 20f, 0f));
+            canGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(canGo);
+
+            var canHighlight = canGo.AddComponent<Highlightable>();
+            canHighlight.renderers = canGo.GetComponentsInChildren<Renderer>(true);
+            var food = canGo.AddComponent<FoodItem>();
+            food.highlight = canHighlight;
+            food.label = "Банка тушёнки";
+
+            var batteryGo = InstantiateModel(
+                "SM_RadioBattery_01.fbx", "DugoutBattery",
+                new Vector3(-4.10f, 0.82f, -15.05f),
+                Quaternion.identity);
+            batteryGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(batteryGo);
+
+            var batteryHighlight = batteryGo.AddComponent<Highlightable>();
+            batteryHighlight.renderers = batteryGo.GetComponentsInChildren<Renderer>(true);
+            var battery = batteryGo.AddComponent<RadioBatteryPickup>();
+            battery.radio = radio;
+            battery.highlight = batteryHighlight;
+
+            var grainGo = InstantiateModel(
+                "SM_GrainBag_01.fbx", "DugoutGrain",
+                new Vector3(-4.95f, 0.04f, -17.95f),
+                Quaternion.Euler(0f, 24f, 0f));
+            grainGo.transform.SetParent(dugout.transform, true);
+            AddBoundsCollider(grainGo);
+
+            var grainHighlight = grainGo.AddComponent<Highlightable>();
+            grainHighlight.renderers = grainGo.GetComponentsInChildren<Renderer>(true);
+            var grain = grainGo.AddComponent<GrainBag>();
+            grain.portions = 5;
+            grain.highlight = grainHighlight;
+
+            // Stovepipe from the stove to the ceiling; the asset carries it above the roof.
+            var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pipe.name = "DugoutStovepipe";
+            pipe.transform.SetParent(dugout.transform, true);
+            pipe.transform.position = new Vector3(-6.95f, 1.36f, -17.80f);
+            pipe.transform.localScale = new Vector3(0.14f, 0.70f, 0.14f);
+            var pipeMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_CastIron.mat");
+            if (pipeMaterial != null)
+                pipe.GetComponent<Renderer>().sharedMaterial = pipeMaterial;
+            UnityEngine.Object.DestroyImmediate(pipe.GetComponent<Collider>());
+
+            var thermalGo = new GameObject("DugoutThermal");
+            thermalGo.transform.SetParent(dugout.transform, true);
+            thermalGo.transform.position = new Vector3(-5.30f, 1.00f, -16.50f);
+            var thermalBox = thermalGo.AddComponent<BoxCollider>();
+            thermalBox.isTrigger = true;
+            thermalBox.size = new Vector3(4.6f, 2.2f, 3.6f);
+            var thermal = thermalGo.AddComponent<ThermalZone>();
+            thermal.burzhuyka = burzhuyka;
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            BuildPackedPath(
+                "DugoutPath",
+                new Vector3(1.90f, 0.004f, -16.10f),
+                new Vector3(-2.90f, 0.004f, -16.95f),
+                1.0f, packedSnow);
+
+            // Frozen creek just south of the hut, with snow banks.
+            var ice = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_Ice.mat");
+            var creek = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            creek.name = "DugoutCreek";
+            creek.transform.position = new Vector3(-5.80f, 0.006f, -19.90f);
+            creek.transform.localScale = new Vector3(6.6f, 0.012f, 0.9f);
+            creek.transform.rotation = Quaternion.Euler(0f, 4f, 0f);
+            if (ice != null)
+                creek.GetComponent<Renderer>().sharedMaterial = ice;
+            UnityEngine.Object.DestroyImmediate(creek.GetComponent<Collider>());
+
+            for (int i = 0; i < 2; i++)
+            {
+                var bank = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bank.name = i == 0 ? "DugoutCreekBankA" : "DugoutCreekBankB";
+                bank.transform.position = new Vector3(
+                    -5.80f, 0.06f, i == 0 ? -19.45f : -20.35f);
+                bank.transform.localScale = new Vector3(6.8f, 0.14f, 0.30f);
+                var snow = AssetDatabase.LoadAssetAtPath<Material>(
+                    "Assets/_Project/Art/Materials/Mat_Snow.mat");
+                if (snow != null)
+                    bank.GetComponent<Renderer>().sharedMaterial = snow;
+                UnityEngine.Object.DestroyImmediate(bank.GetComponent<Collider>());
+            }
         }
 
         private static void AddPartPickup(

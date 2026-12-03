@@ -233,7 +233,7 @@ namespace Cordon.Core
                     data.transmitter.signalSent = transmitter.signalSent;
                 }
 
-                var burzhuyka = FindAnyObjectByType<BurzhuykaStove>();
+                var burzhuyka = NearestBurzhuyka(player.transform.position);
                 if (burzhuyka != null)
                 {
                     data.burzhuyka.lit = burzhuyka.IsLit;
@@ -546,7 +546,7 @@ namespace Cordon.Core
                     data.transmitter.antennaConnected,
                     data.transmitter.signalSent);
 
-            var burzhuyka = FindAnyObjectByType<BurzhuykaStove>();
+            var burzhuyka = NearestBurzhuyka(data.player.position);
             if (burzhuyka != null)
                 burzhuyka.Restore(
                     data.burzhuyka.lit,
@@ -575,15 +575,54 @@ namespace Cordon.Core
             else
                 player.transform.position = data.player.position;
 
-            // The thermal trigger does not fire on a teleport, so set the flag
-            // from the saved position: the cabin interior is a known box.
+            // The thermal trigger does not fire on a teleport, so resolve the
+            // shelter from the saved position through the zone boxes.
             if (thermo != null)
             {
-                bool inside = Mathf.Abs(data.player.position.x) < 2.10f &&
-                              data.player.position.z > -2.10f &&
-                              data.player.position.z < 2.10f;
-                thermo.SetIndoor(inside ? FindAnyObjectByType<StoveController>() : null);
+                foreach (var zone in FindObjectsByType<ThermalZone>(FindObjectsInactive.Exclude))
+                {
+                    var zoneCollider = zone.GetComponent<Collider>();
+                    if (zoneCollider == null ||
+                        !zoneCollider.bounds.Contains(data.player.position))
+                        continue;
+
+                    if (zone.burzhuyka != null)
+                    {
+                        thermo.SetIndoor(zone.burzhuyka);
+                        break;
+                    }
+
+                    if (zone.stove != null)
+                    {
+                        thermo.SetIndoor(zone.stove);
+                        break;
+                    }
+                }
             }
+        }
+
+        /// <summary>
+        /// The nearest stove to the saved position: the station and the dugout
+        /// each have one, and the save stores the shelter the player slept in.
+        /// </summary>
+        private static BurzhuykaStove NearestBurzhuyka(Vector3 position)
+        {
+            BurzhuykaStove nearest = null;
+            float best = float.PositiveInfinity;
+            foreach (var stove in FindObjectsByType<BurzhuykaStove>(FindObjectsInactive.Exclude))
+            {
+                if (stove == null)
+                    continue;
+
+                float distance = (stove.transform.position - position).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = stove;
+                }
+            }
+
+            return nearest;
         }
 
         private void Toast(string text)
