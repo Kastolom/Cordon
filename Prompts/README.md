@@ -71,7 +71,7 @@
 
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
-| `SM_MapClipboard_01` | 0.32 × 0.24 × 0.02 | 3000 | — | [SM_MapClipboard_01.md](04_Priority/SM_MapClipboard_01.md) |
+| `SM_MapClipboard_01` | 0.32 × 0.24 × 0.02 | 3000 | ✅ готов | [SM_MapClipboard_01.md](04_Priority/SM_MapClipboard_01.md) |
 | `SM_WoodAxe_01` | 0.18 × 0.75 × 0.05 | 2500 | ✅ готов | [SM_WoodAxe_01.md](04_Priority/SM_WoodAxe_01.md) |
 | `SM_ShotgunIZH27_01` | 0.07 × 1.15 × 0.15 | 6000 | ✅ готов | [SM_ShotgunIZH27_01.md](04_Priority/SM_ShotgunIZH27_01.md) |
 | `SM_HuntingRifle_01` | 0.06 × 1.02 × 0.14 | 6000 | — | [SM_HuntingRifle_01.md](04_Priority/SM_HuntingRifle_01.md) |
@@ -102,7 +102,8 @@
 | `SM_KeyRing_01` | 0.1 × 0.03 × 0.14 | 1500 | — | [SM_KeyRing_01.md](05_Extras/SM_KeyRing_01.md) |
 | `SM_ZenitCamera_01` | 0.15 × 0.1 × 0.1 | 4500 | — | [SM_ZenitCamera_01.md](05_Extras/SM_ZenitCamera_01.md) |
 | `SM_Note_01` | 0.15 × 0.21 × 0.01 | 200 | — | [SM_Note_01.md](05_Extras/SM_Note_01.md) |
-| `SM_Journal_01` | 0.2 × 0.26 × 0.04 | 1200 | — | [SM_Journal_01.md](05_Extras/SM_Journal_01.md) |
+| `SM_Journal_01` | 0.2 × 0.26 × 0.04 | 1200 | ✅ готов | [SM_Journal_01.md](05_Extras/SM_Journal_01.md) |
+| `SM_Dugout_01` | 5.7 × 6.1 × 3.3 | 10000 | ✅ готов | [SM_Dugout_01.md](05_Extras/SM_Dugout_01.md) |
 | `SM_Flare_01` | 0.04 × 0.04 × 0.3 | 1500 | — | [SM_Flare_01.md](05_Extras/SM_Flare_01.md) |
 | `SM_Binoculars_01` | 0.2 × 0.07 × 0.16 | 3500 | — | [SM_Binoculars_01.md](05_Extras/SM_Binoculars_01.md) |
 | `SM_Anemometer_01` | 0.6 × 0.6 × 1.2 | 4000 | — | [SM_Anemometer_01.md](05_Extras/SM_Anemometer_01.md) |
