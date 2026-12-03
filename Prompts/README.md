@@ -63,7 +63,7 @@
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_RangerCabin_01` | 6 × 7.5 × 4.2 | 60000 | — | [SM_RangerCabin_01.md](03_Priority/SM_RangerCabin_01.md) |
-| `SM_FireTower_01` | 4.5 × 4.5 × 22 | 45000 | — | [SM_FireTower_01.md](03_Priority/SM_FireTower_01.md) |
+| `SM_FireTower_01` | 5.35 × 5.35 × 22.16 | 45000 | ✅ готов | [SM_FireTower_01.md](03_Priority/SM_FireTower_01.md) |
 | `SM_TractorTDT55_01` | 2.5 × 5.95 × 2.5 | 35000 | ✅ готов | [SM_TractorTDT55_01.md](03_Priority/SM_TractorTDT55_01.md) |
 | `SM_WeatherStation_01` | 5 × 6 × 3.8 | 40000 | — | [SM_WeatherStation_01.md](03_Priority/SM_WeatherStation_01.md) |
 
@@ -104,8 +104,8 @@
 | `SM_Note_01` | 0.15 × 0.21 × 0.01 | 200 | — | [SM_Note_01.md](05_Extras/SM_Note_01.md) |
 | `SM_Journal_01` | 0.2 × 0.26 × 0.04 | 1200 | ✅ готов | [SM_Journal_01.md](05_Extras/SM_Journal_01.md) |
 | `SM_Dugout_01` | 5.7 × 6.1 × 3.3 | 10000 | ✅ готов | [SM_Dugout_01.md](05_Extras/SM_Dugout_01.md) |
-| `SM_Flare_01` | 0.04 × 0.04 × 0.3 | 1500 | — | [SM_Flare_01.md](05_Extras/SM_Flare_01.md) |
-| `SM_Binoculars_01` | 0.2 × 0.07 × 0.16 | 3500 | — | [SM_Binoculars_01.md](05_Extras/SM_Binoculars_01.md) |
+| `SM_Flare_01` | 0.042 × 0.043 × 0.338 | 1500 | ✅ готов | [SM_Flare_01.md](05_Extras/SM_Flare_01.md) |
+| `SM_Binoculars_01` | 0.20 × 0.167 × 0.097 | 3500 | ✅ готов | [SM_Binoculars_01.md](05_Extras/SM_Binoculars_01.md) |
 | `SM_Anemometer_01` | 0.6 × 0.6 × 1.2 | 4000 | — | [SM_Anemometer_01.md](05_Extras/SM_Anemometer_01.md) |
 | `SM_PsychroBooth_01` | 0.6 × 0.5 × 1.3 | 3000 | — | [SM_PsychroBooth_01.md](05_Extras/SM_PsychroBooth_01.md) |
 | `SM_AntennaMast_01` | 1.2 × 1.2 × 15 | 12000 | — | [SM_AntennaMast_01.md](05_Extras/SM_AntennaMast_01.md) |
