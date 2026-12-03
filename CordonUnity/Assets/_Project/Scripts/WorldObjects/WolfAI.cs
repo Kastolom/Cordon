@@ -75,6 +75,7 @@ namespace Cordon.WorldObjects
         private Vector3 lungeTarget;
         private Vector3 lastPrint;
         private bool hasPrinted;
+        private float spawnTime;
 
         private void OnEnable()
         {
@@ -89,8 +90,10 @@ namespace Cordon.WorldObjects
 
         private void Awake()
         {
-            baseRotation = transform.rotation;
-            heading = transform.eulerAngles.y;
+            float yaw = transform.eulerAngles.y;
+            baseRotation = Quaternion.Inverse(Quaternion.Euler(0f, yaw, 0f)) *
+                           transform.rotation;
+            heading = yaw;
 
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -101,6 +104,7 @@ namespace Cordon.WorldObjects
             audioSource.volume = 0.8f;
 
             howlTimer = UnityEngine.Random.Range(8f, 18f);
+            spawnTime = Time.time;
         }
 
         private void Start()
@@ -112,7 +116,25 @@ namespace Cordon.WorldObjects
             tracks = FindAnyObjectByType<SnowTracks>();
             lastPrint = transform.position;
 
+            FaceFirstPatrolPoint();
+            ApplyRotation();
+
             Debug.Log("Волк: вышел к бурелому.");
+        }
+
+        private void FaceFirstPatrolPoint()
+        {
+            if (patrolPoints == null || patrolPoints.Length == 0)
+                return;
+
+            var point = patrolPoints[0];
+            if (point == null)
+                return;
+
+            Vector3 to = point.position - transform.position;
+            to.y = 0f;
+            if (to.sqrMagnitude > 0.01f)
+                heading = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
         }
 
         private void Update()
@@ -444,7 +466,8 @@ namespace Cordon.WorldObjects
                 Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
                 float sign = Vector3.Dot(side, hit.normal) >= 0f ? 1f : -1f;
                 Vector3 steer = (direction * 0.25f + side * sign * 0.75f).normalized;
-                heading = Mathf.Atan2(steer.x, steer.z) * Mathf.Rad2Deg;
+                float steerHeading = Mathf.Atan2(steer.x, steer.z) * Mathf.Rad2Deg;
+                heading = Mathf.MoveTowardsAngle(heading, steerHeading, turnRate * dt);
                 step = steer * (speed * dt);
                 break;
             }
@@ -460,7 +483,7 @@ namespace Cordon.WorldObjects
             if (state == WolfState.Attack)
                 pitch = Mathf.Sin(Mathf.Clamp01(lungeTimer) * Mathf.PI) * lungePitch;
             else if (state == WolfState.Stalk || state == WolfState.Patrol)
-                pitch = Mathf.Sin(Time.time * 7f) * 1.2f;
+                pitch = Mathf.Sin((Time.time - spawnTime) * 7f) * 1.2f;
 
             transform.rotation =
                 Quaternion.Euler(0f, heading + modelYawOffset, 0f) *

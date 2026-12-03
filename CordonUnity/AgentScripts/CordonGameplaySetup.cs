@@ -322,8 +322,8 @@ namespace CordonTools
             controller.height = 1.8f;
             controller.radius = 0.3f;
             controller.center = new Vector3(0f, 0.9f, 0f);
-            controller.slopeLimit = 45f;
-            controller.stepOffset = 0.3f;
+            controller.slopeLimit = 52f;
+            controller.stepOffset = 0.45f;
 
             var fpc = player.GetComponent<FirstPersonController>();
             if (fpc == null)
@@ -2086,6 +2086,26 @@ namespace CordonTools
             box.size = bounds.size;
         }
 
+        /// <summary>
+        /// A hinged door gets the exact leaf mesh as its collider. The world-space
+        /// AABB used for props turns a diagonal door into a fat block that jams
+        /// the doorway when the leaf swings open.
+        /// </summary>
+        private static void AddDoorCollider(GameObject doorGo)
+        {
+            var filter = doorGo.GetComponent<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null)
+            {
+                AddBoundsCollider(doorGo);
+                return;
+            }
+
+            var mesh = doorGo.GetComponent<MeshCollider>();
+            if (mesh == null)
+                mesh = doorGo.AddComponent<MeshCollider>();
+            mesh.sharedMesh = filter.sharedMesh;
+        }
+
         private static Bounds GetBounds(GameObject go)
         {
             var renderers = go.GetComponentsInChildren<Renderer>(true);
@@ -2545,7 +2565,7 @@ namespace CordonTools
             var doorGo = dugout.transform.Find("Dugout_Door");
             if (doorGo != null)
             {
-                AddBoundsCollider(doorGo.gameObject);
+                AddDoorCollider(doorGo.gameObject);
                 var door = doorGo.gameObject.AddComponent<CabinDoor>();
                 door.openAngle = -95f;
                 door.label = "Дверь землянки";
@@ -2686,8 +2706,8 @@ namespace CordonTools
             var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pipe.name = "DugoutStovepipe";
             pipe.transform.SetParent(dugout.transform, true);
-            pipe.transform.position = new Vector3(-6.95f, 1.36f, -17.80f);
-            pipe.transform.localScale = new Vector3(0.14f, 0.70f, 0.14f);
+            pipe.transform.position = new Vector3(-6.95f, 1.40f, -17.80f);
+            pipe.transform.localScale = new Vector3(0.14f, 0.74f, 0.14f);
             var pipeMaterial = AssetDatabase.LoadAssetAtPath<Material>(
                 "Assets/_Project/Art/Materials/Mat_CastIron.mat");
             if (pipeMaterial != null)
@@ -2911,7 +2931,7 @@ namespace CordonTools
             var doorGo = labaz.transform.Find("Labaz_Door");
             if (doorGo != null)
             {
-                AddBoundsCollider(doorGo.gameObject);
+                AddDoorCollider(doorGo.gameObject);
                 var door = doorGo.gameObject.AddComponent<CabinDoor>();
                 door.openAngle = -95f;
                 door.label = "Дверь лабаза";
@@ -2953,7 +2973,7 @@ namespace CordonTools
 
             var grain = InstantiateModel(
                 "SM_GrainBag_01.fbx", "LabazGrain",
-                new Vector3(10.35f, 1.68f, -11.62f),
+                new Vector3(10.53f, 1.70f, -10.34f),
                 Quaternion.Euler(0f, 20f, 0f));
             AddBoundsCollider(grain);
             var grainHighlight = grain.AddComponent<Highlightable>();
@@ -2964,7 +2984,7 @@ namespace CordonTools
 
             var ammo = InstantiateModel(
                 "SM_AmmoBox_01.fbx", "LabazAmmo",
-                new Vector3(10.55f, 1.68f, -11.78f),
+                new Vector3(11.63f, 1.70f, -11.51f),
                 Quaternion.Euler(0f, -15f, 0f));
             AddBoundsCollider(ammo);
             var ammoHighlight = ammo.AddComponent<Highlightable>();
@@ -2975,7 +2995,7 @@ namespace CordonTools
 
             var can = InstantiateModel(
                 "SM_CanOfStew_01.fbx", "LabazCan",
-                new Vector3(10.20f, 1.68f, -11.48f),
+                new Vector3(11.38f, 1.70f, -10.98f),
                 Quaternion.Euler(0f, 30f, 0f));
             AddBoundsCollider(can);
             var canHighlight = can.AddComponent<Highlightable>();
@@ -2986,9 +3006,9 @@ namespace CordonTools
 
             var note = InstantiateModel(
                 "SM_Note_01.fbx", "LabazNote",
-                new Vector3(9.75f, 1.68f, -12.25f),
+                new Vector3(11.17f, 1.70f, -10.55f),
                 Quaternion.Euler(0f, 55f, 0f));
-            AddReadableCollider(note, new Vector3(0.22f, 0.10f, 0.28f), 1.80f);
+            AddReadableCollider(note, new Vector3(0.22f, 0.10f, 0.28f), 1.82f);
 
             var noteHighlight = note.AddComponent<Highlightable>();
             noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
@@ -3026,6 +3046,8 @@ namespace CordonTools
             {
                 DestroyIfExists("TowerRamp" + i);
                 DestroyIfExists("TowerLanding" + i);
+                for (int s = 0; s < 24; s++)
+                    DestroyIfExists("TowerStep" + i + "_" + s);
             }
 
             var site = new Vector3(14f, 0f, -2f);
@@ -3058,26 +3080,39 @@ namespace CordonTools
             var doorGo = tower.transform.Find("Tower_CabinDoor");
             if (doorGo != null)
             {
-                AddBoundsCollider(doorGo.gameObject);
+                AddDoorCollider(doorGo.gameObject);
                 var door = doorGo.gameObject.AddComponent<CabinDoor>();
-                door.openAngle = 95f;
+                door.openAngle = -95f;
                 door.label = "Дверь вышки";
             }
 
+            // Smooth invisible ramps sit on the step-top envelope. The visible
+            // stairs stay decorative: a MeshCollider on the self-overlapping
+            // step boxes snags the capsule at every tread.
             var flights = new[]
             {
-                (new Vector3(-2.0f, -2.2f, 0.0f), new Vector3(2.0f, -2.2f, 3.8f)),
-                (new Vector3(2.2f, -2.0f, 3.8f), new Vector3(2.2f, 2.0f, 7.6f)),
-                (new Vector3(2.0f, 2.2f, 7.6f), new Vector3(-2.0f, 2.2f, 11.4f)),
-                (new Vector3(-2.2f, 2.0f, 11.4f), new Vector3(-2.2f, -2.0f, 15.2f)),
-                (new Vector3(-2.0f, -2.2f, 15.2f), new Vector3(2.0f, -2.2f, 19.0f)),
+                (new Vector3(-2.0f, -2.8f, 0.0f), new Vector3(2.0f, -2.8f, 3.8f)),
+                (new Vector3(2.8f, -2.0f, 3.8f), new Vector3(2.8f, 2.0f, 7.6f)),
+                (new Vector3(2.0f, 2.8f, 7.6f), new Vector3(-2.0f, 2.8f, 11.4f)),
+                (new Vector3(-2.8f, 2.0f, 11.4f), new Vector3(-2.8f, -2.0f, 15.2f)),
+                (new Vector3(-2.0f, -2.8f, 15.2f), new Vector3(2.0f, -2.8f, 19.0f)),
             };
             for (int i = 0; i < flights.Length; i++)
             {
-                AddTowerRamp(tower.transform, "TowerRamp" + i,
+                AddTowerSteps(tower.transform, "TowerStep" + i + "_",
                     flights[i].Item1, flights[i].Item2);
-                AddTowerLanding(tower.transform, "TowerLanding" + i,
-                    flights[i].Item2);
+                if (i < flights.Length - 1)
+                {
+                    AddTowerLanding(tower.transform, "TowerLanding" + i,
+                        flights[i].Item1, flights[i].Item2);
+                }
+                else
+                {
+                    // The top landing bridges the last flight to the deck edge.
+                    Vector3 end = flights[i].Item2;
+                    AddTowerLandingAt(tower.transform, "TowerLanding" + i,
+                        new Vector3(end.x + 0.8f, end.y + 0.5f, end.z));
+                }
             }
 
             var table = InstantiateModel(
@@ -3117,7 +3152,7 @@ namespace CordonTools
 
             var stoveGo = InstantiateModel(
                 "SM_BurzhuykaStove_01.fbx", "TowerStove",
-                new Vector3(13.35f, 19.05f, -2.55f),
+                new Vector3(14.99f, 19.05f, -2.57f),
                 Quaternion.Euler(0f, -45f, 0f));
             AddBoundsCollider(stoveGo);
 
@@ -3129,7 +3164,7 @@ namespace CordonTools
 
             var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pipe.name = "TowerStovepipe";
-            pipe.transform.position = new Vector3(13.35f, 20.25f, -2.55f);
+            pipe.transform.position = new Vector3(14.99f, 20.25f, -2.57f);
             pipe.transform.localScale = new Vector3(0.14f, 1.10f, 0.14f);
             var pipeMaterial = AssetDatabase.LoadAssetAtPath<Material>(
                 "Assets/_Project/Art/Materials/Mat_CastIron.mat");
@@ -3184,32 +3219,67 @@ namespace CordonTools
                 (-local.x + local.y) * 0.70710678f);
         }
 
-        private static void AddTowerRamp(
+        private static void AddTowerSteps(
+            Transform tower, string prefix, Vector3 from, Vector3 to)
+        {
+            // One box per visible step. The 0.16 m rise is well inside the
+            // controller's 0.3 m step offset; separate boxes avoid the
+            // self-intersecting stair mesh and the slope contact snag.
+            const int steps = 24;
+            Vector3 flat = new Vector3(to.x - from.x, 0f, to.z - from.z);
+            Quaternion rotation = flat.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(flat.normalized, Vector3.up)
+                : Quaternion.identity;
+
+            for (int i = 0; i < steps; i++)
+            {
+                float t = (i + 0.5f) / steps;
+                Vector3 center = Vector3.Lerp(from, to, t);
+                var step = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                step.name = prefix + i;
+                step.transform.position = TowerPoint(tower, center);
+                step.transform.rotation = rotation;
+                step.transform.localScale = new Vector3(0.95f, 0.16f, 0.26f);
+
+                var renderer = step.GetComponent<Renderer>();
+                if (renderer != null)
+                    renderer.enabled = false;
+            }
+        }
+
+        private static void AddTowerLanding(
             Transform tower, string name, Vector3 from, Vector3 to)
         {
-            var start = TowerPoint(tower, from);
-            var end = TowerPoint(tower, to);
-            var delta = end - start;
+            // A horizontal landing must not hang back over the sloping flight,
+            // or its near edge becomes a half-metre wall. Start it at the flight
+            // end and extend it forward into the corner.
+            Vector3 direction = to - from;
+            direction.z = 0f;
+            if (direction.sqrMagnitude > 0.0001f)
+                direction.Normalize();
 
-            var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ramp.name = name;
-            ramp.transform.position = (start + end) * 0.5f;
-            ramp.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
-            ramp.transform.localScale = new Vector3(0.80f, 0.08f, delta.magnitude);
+            Vector3 center = to + direction * 0.80f;
+            center.z += 0.04f;
+            var point = TowerPoint(tower, center);
+            var landing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            landing.name = name;
+            landing.transform.position = point;
+            landing.transform.localScale = new Vector3(1.60f, 0.08f, 1.60f);
 
-            var renderer = ramp.GetComponent<Renderer>();
+            var renderer = landing.GetComponent<Renderer>();
             if (renderer != null)
                 renderer.enabled = false;
         }
 
-        private static void AddTowerLanding(
+        private static void AddTowerLandingAt(
             Transform tower, string name, Vector3 local)
         {
+            local.z += 0.04f;
             var point = TowerPoint(tower, local);
             var landing = GameObject.CreatePrimitive(PrimitiveType.Cube);
             landing.name = name;
-            landing.transform.position = point + new Vector3(0f, -0.05f, 0f);
-            landing.transform.localScale = new Vector3(1.00f, 0.08f, 1.00f);
+            landing.transform.position = point;
+            landing.transform.localScale = new Vector3(1.60f, 0.08f, 1.60f);
 
             var renderer = landing.GetComponent<Renderer>();
             if (renderer != null)

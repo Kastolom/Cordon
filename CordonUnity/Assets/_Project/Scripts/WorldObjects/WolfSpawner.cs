@@ -65,7 +65,7 @@ namespace Cordon.WorldObjects
                 return;
 
             Vector3 spawnPoint = den != null ? den.position : transform.position;
-            if (player != null && FlatDistance(player.transform.position, spawnPoint) < 12f)
+            if (player != null && FlatDistance(player.transform.position, spawnPoint) < 25f)
             {
                 timer = retryDelay;
                 return;
@@ -76,6 +76,17 @@ namespace Cordon.WorldObjects
 
         private void Spawn(Vector3 point)
         {
+            // Step out of the deadfall towards the first patrol point so the
+            // wolf never appears inside the den props or snaps round on frame one.
+            if (patrolPoints != null && patrolPoints.Length > 0 &&
+                patrolPoints[0] != null)
+            {
+                Vector3 to = patrolPoints[0].position - point;
+                to.y = 0f;
+                if (to.sqrMagnitude > 0.01f)
+                    point += to.normalized * 1.2f;
+            }
+
             var wolf = Instantiate(wolfPrefab, point, wolfPrefab.transform.rotation);
             wolf.name = "SM_Wolf_01";
 
