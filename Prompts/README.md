@@ -63,7 +63,7 @@
 | Ассет | Габарит, м | Трис | Статус | Промт |
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_RangerCabin_01` | 6 × 7.5 × 4.2 | 60000 | — | [SM_RangerCabin_01.md](03_Priority/SM_RangerCabin_01.md) |
-| `SM_FireTower_01` | 5.35 × 5.35 × 22.16 | 45000 | ✅ готов | [SM_FireTower_01.md](03_Priority/SM_FireTower_01.md) |
+| `SM_FireTower_01` | 7.00 × 7.00 × 22.16 | 45000 | ✅ готов | [SM_FireTower_01.md](03_Priority/SM_FireTower_01.md) |
 | `SM_TractorTDT55_01` | 2.5 × 5.95 × 2.5 | 35000 | ✅ готов | [SM_TractorTDT55_01.md](03_Priority/SM_TractorTDT55_01.md) |
 | `SM_WeatherStation_01` | 5 × 6 × 3.8 | 40000 | — | [SM_WeatherStation_01.md](03_Priority/SM_WeatherStation_01.md) |
 
@@ -94,7 +94,7 @@
 | `SM_ClothesLine_01` | 2.2 × 0.05 × 0.35 | 1200 | — | [SM_ClothesLine_01.md](05_Extras/SM_ClothesLine_01.md) |
 | `SM_Bucket_01` | 0.28 × 0.28 × 0.3 | 2500 | — | [SM_Bucket_01.md](05_Extras/SM_Bucket_01.md) |
 | `SM_Pot_01` | 0.22 × 0.3 × 0.18 | 2000 | — | [SM_Pot_01.md](05_Extras/SM_Pot_01.md) |
-| `SM_Labaz_01` | 3.24 × 2.8 × 3.81 | 12000 | ✅ готов | [SM_Labaz_01.md](05_Extras/SM_Labaz_01.md) |
+| `SM_Labaz_01` | 3.40 × 3.85 × 4.14 | 12000 | ✅ готов | [SM_Labaz_01.md](05_Extras/SM_Labaz_01.md) |
 | `SM_SledgeWagon_01` | 2.6 × 5.5 × 2.4 | 15000 | — | [SM_SledgeWagon_01.md](05_Extras/SM_SledgeWagon_01.md) |
 | `SM_FuelBarrel_01` | 0.6 × 0.6 × 0.91 | 3000 | ✅ готов | [SM_FuelBarrel_01.md](05_Extras/SM_FuelBarrel_01.md) |
 | `SM_LogStack_01` | 4 × 1.64 × 1.11 | 8000 | ✅ готов | [SM_LogStack_01.md](05_Extras/SM_LogStack_01.md) |
@@ -103,7 +103,7 @@
 | `SM_ZenitCamera_01` | 0.15 × 0.1 × 0.1 | 4500 | — | [SM_ZenitCamera_01.md](05_Extras/SM_ZenitCamera_01.md) |
 | `SM_Note_01` | 0.15 × 0.21 × 0.01 | 200 | — | [SM_Note_01.md](05_Extras/SM_Note_01.md) |
 | `SM_Journal_01` | 0.2 × 0.26 × 0.04 | 1200 | ✅ готов | [SM_Journal_01.md](05_Extras/SM_Journal_01.md) |
-| `SM_Dugout_01` | 5.7 × 6.1 × 3.3 | 10000 | ✅ готов | [SM_Dugout_01.md](05_Extras/SM_Dugout_01.md) |
+| `SM_Dugout_01` | 5.70 × 6.15 × 3.44 | 10000 | ✅ готов | [SM_Dugout_01.md](05_Extras/SM_Dugout_01.md) |
 | `SM_Flare_01` | 0.042 × 0.043 × 0.338 | 1500 | ✅ готов | [SM_Flare_01.md](05_Extras/SM_Flare_01.md) |
 | `SM_Binoculars_01` | 0.20 × 0.167 × 0.097 | 3500 | ✅ готов | [SM_Binoculars_01.md](05_Extras/SM_Binoculars_01.md) |
 | `SM_Anemometer_01` | 0.6 × 0.6 × 1.2 | 4000 | — | [SM_Anemometer_01.md](05_Extras/SM_Anemometer_01.md) |
