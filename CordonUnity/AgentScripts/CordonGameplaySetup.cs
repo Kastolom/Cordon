@@ -59,6 +59,7 @@ namespace CordonTools
             EnsureDugout(radio);
             EnsureLoggingCamp();
             EnsureLabaz();
+            EnsureFireTower();
             var lamp = EnsureLamp();
             EnsureCanister(lamp);
             EnsureWoodGameplay(stove, lamp);
@@ -2459,8 +2460,7 @@ namespace CordonTools
                 "Снег за ночь — по колено. До квартального столба дошёл, дальше не пробился.\n\n" +
                 "Метеопост на юге, за просекой: аппаратная, мачта, дизель. Солярка — в канистре " +
                 "у сарая, предохранители — в аппаратной. Без ремня и свечи дизель не крутить.\n\n" +
-                "На севере, за буреломом, — вышка. Дорога заметена, одному не пройти; отложил " +
-                "до весны.\n\n" +
+                "За буреломом, на востоке — вышка. Дорогу я расчистил; один не ходи: волк.\n\n" +
                 "У ручья в квартале 16 — землянка. Печь там цела, крупа в жестяной банке. " +
                 "Дверь подперта изнутри, не ломай.\n\n" +
                 "В квартале 14 — лабаз на сваях. Крупа и патроны внутри; лестница снимается. " +
@@ -3007,6 +3007,248 @@ namespace CordonTools
                 new Vector3(2.0f, 0.004f, -15.9f),
                 new Vector3(8.8f, 0.004f, -13.3f),
                 1.0f, packedSnow);
+        }
+
+        private static void EnsureFireTower()
+        {
+            DestroyIfExists("SM_FireTower_01");
+            DestroyIfExists("FireTowerPath");
+            DestroyIfExists("TowerLODProxy");
+            DestroyIfExists("TowerTable");
+            DestroyIfExists("TowerBinoculars");
+            DestroyIfExists("TowerFlare");
+            DestroyIfExists("TowerNote");
+            DestroyIfExists("TowerStove");
+            DestroyIfExists("TowerStovepipe");
+            DestroyIfExists("TowerThermal");
+            DestroyIfExists("TowerLight");
+            for (int i = 0; i < 5; i++)
+            {
+                DestroyIfExists("TowerRamp" + i);
+                DestroyIfExists("TowerLanding" + i);
+            }
+
+            var site = new Vector3(14f, 0f, -2f);
+            foreach (var tree in UnityEngine.Object.FindObjectsByType<Transform>(
+                         FindObjectsInactive.Exclude))
+            {
+                if (tree == null)
+                    continue;
+                if (!tree.name.StartsWith("SM_Spruce") &&
+                    !tree.name.StartsWith("SM_DeadTree"))
+                    continue;
+
+                Vector3 delta = tree.position - site;
+                delta.y = 0f;
+                if (delta.magnitude <= 8.0f)
+                    UnityEngine.Object.DestroyImmediate(tree.gameObject);
+            }
+
+            var tower = InstantiateModel(
+                "SM_FireTower_01.fbx", "SM_FireTower_01", site,
+                Quaternion.Euler(0f, 45f, 0f));
+
+            var shellFilter = tower.GetComponent<MeshFilter>();
+            if (shellFilter != null && shellFilter.sharedMesh != null)
+            {
+                var shell = shellFilter.gameObject.AddComponent<MeshCollider>();
+                shell.sharedMesh = shellFilter.sharedMesh;
+            }
+
+            var doorGo = tower.transform.Find("Tower_CabinDoor");
+            if (doorGo != null)
+            {
+                AddBoundsCollider(doorGo.gameObject);
+                var door = doorGo.gameObject.AddComponent<CabinDoor>();
+                door.openAngle = 95f;
+                door.label = "Дверь вышки";
+            }
+
+            var flights = new[]
+            {
+                (new Vector3(-2.0f, -2.2f, 0.0f), new Vector3(2.0f, -2.2f, 3.8f)),
+                (new Vector3(2.2f, -2.0f, 3.8f), new Vector3(2.2f, 2.0f, 7.6f)),
+                (new Vector3(2.0f, 2.2f, 7.6f), new Vector3(-2.0f, 2.2f, 11.4f)),
+                (new Vector3(-2.2f, 2.0f, 11.4f), new Vector3(-2.2f, -2.0f, 15.2f)),
+                (new Vector3(-2.0f, -2.2f, 15.2f), new Vector3(2.0f, -2.2f, 19.0f)),
+            };
+            for (int i = 0; i < flights.Length; i++)
+            {
+                AddTowerRamp(tower.transform, "TowerRamp" + i,
+                    flights[i].Item1, flights[i].Item2);
+                AddTowerLanding(tower.transform, "TowerLanding" + i,
+                    flights[i].Item2);
+            }
+
+            var table = InstantiateModel(
+                "SM_WoodenTable_01.fbx", "TowerTable",
+                new Vector3(14.20f, 19.06f, -1.45f),
+                Quaternion.Euler(0f, 90f, 0f));
+            AddBoundsCollider(table);
+
+            var binoculars = InstantiateModel(
+                "SM_Binoculars_01.fbx", "TowerBinoculars",
+                new Vector3(14.45f, 19.84f, -1.25f),
+                Quaternion.Euler(0f, 25f, 0f));
+            AddBoundsCollider(binoculars);
+
+            var flare = InstantiateModel(
+                "SM_Flare_01.fbx", "TowerFlare",
+                new Vector3(14.05f, 19.84f, -1.65f),
+                Quaternion.Euler(0f, -20f, 0f));
+            AddBoundsCollider(flare);
+
+            var note = InstantiateModel(
+                "SM_Note_01.fbx", "TowerNote",
+                new Vector3(13.95f, 19.83f, -1.20f),
+                Quaternion.Euler(0f, 40f, 0f));
+            AddReadableCollider(note, new Vector3(0.22f, 0.10f, 0.28f), 19.92f);
+
+            var noteHighlight = note.AddComponent<Highlightable>();
+            noteHighlight.renderers = note.GetComponentsInChildren<Renderer>(true);
+            var readable = note.AddComponent<ReadableInteraction>();
+            readable.title = "Журнал наблюдателя";
+            readable.body =
+                "С вышки видно всё: кордон, метеопост, делянку. Рация сдохла.\n\n" +
+                "Если кто придёт — сигналь от костра у аппаратной. Ракета в углу, " +
+                "но без ветра её не пустить.";
+            readable.highlight = noteHighlight;
+            readable.showOverlay = true;
+
+            var stoveGo = InstantiateModel(
+                "SM_BurzhuykaStove_01.fbx", "TowerStove",
+                new Vector3(13.35f, 19.05f, -2.55f),
+                Quaternion.Euler(0f, -45f, 0f));
+            AddBoundsCollider(stoveGo);
+
+            var stoveHighlight = stoveGo.AddComponent<Highlightable>();
+            stoveHighlight.renderers = stoveGo.GetComponentsInChildren<Renderer>(true);
+            var stove = stoveGo.AddComponent<BurzhuykaStove>();
+            stove.highlight = stoveHighlight;
+            stove.heatMessage = "На вышке теплеет.";
+
+            var pipe = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pipe.name = "TowerStovepipe";
+            pipe.transform.position = new Vector3(13.35f, 20.25f, -2.55f);
+            pipe.transform.localScale = new Vector3(0.14f, 1.10f, 0.14f);
+            var pipeMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_CastIron.mat");
+            if (pipeMaterial != null)
+                pipe.GetComponent<Renderer>().sharedMaterial = pipeMaterial;
+            UnityEngine.Object.DestroyImmediate(pipe.GetComponent<Collider>());
+
+            var thermalGo = new GameObject("TowerThermal");
+            thermalGo.transform.position = new Vector3(14.0f, 20.20f, -2.0f);
+            var thermalBox = thermalGo.AddComponent<BoxCollider>();
+            thermalBox.isTrigger = true;
+            thermalBox.size = new Vector3(2.70f, 2.20f, 2.70f);
+            var thermal = thermalGo.AddComponent<ThermalZone>();
+            thermal.burzhuyka = stove;
+
+            var lightGo = new GameObject("TowerLight");
+            lightGo.transform.position = new Vector3(14.0f, 20.65f, -2.0f);
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, 0.80f, 0.58f);
+            light.range = 3.5f;
+            light.intensity = 0.40f;
+            light.shadows = LightShadows.None;
+
+            // First LOD: the full tower up close, a cheap silhouette from afar.
+            var fullRenderers = tower.GetComponentsInChildren<Renderer>(true);
+            var proxy = BuildTowerProxy(site);
+            var proxyRenderers = proxy.GetComponentsInChildren<Renderer>(true);
+            var lodGroup = tower.AddComponent<LODGroup>();
+            lodGroup.SetLODs(new[]
+            {
+                new LOD(0.45f, fullRenderers),
+                new LOD(0.10f, proxyRenderers),
+                new LOD(0.02f, new Renderer[0]),
+            });
+            lodGroup.RecalculateBounds();
+
+            var packedSnow = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_PackedSnow.mat");
+            BuildPackedPath(
+                "FireTowerPath",
+                new Vector3(0.9f, 0.004f, -6.3f),
+                new Vector3(10.8f, 0.004f, -2.0f),
+                1.2f, packedSnow);
+        }
+
+        private static Vector3 TowerPoint(Transform tower, Vector3 local)
+        {
+            return tower.position + new Vector3(
+                (local.x + local.y) * 0.70710678f,
+                local.z,
+                (-local.x + local.y) * 0.70710678f);
+        }
+
+        private static void AddTowerRamp(
+            Transform tower, string name, Vector3 from, Vector3 to)
+        {
+            var start = TowerPoint(tower, from);
+            var end = TowerPoint(tower, to);
+            var delta = end - start;
+
+            var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ramp.name = name;
+            ramp.transform.position = (start + end) * 0.5f;
+            ramp.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+            ramp.transform.localScale = new Vector3(0.80f, 0.08f, delta.magnitude);
+
+            var renderer = ramp.GetComponent<Renderer>();
+            if (renderer != null)
+                renderer.enabled = false;
+        }
+
+        private static void AddTowerLanding(
+            Transform tower, string name, Vector3 local)
+        {
+            var point = TowerPoint(tower, local);
+            var landing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            landing.name = name;
+            landing.transform.position = point + new Vector3(0f, -0.05f, 0f);
+            landing.transform.localScale = new Vector3(1.00f, 0.08f, 1.00f);
+
+            var renderer = landing.GetComponent<Renderer>();
+            if (renderer != null)
+                renderer.enabled = false;
+        }
+
+        private static GameObject BuildTowerProxy(Vector3 site)
+        {
+            var proxy = new GameObject("TowerLODProxy");
+            proxy.transform.position = site;
+            proxy.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+
+            var material = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/_Project/Art/Materials/Mat_RustedStructuralSteel.mat");
+
+            var cabin = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cabin.name = "TowerProxyCabin";
+            cabin.transform.SetParent(proxy.transform, false);
+            cabin.transform.localPosition = new Vector3(0f, 20.20f, 0f);
+            cabin.transform.localScale = new Vector3(3.10f, 2.50f, 3.10f);
+            if (material != null)
+                cabin.GetComponent<Renderer>().sharedMaterial = material;
+            UnityEngine.Object.DestroyImmediate(cabin.GetComponent<Collider>());
+
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i & 1) == 0 ? -1f : 1f;
+                float sy = (i & 2) == 0 ? -1f : 1f;
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leg.name = "TowerProxyLeg" + i;
+                leg.transform.SetParent(proxy.transform, false);
+                leg.transform.localPosition = new Vector3(sx * 1.9f, 9.5f, sy * 1.9f);
+                leg.transform.localScale = new Vector3(0.22f, 19.0f, 0.22f);
+                if (material != null)
+                    leg.GetComponent<Renderer>().sharedMaterial = material;
+                UnityEngine.Object.DestroyImmediate(leg.GetComponent<Collider>());
+            }
+
+            return proxy;
         }
 
         private static void AddPartPickup(
