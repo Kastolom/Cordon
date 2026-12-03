@@ -64,7 +64,7 @@
 | :--- | :--- | ---: | :--- | :--- |
 | `SM_RangerCabin_01` | 6 × 7.5 × 4.2 | 60000 | — | [SM_RangerCabin_01.md](03_Priority/SM_RangerCabin_01.md) |
 | `SM_FireTower_01` | 4.5 × 4.5 × 22 | 45000 | — | [SM_FireTower_01.md](03_Priority/SM_FireTower_01.md) |
-| `SM_TractorTDT55_01` | 2.35 × 5.8 × 2.55 | 35000 | — | [SM_TractorTDT55_01.md](03_Priority/SM_TractorTDT55_01.md) |
+| `SM_TractorTDT55_01` | 2.5 × 5.95 × 2.5 | 35000 | ✅ готов | [SM_TractorTDT55_01.md](03_Priority/SM_TractorTDT55_01.md) |
 | `SM_WeatherStation_01` | 5 × 6 × 3.8 | 40000 | — | [SM_WeatherStation_01.md](03_Priority/SM_WeatherStation_01.md) |
 
 ## Приоритет 4 — предметы в руках
@@ -96,8 +96,8 @@
 | `SM_Pot_01` | 0.22 × 0.3 × 0.18 | 2000 | — | [SM_Pot_01.md](05_Extras/SM_Pot_01.md) |
 | `SM_Labaz_01` | 3 × 2.4 × 2.6 | 12000 | — | [SM_Labaz_01.md](05_Extras/SM_Labaz_01.md) |
 | `SM_SledgeWagon_01` | 2.6 × 5.5 × 2.4 | 15000 | — | [SM_SledgeWagon_01.md](05_Extras/SM_SledgeWagon_01.md) |
-| `SM_FuelBarrel_01` | 0.6 × 0.6 × 0.88 | 3000 | — | [SM_FuelBarrel_01.md](05_Extras/SM_FuelBarrel_01.md) |
-| `SM_LogStack_01` | 4 × 1.5 × 1.2 | 8000 | — | [SM_LogStack_01.md](05_Extras/SM_LogStack_01.md) |
+| `SM_FuelBarrel_01` | 0.6 × 0.6 × 0.91 | 3000 | ✅ готов | [SM_FuelBarrel_01.md](05_Extras/SM_FuelBarrel_01.md) |
+| `SM_LogStack_01` | 4 × 1.64 × 1.11 | 8000 | ✅ готов | [SM_LogStack_01.md](05_Extras/SM_LogStack_01.md) |
 | `SM_FieldBag_01` | 0.35 × 0.18 × 0.28 | 3500 | — | [SM_FieldBag_01.md](05_Extras/SM_FieldBag_01.md) |
 | `SM_KeyRing_01` | 0.1 × 0.03 × 0.14 | 1500 | — | [SM_KeyRing_01.md](05_Extras/SM_KeyRing_01.md) |
 | `SM_ZenitCamera_01` | 0.15 × 0.1 × 0.1 | 4500 | — | [SM_ZenitCamera_01.md](05_Extras/SM_ZenitCamera_01.md) |

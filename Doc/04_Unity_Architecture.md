@@ -86,6 +86,7 @@ Assets/
 | `MapBoard.cs`, `MapHud.cs` | удержание `E` на планшете разворачивает схему кордона с меткой игрока и розой ветров; `Esc` / повторное `E` сворачивает; карта не занимает постоянный HUD | `SM_MapClipboard_01`, `SM_QuarterPost_01` |
 | `CompassNeedle.cs` | физическая стрелка компаса на планшете держится на север (+Z) и слегка качается | `SM_MapClipboard_01` |
 | `CordonDugoutSetup.cs` | editor: материалы `Mat_Earth` / `Mat_Ice`, ремап FBX землянки | `SM_Dugout_01` |
+| `CordonLoggingSetup.cs` | editor: материалы `Mat_LogBark` / `Mat_RustedSteel` / `Mat_MudSnow`, ремап лесосеки | `SM_TractorTDT55_01`, `SM_LogStack_01`, `SM_FuelBarrel_01` |
 | `WeaponSystem.cs` | прицеливание без HUD-прицела, перезарядка, осечки/конденсат, чистка | ИЖ-27, карабин, `SM_GunCleaningKit_01` |
 | `Cooking.cs` | приготовление на печи/костре: ингредиенты, время, эффекты | `SM_Pot_01`, `SM_CanOfStew_01`, `SM_GrainBag_01`, `SM_Bonfire_01` |
 | `SignalFire.cs` | сигнальный костёр как условие финала: розжиг, видимость в окно ясной погоды | `SM_Bonfire_01`, `SM_Matches_01` |
