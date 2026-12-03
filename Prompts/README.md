@@ -94,7 +94,7 @@
 | `SM_ClothesLine_01` | 2.2 × 0.05 × 0.35 | 1200 | — | [SM_ClothesLine_01.md](05_Extras/SM_ClothesLine_01.md) |
 | `SM_Bucket_01` | 0.28 × 0.28 × 0.3 | 2500 | — | [SM_Bucket_01.md](05_Extras/SM_Bucket_01.md) |
 | `SM_Pot_01` | 0.22 × 0.3 × 0.18 | 2000 | — | [SM_Pot_01.md](05_Extras/SM_Pot_01.md) |
-| `SM_Labaz_01` | 3 × 2.4 × 2.6 | 12000 | — | [SM_Labaz_01.md](05_Extras/SM_Labaz_01.md) |
+| `SM_Labaz_01` | 3.24 × 2.8 × 3.81 | 12000 | ✅ готов | [SM_Labaz_01.md](05_Extras/SM_Labaz_01.md) |
 | `SM_SledgeWagon_01` | 2.6 × 5.5 × 2.4 | 15000 | — | [SM_SledgeWagon_01.md](05_Extras/SM_SledgeWagon_01.md) |
 | `SM_FuelBarrel_01` | 0.6 × 0.6 × 0.91 | 3000 | ✅ готов | [SM_FuelBarrel_01.md](05_Extras/SM_FuelBarrel_01.md) |
 | `SM_LogStack_01` | 4 × 1.64 × 1.11 | 8000 | ✅ готов | [SM_LogStack_01.md](05_Extras/SM_LogStack_01.md) |

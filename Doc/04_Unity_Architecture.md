@@ -87,6 +87,8 @@ Assets/
 | `CompassNeedle.cs` | физическая стрелка компаса на планшете держится на север (+Z) и слегка качается | `SM_MapClipboard_01` |
 | `CordonDugoutSetup.cs` | editor: материалы `Mat_Earth` / `Mat_Ice`, ремап FBX землянки | `SM_Dugout_01` |
 | `CordonLoggingSetup.cs` | editor: материалы `Mat_LogBark` / `Mat_RustedSteel` / `Mat_MudSnow`, ремап лесосеки | `SM_TractorTDT55_01`, `SM_LogStack_01`, `SM_FuelBarrel_01` |
+| `CordonLabazSetup.cs` | editor: ремап лабаза на существующие материалы | `SM_Labaz_01` |
+| `Ladder.cs` | `E` у лестницы переносит игрока на помост лабаза и обратно | `SM_Labaz_01` |
 | `WeaponSystem.cs` | прицеливание без HUD-прицела, перезарядка, осечки/конденсат, чистка | ИЖ-27, карабин, `SM_GunCleaningKit_01` |
 | `Cooking.cs` | приготовление на печи/костре: ингредиенты, время, эффекты | `SM_Pot_01`, `SM_CanOfStew_01`, `SM_GrainBag_01`, `SM_Bonfire_01` |
 | `SignalFire.cs` | сигнальный костёр как условие финала: розжиг, видимость в окно ясной погоды | `SM_Bonfire_01`, `SM_Matches_01` |
